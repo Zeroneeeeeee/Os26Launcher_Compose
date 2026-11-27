@@ -65,7 +65,9 @@ internal fun HomeStackCell(
     stackHover: Boolean = false,
     isPageSettled: () -> Boolean = { true },
     onChildClick: ((PlacedWidget) -> Unit)? = null,
-    onPageChanged: (childId: Long, manual: Boolean) -> Unit = { _, _ -> }
+    onPageChanged: (childId: Long, manual: Boolean) -> Unit = { _, _ -> },
+    /** SS Task 7: trang có ngăn xếp vừa dừng trên màn (Xoay vòng thông minh chọn widget lúc này). */
+    onArrive: () -> Unit = {}
 ) {
     val children = stack.children
     if (children.isEmpty()) return
@@ -94,8 +96,16 @@ internal fun HomeStackCell(
             dragged[0] = false
         }
     }
-    // Trang Home có ngăn xếp vừa dừng trên màn: chấm hiện một lúc.
-    LaunchedEffect(Unit) { snapshotFlow { isPageSettled() }.collect { if (it) flash++ } }
+    // Trang Home có ngăn xếp vừa dừng trên màn (Today vừa mở hẳn): chấm hiện một lúc; Xoay vòng thông minh xét (SS Task 7).
+    val latestArrive by rememberUpdatedState(onArrive)
+    LaunchedEffect(Unit) {
+        snapshotFlow { isPageSettled() }.collect {
+            if (it) {
+                latestArrive()
+                flash++
+            }
+        }
+    }
     var flashing by remember { mutableStateOf(false) }
     LaunchedEffect(flash) {
         if (flash == 0) return@LaunchedEffect

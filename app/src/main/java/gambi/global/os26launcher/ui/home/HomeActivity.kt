@@ -212,6 +212,15 @@ class HomeActivity : AppCompatActivity() {
     private val todayStackMenuProgress = androidx.compose.animation.core.Animatable(0f)
     private val todayStackEditorProgress = androidx.compose.animation.core.Animatable(0f)
     private val todayEditorStackId = androidx.compose.runtime.mutableStateOf<Long?>(null)
+
+    /** SS Task 7: Xoay vòng thông minh (ghi widget đang hiện qua ViewModel, không tính là tự vuốt). */
+    private val stackRotator by lazy {
+        StackSmartRotator(
+            this,
+            states = { viewModel.stackStates.value },
+            apply = { stackId, childId -> viewModel.onStackPageChanged(stackId, childId, manual = false) }
+        )
+    }
     // JH1 D7: dùng chung cho Home, Today và bảng chọn widget. HW: tra cache RAM đồng bộ (khung đầu có ngay icon đã nạp), gộp lần nạp trùng.
     private val icons by lazy {
         HomeIcons(
@@ -447,6 +456,7 @@ class HomeActivity : AppCompatActivity() {
                     prebuildAllAtStart = helloVisible.value, // HH: dựng hết trang khi màn chào còn che
                     stackState = { stackStates.value[it] }, // SS Task 4
                     onStackPageChanged = viewModel::onStackPageChanged,
+                    onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
                     modifier = Modifier.onSizeChanged { onRootSize(it.width, it.height) }
                 )
                 // TV Task 3: màn Today phía trên Home (trong LocalHostedWidgets để widget app vẽ được), trượt vào từ trái.
@@ -702,6 +712,7 @@ class HomeActivity : AppCompatActivity() {
             onStackLongPress = viewModel::onStackLongPressed,
             stackState = { stackStatesRef?.value?.get(it) },
             onStackPageChanged = viewModel::onStackPageChanged,
+            onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
             hiddenStackId = {
                 val open = viewModel.uiState.value.stackEditor?.stackId?.let(TodayWidget::isTodayId) == true
                 if (open || todayStackEditorProgress.value > 0f) todayEditorStackId.value else null
@@ -805,6 +816,9 @@ class HomeActivity : AppCompatActivity() {
         // Cài đặt có thể vừa đổi ảnh nền (M8a Task 5, như BackdropController.onResume).
         if (sizeReported) viewModel.reloadBackdropIfChanged(rootWidth, rootHeight)
         HomePerfLog.attach(this) // SW Task 1: log khung chậm (chỉ debug / perf)
+        // SS Task 7: Home quay lại tiền cảnh: Xoay vòng thông minh xét mọi ngăn xếp (Home và Today) trước khi người dùng kịp nhìn.
+        val homeStacks = viewModel.uiState.value.pages.flatMap { p -> p.items.filterIsInstance<gambi.global.os26launcher.domain.model.PlacedStack>() }
+        stackRotator.rotate(homeStacks + todayModel.entries.mapNotNull { it.asPlacedStack() })
     }
 
     override fun onPause() {

@@ -104,7 +104,9 @@ internal class HomeEditContext(
     /** SS Task 4: ngăn xếp (id) dừng ở widget con (id); `manual` = người dùng tự vuốt. */
     val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
     /** SS Task 5: ngăn xếp đang mở ở chế độ Sửa ngăn xếp (ô trên lưới ẩn, thẻ của lớp phủ thay chỗ); đọc lúc vẽ. */
-    val hiddenStackId: () -> Long? = { null }
+    val hiddenStackId: () -> Long? = { null },
+    /** SS Task 7: ngăn xếp vừa hiện ra trên trang đã dừng: Xoay vòng thông minh xét. */
+    val onStackArrive: (PlacedStack) -> Unit = {}
 )
 
 /**
@@ -269,7 +271,8 @@ private fun HomeGridItem(
                     stackHover = merge,
                     isPageSettled = { edit.drag.isSettledPage(pageId) },
                     onChildClick = if (edit.editMode) null else ({ child -> edit.onWidgetClick(child.kind, child.itemId) }),
-                    onPageChanged = { childId, manual -> edit.onStackPageChanged(item.itemId, childId, manual) }
+                    onPageChanged = { childId, manual -> edit.onStackPageChanged(item.itemId, childId, manual) },
+                    onArrive = { edit.onStackArrive(item) }
                 )
             } else if (item is PlacedWidget) {
                 HomeWidgetCell(

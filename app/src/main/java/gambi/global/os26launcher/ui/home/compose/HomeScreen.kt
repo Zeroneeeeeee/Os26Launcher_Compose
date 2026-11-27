@@ -185,6 +185,8 @@ internal fun HomeScreen(
     stackState: (Long) -> StackState? = { null },
     /** SS Task 4: ngăn xếp (id) dừng ở widget con (id); `manual` = người dùng tự vuốt. */
     onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
+    /** SS Task 7: ngăn xếp vừa hiện ra trên trang đã dừng (Xoay vòng thông minh). */
+    onStackArrive: (PlacedStack) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val backdrop = rememberLayerBackdrop()
@@ -321,7 +323,7 @@ internal fun HomeScreen(
     }
     val edit = HomeEditContext(state.editMode, drag, onRemoveApp, onRemoveWidget, badges, onOpenFolder = overlays.openFolder, onWidgetClick = onWidgetClick,
         hiddenWidgetPackages = hiddenWidgetPackages, stackState = stackState, onStackPageChanged = onStackPageChanged,
-        hiddenStackId = { if (homeStackEditor != null || stackEditorProgress.value > 0f) editorStackId else null })
+        hiddenStackId = { if (homeStackEditor != null || stackEditorProgress.value > 0f) editorStackId else null }, onStackArrive = onStackArrive)
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val menuProgress = remember { Animatable(0f) }
     val stackMenuProgress = remember { Animatable(0f) } // SS Task 4: menu nhấn giữ của ngăn xếp

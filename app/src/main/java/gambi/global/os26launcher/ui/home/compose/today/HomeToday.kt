@@ -252,7 +252,9 @@ internal class TodayActions(
     val stackState: (Long) -> StackState? = { null },
     val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
     /** SS Task 6: ngăn xếp đang mở ở chế độ Sửa ngăn xếp (ô ẩn, thẻ của lớp phủ thay chỗ). */
-    val hiddenStackId: () -> Long? = { null }
+    val hiddenStackId: () -> Long? = { null },
+    /** SS Task 7: ngăn xếp hiện ra khi Today vừa mở hẳn (Xoay vòng thông minh). */
+    val onStackArrive: (gambi.global.os26launcher.domain.model.PlacedStack) -> Unit = {}
 )
 
 /**
@@ -563,7 +565,8 @@ private fun TodayWidgetContent(
                 editMode = editing,
                 isPageSettled = settled,
                 onChildClick = if (editing || actions == null) null else ({ child -> actions.onWidgetClick(child.kind, child.itemId) }),
-                onPageChanged = { childId, manual -> actions?.onStackPageChanged?.invoke(widget.id, childId, manual) }
+                onPageChanged = { childId, manual -> actions?.onStackPageChanged?.invoke(widget.id, childId, manual) },
+                onArrive = { actions?.onStackArrive?.invoke(stack) }
             )
         }
     } else if (widget.isRecents) {
