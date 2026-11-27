@@ -12,7 +12,7 @@
 | B7 | Kiểm TalkBack (K1 mục 5c) | Kiểm | — | `PG4-home-perf-and-device-checks.md` | Chủ dự án bỏ qua 2026-11-23 |
 | B8 | Nhãn tên dưới widget tự vẽ như iOS (dùng phần đáy để trống của thẻ vuông) | Tính năng | — | `PW-menu-block-widget-square-font.md` (ngoài phạm vi), FL Q9 | |
 | B9 | `GridMetricsTest` hỏng 4/112 test (default sizing, dock cap, measure at density one, cellAt): test do Claude viết ở JH1 Task 1 (2026-11-19, ngoại lệ "không test" chủ dự án cho phép, `AGENTS.md`); `git blame` ghi dvha vì `2615d5d` "Initial commit" (2026-11-23) là lần chép code sang repo Compose, lịch sử repo XML không có file này; chưa cập nhật theo `5d96e78` của anh Nam (icon scale 1, nhãn 12,5 sp, `ROW_GUTTER_SCALE = 0.5` nên `gutterY` 8 → 4, hàng thấp hơn); code đúng thiết kế, cần sửa số trong test | Test | Thấp | `.\gradlew.bat :app:testDebugUnitTest` (chủ dự án chạy 2026-11-26, sau merge `016c6d0`) | Chủ dự án 2026-11-26: bỏ qua, để anh Nam sửa; `master` cũng hỏng đúng 4 test này |
-| B24 | Ngăn xếp widget (Smart Stack) trên Home và Today: kéo widget thả vào giữa widget cùng cỡ thì gộp, vuốt dọc, chấm, sửa ngăn xếp, xoay vòng thông minh | Tính năng | — | Chủ dự án 2026-11-27 | Plan [SS-smart-stack.md](SS-smart-stack.md), chờ duyệt |
+| B24 | Ngăn xếp widget (Smart Stack) trên Home và Today: kéo widget thả vào giữa widget cùng cỡ thì gộp, vuốt dọc, chấm, sửa ngăn xếp, xoay vòng thông minh | Tính năng | — | Chủ dự án 2026-11-27 | Plan [SS-smart-stack.md](SS-smart-stack.md), đã code, chờ build + kiểm |
 
 ## Chờ anh dvha (tick khi merge lên `master`)
 

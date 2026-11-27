@@ -274,3 +274,12 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
   coroutine (đổi cỡ và bù tỉ lệ không cùng khung, giật một khung).
 - **Dư ảnh khi bắt đầu kéo từ menu nhấn giữ:** icon nổi của menu không mờ theo tiến độ đóng menu, chỉ mất khi hoạt ảnh đóng xong. Lớp phủ nào
   có bản sao của item đang bị kéo phải ẩn bản sao ngay khi có ảnh kéo nổi (`dragFloating`).
+
+## SS — ngăn xếp widget (Smart Stack), 2026-11-27. Plan: [../plans/SS-smart-stack.md](../plans/SS-smart-stack.md)
+
+- (SS, **đọc code**, chưa build) Ngăn xếp là một hàng `launcher_items` `itemType = 5` có con `container = id ngăn xếp`, như thư mục. Mọi chỗ đang hiểu "`container > 0` là con của thư mục" (dọn hàng mồ côi trong `assemble`, giải tán, đếm) phải xét loại của hàng cha, nếu không con của ngăn xếp bị coi là app lạc.
+- (SS, **thiết kế**) Widget đang hiện của ngăn xếp nằm NGOÀI luồng bố cục (bảng `widget_stacks` + `StateFlow` riêng, ô đọc `State.value` lúc dựng): vuốt ngăn xếp chỉ dựng lại ô đó, không phát lại cả bố cục Home.
+- (SS, **đọc mã nguồn Compose**, chưa đo) Pager dọc lồng trong khung cuộn dọc (Today): hết trang đầu / cuối thì pager đẩy phần dư lên cha qua nested scroll. Muốn kéo dọc trong thẻ luôn là của ngăn xếp: `NestedScrollConnection` nuốt `available.y` ở `onPostScroll` và `onPostFling`.
+- (SS, **đọc code**) Cử chỉ gốc của Home (`homeGestures`, pass Initial) thấy MỌI chạm, kể cả trên lớp phủ vẽ trong `HomeScreen`. Lớp phủ mới (menu ngăn xếp, chế độ Sửa ngăn xếp) cần cờ cho cử chỉ gốc bỏ qua (`menuOwner`, `stackEditorOpen`), và `HomeActivity.dispatchTouchEvent` (bộ vuốt Thư viện / Today, chạy trước Compose) cũng phải bỏ qua khi lớp phủ đang mở.
+- (SS, **đọc code**) Lớp phủ cho ngăn xếp TODAY phải vẽ ở `HomeActivity` sau `HomeToday`: `HomeScreen` nằm dưới Today nên menu vẽ trong `HomeScreen` bị Today che.
+- (SS, **ngôn ngữ**) Kotlin không nối dòng khi dòng sau bắt đầu bằng `as?` / `as` (khác `?:`, `.`, `&&`): `foo()\n    as? T ?: return` là lỗi biên dịch. Viết cùng dòng.

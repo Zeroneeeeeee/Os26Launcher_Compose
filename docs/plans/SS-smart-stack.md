@@ -120,3 +120,11 @@ Q1–Q3 theo đề xuất (D10), Q4 = 60 % (D7), Q5 = hiện thường trực (D
 |---|---|---|---|---|
 | 2026-11-27 | Plan | Viết plan, chờ duyệt | | |
 | 2026-11-27 | Plan | Chốt Q1–Q5; thêm chế độ Sửa ngăn xếp riêng theo ảnh iOS (D9), bỏ bảng sửa dạng sheet | | |
+| 2026-11-27 | 2 | `StackPlanner` (vùng giữa 60 % vào / 70 % ra, cùng cỡ, tối đa 10). Làm trước Task 1 (Task 1 dùng nó) | 381538c | Chưa build |
+| 2026-11-27 | 1 | Room v4 `widget_stacks`, `itemType = 5`, `PlacedStack`, `WidgetStackRepository`; tạo / thêm / xóa con / giải tán trong `LayoutReconciler`. Gộp `removeFromStack` vào `removeItem` (trả id widget đã xóa). Rà `container > 0`: `assemble` (mồ côi), `removeItem`, `dissolveFolderIfNeeded` (chỉ xét FOLDER). `4.json` do bản build của chủ dự án sinh ra, cần commit | f031309 | Chưa build |
+| 2026-11-27 | 3 | Hover gộp ở vùng giữa (trước luật đổi chỗ WS), lớp kính phóng; thả = gộp, ảnh kéo co vào thẻ; thẻ từ bảng chọn cũng gộp | 4550920 | Chưa build |
+| 2026-11-27 | 4 | `HomeStackCell` (pager dọc, chấm, cắt thẻ), vuốt xuống không mở tìm kiếm trên ngăn xếp, menu nhấn giữ riêng, "−" xóa cả ngăn xếp (câu riêng), ảnh kéo; chuỗi 9 ngôn ngữ | 9462d9d | Chưa build |
+| 2026-11-27 | 5 | Chế độ Sửa ngăn xếp (lớp phủ riêng, phóng ra giữa, rung, "−", tên, chấm, "+" mở bảng chọn lọc theo cỡ, "Xong", Xoay vòng thông minh, kéo đổi thứ tự) | f431ebb, 692c57d | Chưa build |
+| 2026-11-27 | 6 | Today: định dạng `id|s|w|cid:kind,...` (config-schema mục 4b), gộp khi kéo, vẽ ngăn xếp, kéo dọc không cuộn Today, menu + chế độ Sửa ngăn xếp vẽ trên Today | 4e492ee | Chưa build |
+| 2026-11-27 | 7 | `StackRelevance` + `StackSmartRotator`: xoay lúc Home resume, trang có ngăn xếp dừng, Today mở hẳn; nghỉ 1 giờ sau khi tự vuốt | 0bc6d85 | Chưa build |
+| 2026-11-27 | 8 | Bài học `drag-and-layout.md`, `widgets.md`, AGENTS.md (CRLF khi `git add` ở VM). Chờ chủ dự án build, kiểm Live 4 + Oppo rồi mới đánh dấu Xong | | |
