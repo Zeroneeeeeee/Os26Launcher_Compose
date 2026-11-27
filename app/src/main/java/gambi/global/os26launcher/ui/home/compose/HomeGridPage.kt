@@ -102,7 +102,9 @@ internal class HomeEditContext(
     /** SS Task 4: trạng thái ngăn xếp (widget đang hiện); đọc trong ô ngăn xếp nên vuốt chỉ dựng lại ô đó. */
     val stackState: (Long) -> StackState? = { null },
     /** SS Task 4: ngăn xếp (id) dừng ở widget con (id); `manual` = người dùng tự vuốt. */
-    val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> }
+    val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
+    /** SS Task 5: ngăn xếp đang mở ở chế độ Sửa ngăn xếp (ô trên lưới ẩn, thẻ của lớp phủ thay chỗ); đọc lúc vẽ. */
+    val hiddenStackId: () -> Long? = { null }
 )
 
 /**
@@ -260,6 +262,7 @@ private fun HomeGridItem(
             if (item is PlacedStack) {
                 HomeStackCell(
                     item,
+                    modifier = Modifier.graphicsLayer { alpha = if (edit.hiddenStackId() == item.itemId) 0f else 1f },
                     state = edit.stackState(item.itemId),
                     gapXPx = cells.gutterX,
                     editMode = edit.editMode,

@@ -201,6 +201,61 @@ class HomeViewModel @Inject constructor(
         )
     }
 
+    /** SS Task 5: "+" của chế độ Sửa ngăn xếp → bảng chọn widget → thêm widget tự vẽ [kind] vào CUỐI ngăn xếp [stackId] (cùng cỡ). */
+    fun addWidgetToStackFromEditor(kind: WidgetKind, stackId: Long) {
+        if (stackId <= 0L) return
+        launchLayoutWrite(
+            optimistic = { it },
+            write = { layoutRepository.addWidgetToStack(kind, stackId) != null },
+            failureLog = "addWidgetToStack (editor) failed kind=${kind.id} stack=$stackId"
+        )
+    }
+
+    /** SS Task 5: dấu "−" trong chế độ Sửa ngăn xếp: xóa hẳn widget con [childId] (và cấu hình của nó); còn 1 con thì ngăn xếp giải tán. */
+    fun removeStackChild(childId: Long) {
+        val s = _uiState.value
+        val stack = s.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it is PlacedStack && it.children.any { c -> c.itemId == childId } } }
+            as? PlacedStack ?: return
+        val rest = stack.children.filter { it.itemId != childId }
+        val replacement: PlacedItem? = when (rest.size) {
+            0 -> null
+            1 -> rest[0].copy(position = stack.position) // giải tán: con còn lại về đúng ô của ngăn xếp
+            else -> stack.copy(children = rest)
+        }
+        launchLayoutWrite(
+            optimistic = { st ->
+                st.copy(pages = st.pages.map { page ->
+                    page.copy(items = page.items.mapNotNull { if (it.itemId == stack.itemId) replacement else it })
+                })
+            },
+            write = {
+                removeWidgetUseCase(childId)
+                true
+            },
+            failureLog = "removeStackChild failed child=$childId stack=${stack.itemId}"
+        )
+    }
+
+    /** SS Task 5: đổi thứ tự widget trong ngăn xếp [stackId] (kéo trong chế độ Sửa ngăn xếp). */
+    fun reorderStack(stackId: Long, orderedChildIds: List<Long>) {
+        if (stackId <= 0L) return
+        launchLayoutWrite(
+            optimistic = { st ->
+                st.copy(pages = st.pages.map { page ->
+                    page.copy(items = page.items.map { item ->
+                        if (item is PlacedStack && item.itemId == stackId) {
+                            val byId = item.children.associateBy { it.itemId }
+                            val ordered = orderedChildIds.mapNotNull { byId[it] }
+                            if (ordered.size == item.children.size) item.copy(children = ordered) else item
+                        } else item
+                    })
+                })
+            },
+            write = { layoutRepository.reorderStack(stackId, orderedChildIds) },
+            failureLog = "reorderStack failed stack=$stackId"
+        )
+    }
+
     private fun PlacedWidget.asStackChild() =
         copy(position = GridPosition(0, 0, position.spanX, position.spanY))
 

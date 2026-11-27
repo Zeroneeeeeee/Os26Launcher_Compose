@@ -186,6 +186,9 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
     /** JH3b D2: menu đang mở cho item nào (itemId, container); null = không có menu. */
     var menuOwner: Pair<Long, Long>? = null
 
+    /** SS Task 5: chế độ Sửa ngăn xếp đang hiện (kể cả lúc thu về): lớp phủ của nó nhận mọi chạm, cử chỉ gốc bỏ qua. */
+    var stackEditorOpen = false
+
     /** SS Task 4: trạng thái ngăn xếp (widget đang hiện) cho ảnh kéo của ngăn xếp; HomeScreen gán. */
     var stackState: (Long) -> gambi.global.os26launcher.domain.model.StackState? = { null }
 

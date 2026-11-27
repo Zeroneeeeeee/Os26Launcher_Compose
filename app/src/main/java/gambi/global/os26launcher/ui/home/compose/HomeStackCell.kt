@@ -54,6 +54,7 @@ internal fun HomeStackCell(
     stack: PlacedStack,
     state: StackState?,
     gapXPx: Int,
+    modifier: Modifier = Modifier,
     editMode: Boolean,
     stackHover: Boolean = false,
     isPageSettled: () -> Boolean = { true },
@@ -102,7 +103,7 @@ internal fun HomeStackCell(
         label = "stackDots"
     )
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val frame = widgetCardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, gapXPx)
         val density = LocalDensity.current
         val wDp = with(density) { frame.width.toDp() }

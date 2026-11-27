@@ -166,6 +166,8 @@
     <string name="stack_menu_remove">Remove Stack</string>
     <string name="stack_remove_title">Remove stack?</string>
     <string name="stack_remove_message">The stack and all widgets in it will be removed from the Home Screen.</string>
+    <string name="stack_smart_rotate">Smart Rotate</string>
+    <string name="stack_add_widget">Add widget</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Custom</string>
     <string name="gs_level_custom_desc">Custom (choose real or frosted glass for each element at the bottom)</string>

@@ -162,6 +162,8 @@
     <string name="stack_menu_remove">스택 제거</string>
     <string name="stack_remove_title">스택을 제거하겠습니까?</string>
     <string name="stack_remove_message">스택과 스택에 있는 모든 위젯이 홈 화면에서 제거됩니다.</string>
+    <string name="stack_smart_rotate">스마트 회전</string>
+    <string name="stack_add_widget">위젯 추가</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">사용자 지정</string>
     <string name="gs_level_custom_desc">사용자 지정 (아래에서 요소마다 실제 유리 또는 반투명 유리 선택)</string>

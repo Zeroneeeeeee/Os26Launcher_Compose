@@ -332,13 +332,15 @@ class HomeActivity : AppCompatActivity() {
             BackHandler(enabled = state.openFolderId != null) { viewModel.closeFolder() }
             BackHandler(enabled = state.iconMenu != null) { viewModel.closeIconMenu() }
             BackHandler(enabled = state.stackMenu != null) { viewModel.closeStackMenu() } // SS Task 4
+            BackHandler(enabled = state.stackEditor != null) { viewModel.closeStackEditor() } // SS Task 5
             BackHandler(enabled = search.isOpen) { searchViewModel.close() }
 
             LaunchedEffect(state.editMode) { setStatusBarHidden(state.editMode) }
             LaunchedEffect(state) { library.render(state) }
             LaunchedEffect(state) { today.render(state) }
-            LaunchedEffect(state.editMode, state.todayEditMode) {
-                widgetPicker.onEditMode(state.editMode || state.todayEditMode) // G2c Task 9: thoát edit mode thì đóng bảng chọn (TV-3: cả chế độ sửa của Today)
+            LaunchedEffect(state.editMode, state.todayEditMode, state.stackEditor != null) {
+                // SS Task 5: thoát chế độ Sửa ngăn xếp cũng đóng bảng chọn mở từ "+" của nó.
+                widgetPicker.onEditMode(state.editMode || state.todayEditMode || state.stackEditor != null) // G2c Task 9: thoát edit mode thì đóng bảng chọn (TV-3: cả chế độ sửa của Today)
             }
             LaunchedEffect(state.backdrop) {
                 GlassEnvironment.from(this@HomeActivity).notifyBackdropChanged() // AN H1: kính View (Thư viện, bảng chọn) vẽ lại theo ảnh nền mới
@@ -525,7 +527,15 @@ class HomeActivity : AppCompatActivity() {
             onRenameFolder = viewModel::renameFolder,
             onRemoveFolderApp = { viewModel.confirmFolderRemove(this, it) },
             onStackMenuAction = ::onStackMenuAction, // SS Task 4
-            closeStackMenu = viewModel::closeStackMenu
+            closeStackMenu = viewModel::closeStackMenu,
+            // SS Task 5: chế độ Sửa ngăn xếp. "+" mở thẳng bảng chọn widget ở cỡ của ngăn xếp; "−" hỏi như xóa widget.
+            onStackEditorAdd = { stack ->
+                widgetPicker.show(forStack = HomeWidgetPicker.StackPickTarget(stack.itemId, stack.position.spanX, stack.position.spanY))
+            },
+            closeStackEditor = viewModel::closeStackEditor,
+            onStackEditorRemoveChild = { id -> showRemoveWidgetDialog(this) { viewModel.removeStackChild(id) } },
+            onReorderStack = viewModel::reorderStack,
+            onStackSmartRotate = viewModel::setStackSmartRotate
         )
     }
 
@@ -701,6 +711,8 @@ class HomeActivity : AppCompatActivity() {
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             // HB (2026-11-10): nút Home đóng cả menu nhấn giữ và bảng thư mục, như Back (quy tắc HB: mọi lớp tạm đóng ở cả Back và Home).
             viewModel.closeIconMenu()
+            viewModel.closeStackMenu() // SS
+            viewModel.closeStackEditor() // SS Task 5
             if (viewModel.uiState.value.openFolderId != null) viewModel.closeFolder()
             if (searchViewModel.uiState.value.isOpen) searchViewModel.close()
             viewModel.exitEditMode()

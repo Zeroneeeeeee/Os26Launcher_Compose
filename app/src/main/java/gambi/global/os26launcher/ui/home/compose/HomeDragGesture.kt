@@ -49,6 +49,7 @@ fun Modifier.homeGestures(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (drag.session != null) drag.cancel() // phiên cũ còn sót (DOWN mới) → huỷ
+            if (drag.stackEditorOpen) return@awaitEachGesture // SS Task 5: chế độ Sửa ngăn xếp tự xử lý chạm
             val hit = drag.hitTest(down.position)
             // PW (chủ dự án 2026-11-25, như app mẫu): menu nhấn giữ đang mở thì cử chỉ MỚI thuộc về menu, không về lưới. Cha này xét ở pass Initial
             // nên thấy cả chạm trên lớp phủ của menu: trước đây nhấn giữ icon khác (kể cả icon nằm dưới thẻ menu) mở menu mới. Giờ bỏ qua hết để

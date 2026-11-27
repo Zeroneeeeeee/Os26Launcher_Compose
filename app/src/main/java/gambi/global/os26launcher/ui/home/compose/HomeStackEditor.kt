@@ -1,0 +1,429 @@
+package gambi.global.os26launcher.ui.home.compose
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.kyant.backdrop.Backdrop
+import gambi.global.os26launcher.R
+import gambi.global.os26launcher.core.designsystem.DsCorner
+import gambi.global.os26launcher.core.designsystem.DsSurface
+import gambi.global.os26launcher.core.glass.compose.dsGlass
+import gambi.global.os26launcher.domain.layout.StackPlanner
+import gambi.global.os26launcher.domain.model.PlacedStack
+import gambi.global.os26launcher.domain.model.StackState
+import gambi.global.os26launcher.ui.home.StackMenuState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * SS Task 5 (D9) — chế độ "Sửa ngăn xếp": lớp phủ riêng trong cửa sổ Home, TÁCH HẲN edit mode của Home (icon không rung, không có "−" trên lưới).
+ *
+ * - Vào: ngăn xếp phóng từ khung của nó ([StackMenuState.anchor]) ra giữa màn bằng lò xo như mở thư mục; nền Home mờ + tối (HomeScreen, cùng
+ *   lớp mờ của thư mục); xong thì các widget rung.
+ * - Bố cục (ảnh iOS chủ dự án gửi 2026-11-27): khung kính bo góc lớn, trong là danh sách dọc các widget con ở cỡ thật, widget đang chọn ở giữa,
+ *   widget trên / dưới ló một phần; mỗi widget có "−" ở góc trên trái và tên loại bên dưới; chấm dọc bên phải theo widget ở giữa.
+ * - Thanh trên: "+" (mở thẳng bảng chọn widget, mờ khi đủ [StackPlanner.MAX_ITEMS]) và "Xong". Thanh dưới: nút tròn Xoay vòng thông minh
+ *   kèm Bật / Tắt.
+ * - Vuốt dọc trong khung: cuộn (dừng ở một widget, quá đầu / cuối thì kéo nặng tay rồi về). Nhấn giữ rồi kéo: đổi thứ tự (widget theo tay,
+ *   các widget khác dạt chỗ; kéo gần mép thì danh sách cuộn theo); thả → [onReorder].
+ * - Widget ở giữa dừng hẳn → [onCenterChanged] (ngăn xếp trên lưới hiện widget đó khi thoát).
+ * - Thoát ("Xong", Back, phím Home, chạm ngoài khung — nơi gọi đặt [editor] = null): hết rung, thu về đúng khung trên lưới.
+ */
+@Composable
+internal fun HomeStackEditor(
+    editor: StackMenuState?,
+    stack: PlacedStack?,
+    state: StackState?,
+    progress: Animatable<Float, *>,
+    iconSizePx: Int,
+    backdrop: Backdrop?,
+    onAdd: (PlacedStack) -> Unit,
+    onExit: () -> Unit,
+    onCenterChanged: (stackId: Long, childId: Long) -> Unit,
+    onRemoveChild: (Long) -> Unit,
+    onReorder: (stackId: Long, orderedChildIds: List<Long>) -> Unit,
+    onSmartRotate: (stackId: Long, enabled: Boolean) -> Unit
+) {
+    var shown by remember { mutableStateOf(editor) }
+    // Ngăn xếp cuối cùng còn thấy: vẽ tiếp trong lúc thu về (ngăn xếp vừa giải tán thì [stack] đã null).
+    val held = remember { arrayOfNulls<PlacedStack>(1) }
+    if (stack != null && stack.itemId == (editor ?: shown)?.stackId) held[0] = stack
+    LaunchedEffect(editor) {
+        if (editor != null) {
+            shown = editor
+            progress.animateTo(1f, spring(dampingRatio = OPEN_DAMPING, stiffness = OPEN_STIFFNESS))
+        } else {
+            progress.animateTo(0f, spring(dampingRatio = 1f, stiffness = CLOSE_STIFFNESS))
+            shown = null
+        }
+    }
+    val m = shown ?: return
+    val s = held[0]?.takeIf { it.itemId == m.stackId } ?: return
+    key(m.stackId) { StackEditorContent(m, s, state, progress.value, editor != null, iconSizePx, backdrop, onAdd, onExit, onCenterChanged, onRemoveChild, onReorder, onSmartRotate) }
+}
+
+@Composable
+private fun StackEditorContent(
+    m: StackMenuState,
+    s: PlacedStack,
+    state: StackState?,
+    p: Float,
+    active: Boolean,
+    iconSizePx: Int,
+    backdrop: Backdrop?,
+    onAdd: (PlacedStack) -> Unit,
+    onExit: () -> Unit,
+    onCenterChanged: (Long, Long) -> Unit,
+    onRemoveChild: (Long) -> Unit,
+    onReorder: (Long, List<Long>) -> Unit,
+    onSmartRotate: (Long, Boolean) -> Unit
+) {
+    val density = LocalDensity.current
+    val d = density.density
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val childIds = s.children.map { it.itemId }
+    val byId = s.children.associateBy { it.itemId }
+    val latestIds by rememberUpdatedState(childIds)
+    val scroll = remember {
+        val current = (state ?: StackState(s.itemId)).resolveCurrent(childIds)
+        Animatable(childIds.indexOf(current).coerceAtLeast(0).toFloat())
+    }
+    // Đổi thứ tự: thứ tự tạm trong lúc kéo, widget đang kéo và chỗ của nó (toạ độ trong vùng danh sách).
+    val order = remember { mutableStateListOf<Long>() }
+    var reordering by remember { mutableStateOf(false) }
+    var pickedId by remember { mutableStateOf<Long?>(null) }
+    var pickedY by remember { mutableFloatStateOf(0f) }
+    val ids: List<Long> = if (reordering) order.toList() else childIds
+
+    // Số con đổi: thêm (về widget mới ở cuối), bớt (kẹp lại trong danh sách).
+    val lastSize = remember { intArrayOf(childIds.size) }
+    LaunchedEffect(childIds.size) {
+        val last = (childIds.size - 1).coerceAtLeast(0)
+        if (childIds.size > lastSize[0]) scroll.animateTo(last.toFloat(), spring(dampingRatio = 0.85f, stiffness = SCROLL_STIFFNESS))
+        else if (scroll.value > last) scroll.snapTo(last.toFloat())
+        lastSize[0] = childIds.size
+    }
+    // Widget ở giữa dừng hẳn: báo (bỏ lần đầu, lúc mở chưa phải người dùng chọn).
+    LaunchedEffect(Unit) {
+        snapshotFlow { if (scroll.isRunning || reordering) null else latestIds.getOrNull(scroll.value.roundToInt()) }
+            .filterNotNull().distinctUntilChanged().drop(1)
+            .collect { onCenterChanged(s.itemId, it) }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val rootW = constraints.maxWidth.toFloat()
+        val rootH = constraints.maxHeight.toFloat()
+        val a = m.anchor
+        val cardW = (a.right - a.left).toFloat()
+        val cardH = (a.bottom - a.top).toFloat()
+        val labelH = LABEL_DP * d
+        val peek = cardH * PEEK_RATIO
+        val step = cardH + labelH + SPACING_DP * d
+        val padX = minOf(PAD_X_DP * d, ((rootW - cardW) / 2f - EDGE_DP * d)).coerceAtLeast(0f)
+        val padY = PAD_Y_DP * d
+        val listH = peek * 2f + cardH + labelH
+        val frameW = cardW + 2f * padX
+        val frameH = listH + 2f * padY
+        val frameLeft = (rootW - frameW) / 2f
+        val frameTop = (rootH - frameH) / 2f - LIFT_DP * d
+        val listTop = frameTop + padY
+        // Hoạt ảnh vào / ra: cả cụm dời từ khung trên lưới (thẻ ở giữa trùng khung đó khi p = 0).
+        val tx = (a.left - (frameLeft + padX)) * (1f - p)
+        val ty = (a.top - (listTop + peek)) * (1f - p)
+        val dpOf = { px: Float -> with(density) { px.toDp() } }
+        val jiggling = active && p > JIGGLE_FROM
+
+        // Nền: chạm ngoài khung = thoát.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = null, indication = null, enabled = active, onClick = onExit)
+        )
+        // Khung kính.
+        Spacer(
+            Modifier
+                .offset { IntOffset((frameLeft + tx).roundToInt(), (frameTop + ty).roundToInt()) }
+                .size(dpOf(frameW), dpOf(frameH))
+                .graphicsLayer {
+                    alpha = p.coerceIn(0f, 1f)
+                    val k = FRAME_FROM_SCALE + (1f - FRAME_FROM_SCALE) * p
+                    scaleX = k
+                    scaleY = k
+                }
+                .dsGlass(DsSurface.CARD, DsCorner.Fixed(FRAME_RADIUS_DP, glass = true), backdrop)
+                .clickable(interactionSource = null, indication = null) { } // chạm trong khung (ngoài danh sách) không thoát
+        )
+        // Danh sách widget.
+        Box(
+            Modifier
+                .offset { IntOffset((frameLeft + tx).roundToInt(), (listTop + ty).roundToInt()) }
+                .size(dpOf(frameW), dpOf(listH))
+                .clip(RoundedCornerShape(dpOf(maxOf(0f, FRAME_RADIUS_DP * d - padY))))
+                .pointerInput(s.itemId) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val slop = viewConfiguration.touchSlop
+                        val velocity = VelocityTracker()
+                        velocity.addPosition(down.uptimeMillis, down.position)
+                        var lifted = false
+                        var moved = false
+                        withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                if (c == null || !c.pressed) {
+                                    lifted = true
+                                    break
+                                }
+                                velocity.addPosition(c.uptimeMillis, c.position)
+                                if ((c.position - down.position).getDistance() > slop) {
+                                    moved = true
+                                    break
+                                }
+                            }
+                        }
+                        val n = latestIds.size
+                        if (lifted || n == 0) return@awaitEachGesture
+                        val centerY = peek + cardH / 2f // tâm thẻ ở giữa (toạ độ vùng danh sách)
+                        if (moved) {
+                            scope.launch { scroll.stop() }
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed) break
+                                velocity.addPosition(c.uptimeMillis, c.position)
+                                val dy = c.position.y - c.previousPosition.y
+                                c.consume()
+                                val cur = scroll.value
+                                val resist = if (cur < 0f || cur > n - 1) RUBBER else 1f
+                                scope.launch { scroll.snapTo(cur - dy / step * resist) }
+                            }
+                            val v = velocity.calculateVelocity().y
+                            val target = (scroll.value - v / step * FLING_FACTOR).roundToInt().coerceIn(0, n - 1)
+                            scope.launch { scroll.animateTo(target.toFloat(), spring(dampingRatio = 0.85f, stiffness = SCROLL_STIFFNESS)) }
+                        } else {
+                            // Nhấn giữ: đổi thứ tự.
+                            val start = (scroll.value + (down.position.y - centerY) / step).roundToInt().coerceIn(0, n - 1)
+                            val ids0 = latestIds
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            order.clear()
+                            order.addAll(ids0)
+                            val baseY = peek + (start - scroll.value) * step
+                            pickedId = ids0[start]
+                            pickedY = baseY
+                            reordering = true
+                            var lastAuto = 0L
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed) break
+                                c.consume()
+                                pickedY = baseY + (c.position.y - down.position.y)
+                                val off = (pickedY + cardH / 2f - centerY) / step
+                                val target = (scroll.value + off).roundToInt().coerceIn(0, n - 1)
+                                val idx = order.indexOf(ids0[start])
+                                if (idx >= 0 && target != idx) {
+                                    order.removeAt(idx)
+                                    order.add(target, ids0[start])
+                                }
+                                // Kéo quá nửa bước so với chỗ giữa: danh sách cuộn theo một widget (cách nhau [AUTO_SCROLL_MS]).
+                                if (c.uptimeMillis - lastAuto > AUTO_SCROLL_MS && abs(off) > AUTO_SCROLL_FROM) {
+                                    val next = (scroll.value.roundToInt() + if (off > 0f) 1 else -1).coerceIn(0, n - 1)
+                                    if (next.toFloat() != scroll.value) {
+                                        lastAuto = c.uptimeMillis
+                                        scope.launch { scroll.animateTo(next.toFloat(), spring(dampingRatio = 1f, stiffness = SCROLL_STIFFNESS)) }
+                                    }
+                                }
+                            }
+                            val newOrder = order.toList()
+                            if (newOrder != ids0) onReorder(s.itemId, newOrder)
+                            pickedId = null
+                            reordering = false
+                        }
+                    }
+                }
+        ) {
+            val r = iconSizePx * MINUS_BADGE_RATIO / 2f
+            ids.forEachIndexed { i, id ->
+                key(id) {
+                    val child = byId[id] ?: return@key
+                    val slot by animateFloatAsState(i.toFloat(), spring(dampingRatio = 0.85f, stiffness = SLOT_STIFFNESS), label = "stackSlot")
+                    val picked = id == pickedId
+                    val dist = abs(slot - scroll.value)
+                    if (!picked && dist > RENDER_RANGE) return@key
+                    val y = if (picked) pickedY else peek + (slot - scroll.value) * step
+                    val itemAlpha = if (picked) 1f else (1f - NEIGHBOR_DIM * minOf(1f, dist)) * (if (dist < 0.5f) 1f else p)
+                    Box(
+                        Modifier
+                            .zIndex(if (picked) 1f else 0f)
+                            .offset { IntOffset(padX.roundToInt(), y.roundToInt()) }
+                            .size(dpOf(cardW), dpOf(cardH + labelH))
+                            .graphicsLayer {
+                                alpha = itemAlpha.coerceIn(0f, 1f)
+                                val k = if (picked) PICKED_SCALE else 1f
+                                scaleX = k
+                                scaleY = k
+                            }
+                            .homeJiggle(jiggling && !picked, WIDGET_JIGGLE_SCALE)
+                    ) {
+                        Box(Modifier.size(dpOf(cardW), dpOf(cardH))) { WidgetCardContent(child, onClick = null) }
+                        BasicText(
+                            stringResource(widgetKindNameRes(child.kind)),
+                            style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .offset { IntOffset(0, (cardH + LABEL_GAP_DP * d).roundToInt()) }
+                                .width(dpOf(cardW))
+                        )
+                        HomeRemoveBadge(
+                            iconSizePx, r / 2f, r / 2f, stringResource(R.string.widget_remove_title),
+                            visible = active && p > JIGGLE_FROM && !picked
+                        ) { onRemoveChild(id) }
+                    }
+                }
+            }
+            StackDots(
+                count = ids.size,
+                current = { scroll.value },
+                frame = IntRect(padX.roundToInt(), peek.roundToInt(), (padX + cardW).roundToInt(), (peek + cardH).roundToInt()),
+                gapXPx = padX.roundToInt(),
+                wide = s.position.spanX >= 4,
+                alpha = p.coerceIn(0f, 1f)
+            )
+        }
+        // Thanh trên: "+" và "Xong".
+        val pillTouch = with(density) { androidx.compose.ui.res.dimensionResource(R.dimen.home_edit_pill_touch).toPx() }
+        val addLabel = stringResource(R.string.stack_add_widget)
+        Row(
+            Modifier
+                .offset { IntOffset((frameLeft + tx).roundToInt(), (frameTop + ty - pillTouch - BAR_GAP_DP * d).roundToInt()) }
+                .width(dpOf(frameW))
+                .graphicsLayer { alpha = p.coerceIn(0f, 1f) },
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            EditPill(
+                "+", bold = true, onClick = { onAdd(s) },
+                modifier = Modifier.semantics { contentDescription = addLabel },
+                enabled = active && s.children.size < StackPlanner.MAX_ITEMS
+            )
+            EditPill(stringResource(R.string.home_done), bold = true, onClick = { if (active) onExit() })
+        }
+        // Thanh dưới: Xoay vòng thông minh.
+        val rotateOn = (state ?: StackState(s.itemId)).smartRotate
+        val rotateLabel = stringResource(R.string.stack_smart_rotate)
+        val stateLabel = stringResource(if (rotateOn) R.string.cc_state_on else R.string.cc_state_off)
+        Column(
+            Modifier
+                .offset { IntOffset(0, (frameTop + frameH + ty + BAR_GAP_DP * d * 2f).roundToInt()) }
+                .width(dpOf(rootW))
+                .graphicsLayer { alpha = p.coerceIn(0f, 1f) },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                Modifier
+                    .size(ROTATE_BUTTON_DP.dp)
+                    .dsGlass(DsSurface.CONTROL, DsCorner.Pill, realGlass = true)
+                    .semantics { contentDescription = "$rotateLabel, $stateLabel" }
+                    .clickable(interactionSource = null, indication = null, role = Role.Switch, enabled = active) {
+                        onSmartRotate(s.itemId, !rotateOn)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painterResource(R.drawable.ic_widget_refresh),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(Color.White.copy(alpha = if (rotateOn) 1f else ROTATE_OFF_ALPHA)),
+                    modifier = Modifier.size(ROTATE_ICON_DP.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            BasicText(rotateLabel, style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center))
+            BasicText(stateLabel, style = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center))
+        }
+    }
+}
+
+private const val OPEN_DAMPING = 0.8f
+private const val OPEN_STIFFNESS = 380f
+private const val CLOSE_STIFFNESS = 500f
+private const val SCROLL_STIFFNESS = 400f
+private const val SLOT_STIFFNESS = 600f
+private const val JIGGLE_FROM = 0.97f
+private const val PEEK_RATIO = 0.28f
+private const val LABEL_DP = 26f
+private const val LABEL_GAP_DP = 6f
+private const val SPACING_DP = 16f
+private const val PAD_X_DP = 16f
+private const val PAD_Y_DP = 14f
+private const val EDGE_DP = 6f
+private const val LIFT_DP = 24f
+private const val BAR_GAP_DP = 8f
+private const val FRAME_RADIUS_DP = 36f
+private const val FRAME_FROM_SCALE = 0.85f
+private const val RUBBER = 0.35f
+private const val FLING_FACTOR = 0.12f
+private const val AUTO_SCROLL_MS = 450L
+private const val AUTO_SCROLL_FROM = 0.6f
+private const val RENDER_RANGE = 2.2f
+private const val NEIGHBOR_DIM = 0.3f
+private const val PICKED_SCALE = 1.04f
+private const val ROTATE_BUTTON_DP = 52
+private const val ROTATE_ICON_DP = 22
+private const val ROTATE_OFF_ALPHA = 0.5f

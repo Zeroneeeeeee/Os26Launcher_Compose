@@ -307,14 +307,25 @@ internal fun HomeScreen(
         drag.pillVisible = showSearch || showDots
         if (!state.editMode || drag.session != null) drag.toolbarRects.clear()
     }
+    val stackEditorProgress = remember { Animatable(0f) } // SS Task 5: chế độ Sửa ngăn xếp
+    // SS Task 5: ngăn xếp đang ở chế độ Sửa ngăn xếp (kể cả lúc thu về): ẩn ô của nó trên lưới; còn < 2 widget thì thoát.
+    val editorStack = state.stackEditor?.let { e -> state.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it.itemId == e.stackId } as? PlacedStack } }
+    var editorStackId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(state.stackEditor) { state.stackEditor?.let { editorStackId = it.stackId } }
+    LaunchedEffect(state.stackEditor, editorStack?.children?.size) {
+        if (state.stackEditor != null && (editorStack == null || editorStack.children.size < 2)) overlays.closeStackEditor()
+    }
     val edit = HomeEditContext(state.editMode, drag, onRemoveApp, onRemoveWidget, badges, onOpenFolder = overlays.openFolder, onWidgetClick = onWidgetClick,
-        hiddenWidgetPackages = hiddenWidgetPackages, stackState = stackState, onStackPageChanged = onStackPageChanged)
+        hiddenWidgetPackages = hiddenWidgetPackages, stackState = stackState, onStackPageChanged = onStackPageChanged,
+        hiddenStackId = { if (state.stackEditor != null || stackEditorProgress.value > 0f) editorStackId else null })
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val menuProgress = remember { Animatable(0f) }
     val stackMenuProgress = remember { Animatable(0f) } // SS Task 4: menu nhấn giữ của ngăn xếp
     val folderProgress = remember { Animatable(0f) }
     // PD (2026-11-25): thẻ xác nhận (RA3) không còn ở đây: `RemoveAppOverlay` vẽ ở HomeActivity, tự vẽ lớp tối của nó.
-    val overlayP = maxOf(menuProgress.value, stackMenuProgress.value, folderProgress.value)
+    val overlayP = maxOf(menuProgress.value, stackMenuProgress.value, folderProgress.value, stackEditorProgress.value)
+    // SS Task 5: nền sau chế độ Sửa ngăn xếp mờ + tối như sau bảng thư mục.
+    val blurP = maxOf(folderProgress.value, stackEditorProgress.value)
     val homeBackdrop = rememberLayerBackdrop()
     // 2026-11-23: menu nhấn giữ cũng lấy mẫu lớp Home (thấy icon phía sau nhoè qua menu, như iOS 26), không chỉ ảnh nền.
     // SW Task 3: Home (trang, pill, dock) đang trượt so với ảnh nền theo Today / Thư viện → kính dock vẽ sống (ảnh chụp sai chỗ khi đang trượt).
@@ -328,7 +339,7 @@ internal fun HomeScreen(
     // 2026-11-25: item đang kéo / đang bay về chỗ cũng lấy mẫu lớp Home (thấy app / widget bị nó đè phía sau), không chỉ ảnh nền.
     val dragFloating = drag.session != null || drag.settlingItem != null
     val folderLayerOn = state.openFolderId != null || folderProgress.value > 0f || state.iconMenu != null || menuProgress.value > 0f ||
-        state.stackMenu != null || stackMenuProgress.value > 0f ||
+        state.stackMenu != null || stackMenuProgress.value > 0f || state.stackEditor != null || stackEditorProgress.value > 0f ||
         (editMenuOpen && state.editMode) || dragFloating
     // PG4: công tắc đo (chỉ bản `perf`, `PerfSwitches`): bỏ nền của kính thật / lớp nền mờ tĩnh để so số đo.
     val glassBackdrop = if (PerfSwitches.noRealGlass) null else backdrop
@@ -364,6 +375,7 @@ internal fun HomeScreen(
     SideEffect {
         drag.menuOwner = state.iconMenu?.let { it.itemId to it.container } ?: state.stackMenu?.let { it.stackId to ContainerId.HOME }
         drag.stackState = stackState // SS Task 4
+        drag.stackEditorOpen = state.stackEditor != null || stackEditorProgress.value > 0f // SS Task 5: lớp phủ nhận mọi chạm
     }
     val currentState by rememberUpdatedState(state)
     val swipeEnabled by rememberUpdatedState(searchSwipeEnabled)
@@ -449,8 +461,8 @@ internal fun HomeScreen(
                 // RA4 (2026-11-24, chủ dự án): thẻ xác nhận xóa app KHÔNG nhoè lớp Home (lưới vẫn rõ), chỉ tối nhẹ; PD: lớp tối đó do chính thẻ vẽ
                 // (HomeActivity). Nhoè ở đây chỉ còn cho thư mục.
                 .then(
-                    if (folderProgress.value > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                        Modifier.blur((FOLDER_BLUR_DP * folderProgress.value).dp)
+                    if (blurP > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                        Modifier.blur((FOLDER_BLUR_DP * blurP).dp)
                     else Modifier
                 )
                 .drawWithContent {
@@ -460,7 +472,7 @@ internal fun HomeScreen(
                             Color.Black.copy(
                                 alpha = maxOf(
                                     OVERLAY_DIM * maxOf(menuProgress.value, stackMenuProgress.value),
-                                    FOLDER_DIM * folderProgress.value
+                                    FOLDER_DIM * blurP
                                 )
                             )
                         )
@@ -729,11 +741,26 @@ internal fun HomeScreen(
                 backdrop = homeBackdrop,
                 onAction = overlays.onStackMenuAction,
                 onDismiss = overlays.closeStackMenu,
-                hideFloating = dragFloating
+                hideFloating = dragFloating || state.stackEditor != null // SS Task 5: thẻ nổi đã thành thẻ của chế độ Sửa ngăn xếp
             ) { m ->
                 val stack = state.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it.itemId == m.stackId } as? PlacedStack }
                 stack?.let { drag.shownChild(it) }?.let { child -> WidgetCardContent(child, onClick = null) }
             }
+            // SS Task 5 (D9): chế độ "Sửa ngăn xếp".
+            HomeStackEditor(
+                editor = state.stackEditor,
+                stack = editorStack,
+                state = editorStack?.let { stackState(it.itemId) },
+                progress = stackEditorProgress,
+                iconSizePx = cells?.iconSize ?: 0,
+                backdrop = homeBackdrop,
+                onAdd = overlays.onStackEditorAdd,
+                onExit = overlays.closeStackEditor,
+                onCenterChanged = { stackId, childId -> onStackPageChanged(stackId, childId, true) },
+                onRemoveChild = overlays.onStackEditorRemoveChild,
+                onReorder = overlays.onReorderStack,
+                onSmartRotate = overlays.onStackSmartRotate
+            )
             // RA2 → PD (2026-11-25): thẻ xác nhận xóa (dấu "−") chuyển lên HomeActivity, lớp trên cùng: ở đây nó nằm dưới `homeGestures` (pass
             // Initial) của Box gốc nên chạm ngoài thẻ vẫn tới lưới (thoát edit mode, nhấn giữ icon).
             // LD Task 4: ảnh nổi vẽ ở HomeActivity, trên lớp App Library (kéo app từ Library ra phải thấy ngay khi Library còn hiện).
@@ -831,7 +858,13 @@ internal class HomeOverlayActions(
     val onRemoveFolderApp: (ComponentKey) -> Unit = {},
     /** SS Task 4: mục của menu nhấn giữ ngăn xếp, đóng menu ngăn xếp. */
     val onStackMenuAction: (StackMenuAction) -> Unit = {},
-    val closeStackMenu: () -> Unit = {}
+    val closeStackMenu: () -> Unit = {},
+    /** SS Task 5: việc của chế độ Sửa ngăn xếp ("+", thoát, "−" một widget, đổi thứ tự, Xoay vòng thông minh). */
+    val onStackEditorAdd: (PlacedStack) -> Unit = {},
+    val closeStackEditor: () -> Unit = {},
+    val onStackEditorRemoveChild: (Long) -> Unit = {},
+    val onReorderStack: (Long, List<Long>) -> Unit = { _, _ -> },
+    val onStackSmartRotate: (Long, Boolean) -> Unit = { _, _ -> }
 )
 
 /** App có [key] ở đâu đó trên Home (trang, dock, trong thư mục). */

@@ -168,6 +168,8 @@
     <string name="stack_menu_remove">Remover pilha</string>
     <string name="stack_remove_title">Remover pilha?</string>
     <string name="stack_remove_message">A pilha e todos os widgets nela serão removidos da Tela de Início.</string>
+    <string name="stack_smart_rotate">Rotação Inteligente</string>
+    <string name="stack_add_widget">Adicionar widget</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Personalizado</string>
     <string name="gs_level_custom_desc">Personalizado (escolha vidro real ou fosco para cada elemento no final)</string>

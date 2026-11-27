@@ -162,6 +162,8 @@
     <string name="stack_menu_remove">スタックを削除</string>
     <string name="stack_remove_title">スタックを削除しますか？</string>
     <string name="stack_remove_message">スタックとその中のすべてのウィジェットがホーム画面から削除されます。</string>
+    <string name="stack_smart_rotate">スマートローテーション</string>
+    <string name="stack_add_widget">ウィジェットを追加</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">カスタム</string>
     <string name="gs_level_custom_desc">カスタム(下で要素ごとに本物のガラスかすりガラスかを選択)</string>

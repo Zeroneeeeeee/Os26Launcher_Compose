@@ -168,6 +168,8 @@
     <string name="stack_menu_remove">Eliminar pila</string>
     <string name="stack_remove_title">¿Eliminar pila?</string>
     <string name="stack_remove_message">La pila y todos sus widgets se eliminarán de la pantalla de inicio.</string>
+    <string name="stack_smart_rotate">Rotación inteligente</string>
+    <string name="stack_add_widget">Añadir widget</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Personalizado</string>
     <string name="gs_level_custom_desc">Personalizado (elige cristal real o esmerilado para cada elemento al final)</string>

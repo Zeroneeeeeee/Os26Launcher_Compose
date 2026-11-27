@@ -161,6 +161,8 @@
     <string name="stack_menu_remove">Xóa ngăn xếp</string>
     <string name="stack_remove_title">Xóa ngăn xếp?</string>
     <string name="stack_remove_message">Ngăn xếp và mọi tiện ích trong đó sẽ bị xóa khỏi Màn hình chính.</string>
+    <string name="stack_smart_rotate">Xoay vòng thông minh</string>
+    <string name="stack_add_widget">Thêm tiện ích</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Tùy chỉnh</string>
     <string name="gs_level_custom_desc">Tùy chỉnh (chọn kính thật hay mờ cho từng phần tử ở cuối màn)</string>

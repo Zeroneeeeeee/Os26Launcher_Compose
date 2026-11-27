@@ -187,7 +187,7 @@ internal class HomeLibraryState(
         if (!enabled) return false
         val s = homeState()
         return s.gridStatus == GridStatus.Ready && s.pages.isNotEmpty() && !s.ghostPage && pagerQualifiedAtDown &&
-            !s.editMode && s.draggingItemId == null && s.iconMenu == null && s.stackMenu == null && s.openFolderId == null && // SS: menu ngăn xếp
+            !s.editMode && s.draggingItemId == null && s.iconMenu == null && s.stackMenu == null && s.stackEditor == null && s.openFolderId == null && // SS: menu / chế độ sửa ngăn xếp
             !isSearchOpen() && !isDragging() && !s.todayOpen && !isTodayActive()
     }
 
