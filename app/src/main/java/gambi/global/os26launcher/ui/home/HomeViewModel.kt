@@ -232,8 +232,9 @@ class HomeViewModel @Inject constructor(
             return
         }
         val s = _uiState.value
-        val stack = s.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it is PlacedStack && it.children.any { c -> c.itemId == childId } } }
-            as? PlacedStack ?: return
+        val stack = s.pages.firstNotNullOfOrNull { p ->
+            p.items.firstOrNull { it is PlacedStack && it.children.any { c -> c.itemId == childId } } as? PlacedStack
+        } ?: return
         val rest = stack.children.filter { it.itemId != childId }
         val replacement: PlacedItem? = when (rest.size) {
             0 -> null
