@@ -858,11 +858,7 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         ::pagerState.isInitialized && !pagerState.isScrollInProgress && pages.getOrNull(pagerState.settledPage)?.pageId == pageId
 
     /** SS Task 4: widget con đang hiện của [stack] (ảnh kéo, menu). */
-    fun shownChild(stack: PlacedStack): PlacedWidget? {
-        val ids = stack.children.map { it.itemId }
-        val id = (stackState(stack.itemId) ?: gambi.global.os26launcher.domain.model.StackState(stack.itemId)).resolveCurrent(ids)
-        return stack.children.firstOrNull { it.itemId == id }
-    }
+    fun shownChild(stack: PlacedStack): PlacedWidget? = shownChildOf(stack, stackState(stack.itemId))
 
     /** SS: khung THẺ (toạ độ gốc) của widget / ngăn xếp ở ô [p]: cùng hình học [widgetCardFrame] với ô lưới (thẻ vuông kiểu iOS trong vùng ô). */
     fun cardRect(p: GridPosition): Rect {

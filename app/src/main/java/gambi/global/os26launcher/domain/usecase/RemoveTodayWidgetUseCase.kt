@@ -2,6 +2,7 @@ package gambi.global.os26launcher.domain.usecase
 
 import gambi.global.os26launcher.domain.photo.PhotoWidgetRepository
 import gambi.global.os26launcher.domain.today.TodayWidgetsRepository
+import gambi.global.os26launcher.domain.repository.WidgetStackRepository
 import gambi.global.os26launcher.domain.weather.WeatherPlacesRepository
 import javax.inject.Inject
 
@@ -9,11 +10,16 @@ import javax.inject.Inject
 class RemoveTodayWidgetUseCase @Inject constructor(
     private val today: TodayWidgetsRepository,
     private val weatherPlaces: WeatherPlacesRepository,
-    private val photoWidgets: PhotoWidgetRepository
+    private val photoWidgets: PhotoWidgetRepository,
+    private val widgetStacks: WidgetStackRepository
 ) {
     suspend operator fun invoke(id: Long) {
-        today.remove(id)
-        weatherPlaces.forgetWidget(id)
-        photoWidgets.forget(id)
+        // SS Task 6: xóa ngăn xếp thì dọn cấu hình của mọi con; trạng thái ngăn xếp (widget_stacks) cũng bỏ.
+        val removed = today.remove(id)
+        removed.forEach {
+            weatherPlaces.forgetWidget(it)
+            photoWidgets.forget(it)
+        }
+        widgetStacks.forget(listOf(id))
     }
 }

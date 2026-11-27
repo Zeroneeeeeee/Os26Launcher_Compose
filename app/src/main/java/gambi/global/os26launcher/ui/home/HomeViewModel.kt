@@ -119,7 +119,8 @@ class HomeViewModel @Inject constructor(
     /** SS Task 4: nhấn giữ ngăn xếp ngoài edit mode → menu riêng ("Sửa ngăn xếp", "Sửa màn hình chính", "Xóa ngăn xếp"). */
     fun onStackLongPressed(stackId: Long, anchor: ScreenRect) {
         _uiState.update {
-            if (it.editMode || it.draggingItemId != null || it.iconMenu != null) it else it.copy(stackMenu = StackMenuState(stackId, anchor))
+            if (it.editMode || it.todayEditMode || it.draggingItemId != null || it.iconMenu != null) it
+            else it.copy(stackMenu = StackMenuState(stackId, anchor))
         }
     }
 
@@ -136,9 +137,18 @@ class HomeViewModel @Inject constructor(
         _uiState.update { if (it.stackEditor == null) it else it.copy(stackEditor = null) }
     }
 
-    /** SS: [itemId] là một ngăn xếp trên Home (thẻ xác nhận xóa dùng câu riêng). */
+    /** SS: [itemId] là một ngăn xếp trên Home hoặc Today (thẻ xác nhận xóa dùng câu riêng). */
     fun isStack(itemId: Long): Boolean =
-        _uiState.value.pages.any { page -> page.items.any { it.itemId == itemId && it is PlacedStack } }
+        if (gambi.global.os26launcher.domain.today.TodayWidget.isTodayId(itemId)) todayWidgets.value.orEmpty().any { it.id == itemId && it.isStack }
+        else _uiState.value.pages.any { page -> page.items.any { it.itemId == itemId && it is PlacedStack } }
+
+    /** SS Task 6: thả widget Today [draggedId] vào giữa widget / ngăn xếp Today [targetId] cùng cỡ; ngăn xếp hiện widget vừa thả. */
+    fun stackTodayWidgets(draggedId: Long, targetId: Long) {
+        viewModelScope.launch {
+            val stackId = todayWidgetsRepository.stack(draggedId, targetId) ?: return@launch
+            widgetStacks.setCurrent(stackId, draggedId, manual = false)
+        }
+    }
 
     fun setStackSmartRotate(stackId: Long, enabled: Boolean) {
         if (stackId <= 0L) return
@@ -204,6 +214,10 @@ class HomeViewModel @Inject constructor(
     /** SS Task 5: "+" của chế độ Sửa ngăn xếp → bảng chọn widget → thêm widget tự vẽ [kind] vào CUỐI ngăn xếp [stackId] (cùng cỡ). */
     fun addWidgetToStackFromEditor(kind: WidgetKind, stackId: Long) {
         if (stackId <= 0L) return
+        if (gambi.global.os26launcher.domain.today.TodayWidget.isTodayId(stackId)) { // SS Task 6: ngăn xếp Today
+            viewModelScope.launch { todayWidgetsRepository.addToStack(stackId, kind.id) }
+            return
+        }
         launchLayoutWrite(
             optimistic = { it },
             write = { layoutRepository.addWidgetToStack(kind, stackId) != null },
@@ -213,6 +227,10 @@ class HomeViewModel @Inject constructor(
 
     /** SS Task 5: dấu "−" trong chế độ Sửa ngăn xếp: xóa hẳn widget con [childId] (và cấu hình của nó); còn 1 con thì ngăn xếp giải tán. */
     fun removeStackChild(childId: Long) {
+        if (gambi.global.os26launcher.domain.today.TodayWidget.isTodayId(childId)) { // SS Task 6: con của ngăn xếp Today
+            viewModelScope.launch { removeTodayWidgetUseCase(childId) }
+            return
+        }
         val s = _uiState.value
         val stack = s.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it is PlacedStack && it.children.any { c -> c.itemId == childId } } }
             as? PlacedStack ?: return
@@ -239,6 +257,10 @@ class HomeViewModel @Inject constructor(
     /** SS Task 5: đổi thứ tự widget trong ngăn xếp [stackId] (kéo trong chế độ Sửa ngăn xếp). */
     fun reorderStack(stackId: Long, orderedChildIds: List<Long>) {
         if (stackId <= 0L) return
+        if (gambi.global.os26launcher.domain.today.TodayWidget.isTodayId(stackId)) { // SS Task 6
+            viewModelScope.launch { todayWidgetsRepository.reorderStack(stackId, orderedChildIds) }
+            return
+        }
         launchLayoutWrite(
             optimistic = { st ->
                 st.copy(pages = st.pages.map { page ->
@@ -754,7 +776,8 @@ class HomeViewModel @Inject constructor(
 
     /** TV-3: nhấn giữ trên Today -> chế độ sửa (chỉ khi Today đang mở). */
     fun enterTodayEditMode() {
-        _uiState.update { if (!it.todayOpen || it.todayEditMode) it else it.copy(todayEditMode = true) }
+        // SS Task 6: nhấn giữ ngăn xếp (menu) rồi kéo tiếp → vào chế độ sửa, đóng menu.
+        _uiState.update { if (!it.todayOpen || it.todayEditMode) it else it.copy(todayEditMode = true, stackMenu = null) }
     }
 
     fun exitTodayEditMode() {

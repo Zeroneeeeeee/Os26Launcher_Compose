@@ -25,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -55,6 +59,8 @@ internal fun HomeStackCell(
     state: StackState?,
     gapXPx: Int,
     modifier: Modifier = Modifier,
+    /** false (Today): ô đã là khung thẻ, vẽ kín ô; true (lưới Home): thẻ vuông kiểu iOS trong vùng ô ([widgetCardFrame]). */
+    cardFrame: Boolean = true,
     editMode: Boolean,
     stackHover: Boolean = false,
     isPageSettled: () -> Boolean = { true },
@@ -104,7 +110,8 @@ internal fun HomeStackCell(
     )
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val frame = widgetCardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, gapXPx)
+        val frame = if (cardFrame) widgetCardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, gapXPx)
+        else IntRect(0, 0, constraints.maxWidth, constraints.maxHeight)
         val density = LocalDensity.current
         val wDp = with(density) { frame.width.toDp() }
         val hDp = with(density) { frame.height.toDp() }
@@ -112,6 +119,7 @@ internal fun HomeStackCell(
             Modifier
                 .offset { IntOffset(frame.left, frame.top) }
                 .size(wDp, hDp)
+                .nestedScroll(ConsumeVerticalLeftovers) // D10: kéo dọc trong thẻ là của ngăn xếp, hết trang cũng không cuộn Today
         ) {
             StackHoverCard(stackHover) {
                 VerticalPager(
@@ -136,6 +144,18 @@ internal fun HomeStackCell(
             )
         }
     }
+}
+
+/** SS (D10): nuốt phần cuộn / vuốt mạnh pager dọc của ngăn xếp không dùng hết (ở trang đầu / cuối), để khung cuộn cha (Today) không nhận. */
+private object ConsumeVerticalLeftovers : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = Offset(0f, available.y)
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = Velocity(0f, available.y)
+}
+
+/** SS: widget con đang hiện của [stack] theo [state] (chưa có trạng thái / con đã mất: con đầu). */
+internal fun shownChildOf(stack: PlacedStack, state: StackState?): PlacedWidget? {
+    val id = (state ?: StackState(stack.itemId)).resolveCurrent(stack.children.map { it.itemId })
+    return stack.children.firstOrNull { it.itemId == id }
 }
 
 /** Cột chấm dọc của ngăn xếp, đặt theo [frame] (khung thẻ trong vùng ô): ngoài mép phải ở giữa khe ô, hoặc sát mép trong khi [wide]. */
