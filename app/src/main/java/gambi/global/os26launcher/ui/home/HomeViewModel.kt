@@ -26,6 +26,7 @@ import gambi.global.os26launcher.domain.model.PlacedFolder
 import gambi.global.os26launcher.domain.model.PlacedItem
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.PlacedWidgetBase
+import gambi.global.os26launcher.domain.model.PlacedStack
 import gambi.global.os26launcher.domain.model.ScreenRect
 import gambi.global.os26launcher.domain.model.WidgetKind
 import gambi.global.os26launcher.domain.repository.AppRepository
@@ -100,8 +101,84 @@ class HomeViewModel @Inject constructor(
     private val todayWidgetsRepository: gambi.global.os26launcher.domain.today.TodayWidgetsRepository, // TV-3
     private val removeTodayWidgetUseCase: gambi.global.os26launcher.domain.usecase.RemoveTodayWidgetUseCase, // TV-3
     private val removeFromHomeUseCase: gambi.global.os26launcher.domain.usecase.RemoveFromHomeUseCase, // TF
-    private val addAppAtUseCase: gambi.global.os26launcher.domain.usecase.AddAppAtUseCase // LD
+    private val addAppAtUseCase: gambi.global.os26launcher.domain.usecase.AddAppAtUseCase, // LD
+    private val widgetStacks: gambi.global.os26launcher.domain.repository.WidgetStackRepository // SS
 ) : ViewModel() {
+
+    /** SS: trạng thái các ngăn xếp widget (widget đang hiện, Xoay vòng thông minh), tách khỏi `pages` để vuốt không dựng lại lưới. */
+    val stackStates: StateFlow<Map<Long, gambi.global.os26launcher.domain.model.StackState>> =
+        widgetStacks.states.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** SS: ngăn xếp [stackId] đang hiện widget [childId]. [manual] = người dùng tự vuốt (Xoay vòng thông minh nghỉ 1 giờ). */
+    fun onStackPageChanged(stackId: Long, childId: Long, manual: Boolean) {
+        if (stackId <= 0L) return // id tạm (lạc quan) chưa có hàng thật
+        if (stackStates.value[stackId]?.currentChildId == childId && !manual) return
+        viewModelScope.launch { widgetStacks.setCurrent(stackId, childId, manual) }
+    }
+
+    fun setStackSmartRotate(stackId: Long, enabled: Boolean) {
+        if (stackId <= 0L) return
+        viewModelScope.launch { widgetStacks.setSmartRotate(stackId, enabled) }
+    }
+
+    /**
+     * SS (D1): thả widget [draggedId] vào vùng giữa widget / ngăn xếp [targetId] cùng cỡ. Lạc quan: đích thành ngăn xếp (id tạm âm nếu mới) có
+     * nguồn ở cuối, ô cũ của nguồn để trống; ghi xong thì ngăn xếp hiện widget vừa thả. DB từ chối thì UI về lại DB.
+     */
+    fun onStackIntent(draggedId: Long, targetId: Long) {
+        val before = _uiState.value.pages.flatMap { it.items }
+        val targetIsStack = before.any { it.itemId == targetId && it is PlacedStack }
+        launchLayoutWrite(
+            optimistic = { s ->
+                val all = s.pages.flatMap { it.items }
+                val dragged = all.firstOrNull { it.itemId == draggedId } as? PlacedWidget
+                val target = all.firstOrNull { it.itemId == targetId }
+                val stack = if (dragged == null) null else when (target) {
+                    is PlacedStack -> target.copy(children = target.children + dragged.asStackChild())
+                    is PlacedWidget -> PlacedStack(-targetId, target.position, listOf(target.asStackChild(), dragged.asStackChild()))
+                    else -> null
+                }
+                if (stack == null) {
+                    s.copy(draggingItemId = null, ghostPage = false)
+                } else {
+                    s.copy(
+                        pages = s.pages.map { page ->
+                            page.copy(items = page.items.filter { it.itemId != draggedId }.map { if (it.itemId == targetId) stack else it })
+                        },
+                        draggingItemId = null,
+                        ghostPage = false
+                    )
+                }
+            },
+            write = {
+                val stackId = if (targetIsStack) {
+                    targetId.takeIf { layoutRepository.addToStack(draggedId, targetId) }
+                } else {
+                    layoutRepository.createStack(draggedId, targetId)
+                }
+                if (stackId != null) widgetStacks.setCurrent(stackId, draggedId, manual = false)
+                stackId != null
+            },
+            failureLog = "stack failed dragged=$draggedId target=$targetId"
+        )
+    }
+
+    /** SS: thả thẻ widget MỚI [kindId] (bảng chọn) vào vùng giữa widget / ngăn xếp [targetId]; cũng là dấu "+" của chế độ Sửa ngăn xếp. */
+    fun onNewWidgetIntoStack(kindId: String, targetId: Long) {
+        val kind = WidgetKind.fromId(kindId)
+        if (kind == null) {
+            onDragCancelled()
+            return
+        }
+        launchLayoutWrite(
+            optimistic = { it.copy(draggingItemId = null, ghostPage = false) },
+            write = { layoutRepository.addWidgetToStack(kind, targetId) != null },
+            failureLog = "addWidgetToStack failed kind=$kindId target=$targetId"
+        )
+    }
+
+    private fun PlacedWidget.asStackChild() =
+        copy(position = GridPosition(0, 0, position.spanX, position.spanY))
 
     /** TV-2: app gần đây của Today View (đã bỏ app gỡ/ẩn, mới nhất trước, tối đa 8). `null` = Loading. */
     val todayApps: StateFlow<List<AppItem>?> =

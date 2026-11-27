@@ -254,7 +254,8 @@ private fun HomeGridItem(
                 HomeWidgetCell(
                     item,
                     onClick = if (edit.editMode) null else ({ edit.onWidgetClick(item.kind, item.itemId) }),
-                    gapXPx = cells.gutterX // PW: thẻ vuông kiểu iOS
+                    gapXPx = cells.gutterX, // PW: thẻ vuông kiểu iOS
+                    stackHover = merge // SS: đích gộp ngăn xếp
                 )
             } else if (item is PlacedAppWidget) {
                 if (privacyHidden) return // P3-7: ẩn tạm, giữ chỗ

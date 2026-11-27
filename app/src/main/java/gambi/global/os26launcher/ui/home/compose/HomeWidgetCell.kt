@@ -38,6 +38,8 @@ import gambi.global.os26launcher.ui.widget.WidgetTicker
 import java.time.ZonedDateTime
 import java.util.Locale
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -65,7 +67,7 @@ import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
  * cấp phát trong lúc vẽ, luật GL Task 6) rồi `drawBehind` đọc giá trị mới nên vẽ lại.
  */
 @Composable
-internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null) {
+internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null, stackHover: Boolean = false) {
     if (gapXPx == null) {
         WidgetCardContent(widget, onClick)
         return
@@ -78,9 +80,38 @@ internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null,
             Modifier
                 .offset { IntOffset(frame.left, frame.top) }
                 .size(with(density) { frame.width.toDp() }, with(density) { frame.height.toDp() })
-        ) { WidgetCardContent(widget, onClick) }
+        ) { StackHoverCard(stackHover) { WidgetCardContent(widget, onClick) } }
     }
 }
+
+/**
+ * SS (D1): widget / ngăn xếp đang là đích gộp ngăn xếp: nội dung mờ đi, chỉ còn lớp kính của thẻ (kính thật hoặc kính mờ tự vẽ tùy máy,
+ * `dsGlass(CARD)`) phóng to bằng lò xo, như ô thư mục phóng khi kéo app đè app. Hết hover thì ngược lại.
+ */
+@Composable
+internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
+    val t by animateFloatAsState(if (hover) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 900f), label = "stackHover")
+    Box(Modifier.fillMaxSize()) {
+        if (t < 1f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - t).coerceIn(0f, 1f) }) { content() }
+        if (t > 0f) {
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val zoom = 1f + STACK_HOVER_ZOOM * t
+                        scaleX = zoom
+                        scaleY = zoom
+                        alpha = t.coerceIn(0f, 1f)
+                    }
+            ) {
+                Spacer(Modifier.fillMaxSize().dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true)))
+            }
+        }
+    }
+}
+
+/** SS: độ phóng thêm của lớp kính khi hover gộp ngăn xếp (thẻ widget lớn hơn icon nên phóng ít hơn 1,12 của thư mục). */
+private const val STACK_HOVER_ZOOM = 0.06f
 
 @Composable
 private fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {

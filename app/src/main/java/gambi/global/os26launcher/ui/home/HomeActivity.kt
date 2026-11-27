@@ -548,6 +548,8 @@ class HomeActivity : AppCompatActivity() {
         override fun onReorderFolder(folderId: Long, orderedChildIds: List<Long>) = viewModel.reorderFolder(folderId, orderedChildIds)
         override fun onNewWidgetDropped(kindId: String, spanX: Int, spanY: Int, tempItemId: Long, targetPageId: Long, cell: GridPosition) =
             viewModel.onNewWidgetDropped(kindId, spanX, spanY, tempItemId, targetPageId, cell) // PG2
+        override fun onStackIntent(draggedId: Long, targetId: Long) = viewModel.onStackIntent(draggedId, targetId) // SS
+        override fun onNewWidgetIntoStack(kindId: String, targetId: Long) = viewModel.onNewWidgetIntoStack(kindId, targetId) // SS
     }
 
     /** Như `HomeActivity.handleEvent`. */
