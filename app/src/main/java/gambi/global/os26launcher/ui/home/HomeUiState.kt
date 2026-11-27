@@ -47,8 +47,15 @@ data class HomeUiState(
     // TV: màn Today đang mở hẳn. Như libraryOpen: ở ViewModel để sống qua recreate(); tiến độ giữa chừng chỉ ở controller.
     val todayOpen: Boolean = false,
     // TV-3: chế độ sửa của Today View (rung, dấu "−", thanh "+" / "Xong"). Riêng với editMode của Home; chỉ có nghĩa khi todayOpen.
-    val todayEditMode: Boolean = false
+    val todayEditMode: Boolean = false,
+    // SS Task 4: menu nhấn giữ của ngăn xếp widget đang mở (loại trừ với iconMenu và editMode, như iconMenu).
+    val stackMenu: StackMenuState? = null,
+    // SS Task 5: chế độ "Sửa ngăn xếp" đang mở cho ngăn xếp này (lớp phủ riêng, không phải editMode của Home).
+    val stackEditor: StackMenuState? = null
 )
+
+/** SS: ngăn xếp [stackId] trên Home, [anchor] = khung thẻ của nó trên màn hình (toạ độ cửa sổ) lúc nhấn giữ. */
+data class StackMenuState(val stackId: Long, val anchor: ScreenRect)
 
 /** Icon đang được mở menu: [container] = ContainerId.HOME/DOCK, [anchor] = ô icon trên màn hình lúc nhấn giữ. */
 data class IconMenuState(

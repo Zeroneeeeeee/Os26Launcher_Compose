@@ -158,6 +158,10 @@
     <string name="widget_remove_message">วิดเจ็ตจะถูกนำออกจากหน้าจอหลัก คุณเพิ่มกลับได้จากปุ่มวิดเจ็ต</string>
     <string name="widget_remove_confirm">นำออก</string>
     <string name="widget_remove_cancel">ยกเลิก</string>
+    <string name="stack_menu_edit">แก้ไขสแต็ก</string>
+    <string name="stack_menu_remove">ลบสแต็ก</string>
+    <string name="stack_remove_title">ลบสแต็กไหม</string>
+    <string name="stack_remove_message">สแต็กและวิดเจ็ตทั้งหมดในสแต็กจะถูกลบออกจากหน้าจอโฮม</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">กำหนดเอง</string>
     <string name="gs_level_custom_desc">กำหนดเอง (เลือกกระจกจริงหรือกระจกฝ้าสำหรับแต่ละส่วนที่ด้านล่าง)</string>

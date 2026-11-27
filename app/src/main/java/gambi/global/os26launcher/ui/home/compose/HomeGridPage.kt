@@ -72,6 +72,8 @@ import gambi.global.os26launcher.domain.model.PlacedFolder
 import gambi.global.os26launcher.domain.model.GridPosition
 import gambi.global.os26launcher.domain.model.PlacedItem
 import gambi.global.os26launcher.domain.model.PlacedWidget
+import gambi.global.os26launcher.domain.model.PlacedStack
+import gambi.global.os26launcher.domain.model.StackState
 import gambi.global.os26launcher.domain.model.ScreenRect
 import gambi.global.os26launcher.domain.model.WidgetKind
 import kotlin.math.roundToInt
@@ -96,7 +98,11 @@ internal class HomeEditContext(
      * P3-7: gói (packageName, userSerial) chỉ còn app đã ẩn. Widget app của gói đó trên Home bị ẩn TẠM (ô vô hình, không bấm được, không có dấu
      * "−"), vẫn giữ chỗ trong lưới (icon khác không dồn vào, hàng CSDL giữ nguyên) nên bỏ ẩn app là widget hiện lại đúng chỗ, đúng cấu hình.
      */
-    val hiddenWidgetPackages: Set<Pair<String, Long>> = emptySet()
+    val hiddenWidgetPackages: Set<Pair<String, Long>> = emptySet(),
+    /** SS Task 4: trạng thái ngăn xếp (widget đang hiện); đọc trong ô ngăn xếp nên vuốt chỉ dựng lại ô đó. */
+    val stackState: (Long) -> StackState? = { null },
+    /** SS Task 4: ngăn xếp (id) dừng ở widget con (id); `manual` = người dùng tự vuốt. */
+    val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> }
 )
 
 /**
@@ -173,7 +179,7 @@ internal fun HomeGridPage(
                             .homeItemDecor(item, edit),
                         propagateMinConstraints = true
                     ) {
-                        HomeGridItem(item, cells, icons, edit, onAppClick)
+                        HomeGridItem(item, page.pageId, cells, icons, edit, onAppClick)
                     }
                 }
             }
@@ -181,7 +187,7 @@ internal fun HomeGridPage(
             leaving.forEach { item ->
                 key("leaving", item.itemId) {
                     Box(Modifier.popScale(1f, pivotYOf(item, cells)) { tracker.leaveDone(item) }, propagateMinConstraints = true) {
-                        HomeGridItem(item, cells, icons, edit, onAppClick = { _, _ -> })
+                        HomeGridItem(item, page.pageId, cells, icons, edit, onAppClick = { _, _ -> })
                     }
                 }
             }
@@ -224,6 +230,7 @@ private class GeometryHolder {
 @Composable
 private fun HomeGridItem(
     item: PlacedItem,
+    pageId: Long,
     cells: GridMetrics.Cells,
     icons: HomeIcons,
     edit: HomeEditContext,
@@ -250,7 +257,18 @@ private fun HomeGridItem(
         )
         is PlacedWidgetBase -> {
             val privacyHidden = item is PlacedAppWidget && (item.provider.packageName to item.provider.userSerial) in edit.hiddenWidgetPackages
-            if (item is PlacedWidget) {
+            if (item is PlacedStack) {
+                HomeStackCell(
+                    item,
+                    state = edit.stackState(item.itemId),
+                    gapXPx = cells.gutterX,
+                    editMode = edit.editMode,
+                    stackHover = merge,
+                    isPageSettled = { edit.drag.isSettledPage(pageId) },
+                    onChildClick = if (edit.editMode) null else ({ child -> edit.onWidgetClick(child.kind, child.itemId) }),
+                    onPageChanged = { childId, manual -> edit.onStackPageChanged(item.itemId, childId, manual) }
+                )
+            } else if (item is PlacedWidget) {
                 HomeWidgetCell(
                     item,
                     onClick = if (edit.editMode) null else ({ edit.onWidgetClick(item.kind, item.itemId) }),
@@ -264,7 +282,7 @@ private fun HomeGridItem(
             run { // B11: luôn dựng, ẩn/hiện có hoạt ảnh theo edit mode
                 val r = cells.iconSize * MINUS_BADGE_RATIO / 2f
                 // PW: dấu "−" bám góc trên trái của THẺ (thẻ widget tự vẽ có thể hẹp hơn vùng ô, căn giữa ngang — [widgetCardFrame]).
-                val left = if (item is PlacedWidget) {
+                val left = if (item is PlacedWidget || item is PlacedStack) {
                     val p = item.position
                     widgetCardFrame(spanPx(p.spanX, cells.cellWidth, cells.gutterX), spanPx(p.spanY, cells.cellHeight, cells.gutterY), p.spanX, cells.gutterX).left
                 } else 0

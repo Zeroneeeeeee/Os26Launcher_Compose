@@ -157,6 +157,10 @@
     <string name="widget_remove_message">Tiện ích sẽ được gỡ khỏi màn hình chính. Bạn có thể thêm lại từ nút Tiện ích.</string>
     <string name="widget_remove_confirm">Xóa</string>
     <string name="widget_remove_cancel">Hủy</string>
+    <string name="stack_menu_edit">Sửa ngăn xếp</string>
+    <string name="stack_menu_remove">Xóa ngăn xếp</string>
+    <string name="stack_remove_title">Xóa ngăn xếp?</string>
+    <string name="stack_remove_message">Ngăn xếp và mọi tiện ích trong đó sẽ bị xóa khỏi Màn hình chính.</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Tùy chỉnh</string>
     <string name="gs_level_custom_desc">Tùy chỉnh (chọn kính thật hay mờ cho từng phần tử ở cuối màn)</string>

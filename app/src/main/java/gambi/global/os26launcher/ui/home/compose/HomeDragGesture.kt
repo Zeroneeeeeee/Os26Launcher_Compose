@@ -1,6 +1,8 @@
 package gambi.global.os26launcher.ui.home.compose
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import gambi.global.os26launcher.domain.model.ContainerId
+import gambi.global.os26launcher.domain.model.PlacedStack
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -77,7 +79,10 @@ fun Modifier.homeGestures(
             if (waited != null) {
                 if (lifted && !moved && hit == HomeHit.Gap && isEditMode()) drag.actions.exitEditMode()
                 // P2-11: chạm bắt đầu trên pill dạng chấm là cử chỉ của pill, không phải vuốt mở tìm kiếm.
-                if (moved && search != null && search.enabled() && down.position.y in search.startZone() && !drag.pillClaims(down.position)) {
+                // SS Task 4: chạm bắt đầu trong thẻ ngăn xếp: kéo dọc là vuốt ngăn xếp, không mở tìm kiếm.
+                if (moved && search != null && search.enabled() && down.position.y in search.startZone() && !drag.pillClaims(down.position) &&
+                    !drag.stackClaims(down.position)
+                ) {
                     trackSearchSwipe(down.id, down.position, search)
                 }
                 return@awaitEachGesture
@@ -111,6 +116,9 @@ fun Modifier.homeGestures(
                             drag.actions.onIconLongPressed(menuItem, hit.container, hit.item.app.key, hit.rect)
                         }
                     }
+                    // SS Task 4: ngăn xếp → menu riêng ("Sửa ngăn xếp", ...); giữ rồi kéo tiếp vẫn kéo ngăn xếp (onDragStarted đóng menu).
+                    hit is HomeHit.Item && hit.item is DragItem.Widget && hit.item.widget is PlacedStack && hit.container == ContainerId.HOME ->
+                        drag.actions.onStackLongPressed(hit.item.itemId, drag.cardRect(hit.item.widget.position))
                     else -> drag.actions.enterEditMode()
                 }
             }

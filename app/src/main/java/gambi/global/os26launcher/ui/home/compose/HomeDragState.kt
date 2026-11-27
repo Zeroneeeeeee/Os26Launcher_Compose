@@ -82,6 +82,9 @@ interface HomeDragActions {
 
     /** SS: thả thẻ widget MỚI [kindId] (từ bảng chọn) vào vùng giữa widget / ngăn xếp [targetId] cùng cỡ. */
     fun onNewWidgetIntoStack(kindId: String, targetId: Long)
+
+    /** SS Task 4: nhấn giữ ngăn xếp ngoài edit mode → menu. [anchor] là khung thẻ (toạ độ gốc = cửa sổ, tràn viền). */
+    fun onStackLongPressed(stackId: Long, anchor: Rect)
 }
 
 /** Thứ đang được kéo. App và thư mục có thể đến từ lưới hoặc dock; widget chỉ từ lưới. */
@@ -182,6 +185,9 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
 
     /** JH3b D2: menu đang mở cho item nào (itemId, container); null = không có menu. */
     var menuOwner: Pair<Long, Long>? = null
+
+    /** SS Task 4: trạng thái ngăn xếp (widget đang hiện) cho ảnh kéo của ngăn xếp; HomeScreen gán. */
+    var stackState: (Long) -> gambi.global.os26launcher.domain.model.StackState? = { null }
 
     var session by mutableStateOf<HomeDragSession?>(null)
         private set
@@ -829,6 +835,30 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
             if (StackPlanner.isInCenterZone(pt.x - card.center.x, pt.y - card.center.y, card.width, card.height, was)) return placed
         }
         return null
+    }
+
+    /**
+     * SS Task 4: chạm tại [pos] nằm trong THẺ của một ngăn xếp trên trang đang xem: kéo dọc từ đây là vuốt ngăn xếp, cử chỉ gốc (vuốt xuống mở
+     * tìm kiếm) không giành.
+     */
+    fun stackClaims(pos: Offset): Boolean {
+        if (folderPanel != null || editMenuOpen || !pagerRect.contains(pos)) return false
+        val c = cells ?: return false
+        val page = currentPage() ?: return false
+        val cell = c.cellAt(pos.x - pagerRect.left, pos.y - pagerRect.top) ?: return false
+        val stack = page.items.firstOrNull { it is PlacedStack && covers(it.position, cell) } ?: return false
+        return cardRect(stack.position).contains(pos)
+    }
+
+    /** SS Task 4: trang [pageId] đang dừng hẳn trên màn (không lướt) — chấm của ngăn xếp trên trang đó hiện một lúc. */
+    fun isSettledPage(pageId: Long): Boolean =
+        ::pagerState.isInitialized && !pagerState.isScrollInProgress && pages.getOrNull(pagerState.settledPage)?.pageId == pageId
+
+    /** SS Task 4: widget con đang hiện của [stack] (ảnh kéo, menu). */
+    fun shownChild(stack: PlacedStack): PlacedWidget? {
+        val ids = stack.children.map { it.itemId }
+        val id = (stackState(stack.itemId) ?: gambi.global.os26launcher.domain.model.StackState(stack.itemId)).resolveCurrent(ids)
+        return stack.children.firstOrNull { it.itemId == id }
     }
 
     /** SS: khung THẺ (toạ độ gốc) của widget / ngăn xếp ở ô [p]: cùng hình học [widgetCardFrame] với ô lưới (thẻ vuông kiểu iOS trong vùng ô). */

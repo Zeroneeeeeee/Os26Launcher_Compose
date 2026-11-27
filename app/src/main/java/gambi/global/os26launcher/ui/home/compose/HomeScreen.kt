@@ -16,6 +16,10 @@ import gambi.global.os26launcher.domain.model.PlacedWidgetBase
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import gambi.global.os26launcher.ui.home.IconMenuAction
+import gambi.global.os26launcher.ui.home.StackMenuAction
+import gambi.global.os26launcher.domain.model.StackState
+import gambi.global.os26launcher.domain.model.PlacedStack
+import gambi.global.os26launcher.domain.model.ContainerId
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -176,6 +180,10 @@ internal fun HomeScreen(
      * bản debug 2026-11-26: tăng dần thì các khung dựng trang (356–806 ms) rơi đúng lúc màn chào mờ đi.
      */
     prebuildAllAtStart: Boolean = false,
+    /** SS Task 4: trạng thái ngăn xếp widget (widget đang hiện), đọc trong ô ngăn xếp / ảnh kéo / menu. */
+    stackState: (Long) -> StackState? = { null },
+    /** SS Task 4: ngăn xếp (id) dừng ở widget con (id); `manual` = người dùng tự vuốt. */
+    onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val backdrop = rememberLayerBackdrop()
@@ -300,12 +308,13 @@ internal fun HomeScreen(
         if (!state.editMode || drag.session != null) drag.toolbarRects.clear()
     }
     val edit = HomeEditContext(state.editMode, drag, onRemoveApp, onRemoveWidget, badges, onOpenFolder = overlays.openFolder, onWidgetClick = onWidgetClick,
-        hiddenWidgetPackages = hiddenWidgetPackages)
+        hiddenWidgetPackages = hiddenWidgetPackages, stackState = stackState, onStackPageChanged = onStackPageChanged)
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val menuProgress = remember { Animatable(0f) }
+    val stackMenuProgress = remember { Animatable(0f) } // SS Task 4: menu nhấn giữ của ngăn xếp
     val folderProgress = remember { Animatable(0f) }
     // PD (2026-11-25): thẻ xác nhận (RA3) không còn ở đây: `RemoveAppOverlay` vẽ ở HomeActivity, tự vẽ lớp tối của nó.
-    val overlayP = maxOf(menuProgress.value, folderProgress.value)
+    val overlayP = maxOf(menuProgress.value, stackMenuProgress.value, folderProgress.value)
     val homeBackdrop = rememberLayerBackdrop()
     // 2026-11-23: menu nhấn giữ cũng lấy mẫu lớp Home (thấy icon phía sau nhoè qua menu, như iOS 26), không chỉ ảnh nền.
     // SW Task 3: Home (trang, pill, dock) đang trượt so với ảnh nền theo Today / Thư viện → kính dock vẽ sống (ảnh chụp sai chỗ khi đang trượt).
@@ -319,6 +328,7 @@ internal fun HomeScreen(
     // 2026-11-25: item đang kéo / đang bay về chỗ cũng lấy mẫu lớp Home (thấy app / widget bị nó đè phía sau), không chỉ ảnh nền.
     val dragFloating = drag.session != null || drag.settlingItem != null
     val folderLayerOn = state.openFolderId != null || folderProgress.value > 0f || state.iconMenu != null || menuProgress.value > 0f ||
+        state.stackMenu != null || stackMenuProgress.value > 0f ||
         (editMenuOpen && state.editMode) || dragFloating
     // PG4: công tắc đo (chỉ bản `perf`, `PerfSwitches`): bỏ nền của kính thật / lớp nền mờ tĩnh để so số đo.
     val glassBackdrop = if (PerfSwitches.noRealGlass) null else backdrop
@@ -351,7 +361,10 @@ internal fun HomeScreen(
         pages.getOrNull(pagerState.currentPage)?.items?.firstOrNull { it.itemId == f.itemId }?.let { drag.iconRectOf(it.position) }
             ?: drag.dockIconRectOf(f.itemId)
     }
-    SideEffect { drag.menuOwner = state.iconMenu?.let { it.itemId to it.container } }
+    SideEffect {
+        drag.menuOwner = state.iconMenu?.let { it.itemId to it.container } ?: state.stackMenu?.let { it.stackId to ContainerId.HOME }
+        drag.stackState = stackState // SS Task 4
+    }
     val currentState by rememberUpdatedState(state)
     val swipeEnabled by rememberUpdatedState(searchSwipeEnabled)
     val onSwipe by rememberUpdatedState(onSearchSwipe)
@@ -361,7 +374,7 @@ internal fun HomeScreen(
             enabled = {
                 val s = currentState
                 swipeEnabled && !s.editMode && drag.session == null && s.gridStatus == GridStatus.Ready &&
-                    s.iconMenu == null && s.openFolderId == null // SearchOverlayController: menu / thư mục mở thì không mở tìm kiếm
+                    s.iconMenu == null && s.stackMenu == null && s.openFolderId == null // SearchOverlayController: menu / thư mục mở thì không mở tìm kiếm
             },
             startZone = { (statusTopPx + SEARCH_START_TOP_OFFSET_DP * density.density)..drag.dockRect.top },
             onTrigger = { onSwipe() }
@@ -446,7 +459,7 @@ internal fun HomeScreen(
                         drawRect(
                             Color.Black.copy(
                                 alpha = maxOf(
-                                    OVERLAY_DIM * menuProgress.value,
+                                    OVERLAY_DIM * maxOf(menuProgress.value, stackMenuProgress.value),
                                     FOLDER_DIM * folderProgress.value
                                 )
                             )
@@ -709,6 +722,18 @@ internal fun HomeScreen(
                 onDismiss = overlays.closeIconMenu,
                 hideIcon = dragFloating // FX R4 (B17)
             )
+            // SS Task 4: menu nhấn giữ của ngăn xếp; thẻ nổi = widget đang hiện, ở đúng khung thẻ trên nền tối.
+            HomeStackMenu(
+                menu = state.stackMenu,
+                progress = stackMenuProgress,
+                backdrop = homeBackdrop,
+                onAction = overlays.onStackMenuAction,
+                onDismiss = overlays.closeStackMenu,
+                hideFloating = dragFloating
+            ) { m ->
+                val stack = state.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it.itemId == m.stackId } as? PlacedStack }
+                stack?.let { drag.shownChild(it) }?.let { child -> WidgetCardContent(child, onClick = null) }
+            }
             // RA2 → PD (2026-11-25): thẻ xác nhận xóa (dấu "−") chuyển lên HomeActivity, lớp trên cùng: ở đây nó nằm dưới `homeGestures` (pass
             // Initial) của Box gốc nên chạm ngoài thẻ vẫn tới lưới (thoát edit mode, nhấn giữ icon).
             // LD Task 4: ảnh nổi vẽ ở HomeActivity, trên lớp App Library (kéo app từ Library ra phải thấy ngay khi Library còn hiện).
@@ -803,7 +828,10 @@ internal class HomeOverlayActions(
     val openFolder: (Long) -> Unit = {},
     val closeFolder: () -> Unit = {},
     val onRenameFolder: (Long, String) -> Unit = { _, _ -> },
-    val onRemoveFolderApp: (ComponentKey) -> Unit = {}
+    val onRemoveFolderApp: (ComponentKey) -> Unit = {},
+    /** SS Task 4: mục của menu nhấn giữ ngăn xếp, đóng menu ngăn xếp. */
+    val onStackMenuAction: (StackMenuAction) -> Unit = {},
+    val closeStackMenu: () -> Unit = {}
 )
 
 /** App có [key] ở đâu đó trên Home (trang, dock, trong thư mục). */

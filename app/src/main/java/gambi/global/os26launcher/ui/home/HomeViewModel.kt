@@ -116,6 +116,30 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { widgetStacks.setCurrent(stackId, childId, manual) }
     }
 
+    /** SS Task 4: nhấn giữ ngăn xếp ngoài edit mode → menu riêng ("Sửa ngăn xếp", "Sửa màn hình chính", "Xóa ngăn xếp"). */
+    fun onStackLongPressed(stackId: Long, anchor: ScreenRect) {
+        _uiState.update {
+            if (it.editMode || it.draggingItemId != null || it.iconMenu != null) it else it.copy(stackMenu = StackMenuState(stackId, anchor))
+        }
+    }
+
+    fun closeStackMenu() {
+        _uiState.update { if (it.stackMenu == null) it else it.copy(stackMenu = null) }
+    }
+
+    /** SS Task 5: mở chế độ "Sửa ngăn xếp" từ menu (khung neo lấy từ menu để phóng ra từ đúng chỗ). */
+    fun openStackEditor() {
+        _uiState.update { s -> s.stackMenu?.let { s.copy(stackMenu = null, stackEditor = it) } ?: s }
+    }
+
+    fun closeStackEditor() {
+        _uiState.update { if (it.stackEditor == null) it else it.copy(stackEditor = null) }
+    }
+
+    /** SS: [itemId] là một ngăn xếp trên Home (thẻ xác nhận xóa dùng câu riêng). */
+    fun isStack(itemId: Long): Boolean =
+        _uiState.value.pages.any { page -> page.items.any { it.itemId == itemId && it is PlacedStack } }
+
     fun setStackSmartRotate(stackId: Long, enabled: Boolean) {
         if (stackId <= 0L) return
         viewModelScope.launch { widgetStacks.setSmartRotate(stackId, enabled) }
@@ -529,7 +553,7 @@ class HomeViewModel @Inject constructor(
     fun onDragStarted(itemId: Long) {
         // M7 Task 10 (đường B): kéo bắt đầu lúc menu nhấn giữ đang mở -> đóng menu và vào edit mode trong CÙNG 1 lần phát.
         // Đã ở edit mode thì hai trường này vốn đã đúng, không đổi gì.
-        _uiState.update { it.copy(draggingItemId = itemId, iconMenu = null, editMode = true) }
+        _uiState.update { it.copy(draggingItemId = itemId, iconMenu = null, stackMenu = null, editMode = true) }
     }
 
     fun onDragCancelled() {

@@ -114,7 +114,7 @@ internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
 private const val STACK_HOVER_ZOOM = 0.06f
 
 @Composable
-private fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
+internal fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
     // WF Task 1: "App gần đây" vẽ bằng Compose; [onClick] null (edit mode, ảnh kéo) = ô app không bấm được.
     if (widget.kind == WidgetKind.RECENTS) HomeRecentsWidget(widget, interactive = onClick != null)
     else RendererWidgetCell(widget, onClick)

@@ -307,6 +307,8 @@ class HomeActivity : AppCompatActivity() {
         }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            // SS Task 4: giữ dạng State (không `by`): ô ngăn xếp tự đọc `.value`, vuốt không dựng lại cả Home.
+            val stackStates = viewModel.stackStates.collectAsStateWithLifecycle()
             val search by searchViewModel.uiState.collectAsStateWithLifecycle()
             val toggles by homeScreenConfig.config.collectAsStateWithLifecycle(initialValue = HomeScreenConfig())
             // BG (như NotificationBadgesController): cài đặt huy hiệu + số đếm.
@@ -329,6 +331,7 @@ class HomeActivity : AppCompatActivity() {
             BackHandler(enabled = state.editMode) { viewModel.exitEditMode() }
             BackHandler(enabled = state.openFolderId != null) { viewModel.closeFolder() }
             BackHandler(enabled = state.iconMenu != null) { viewModel.closeIconMenu() }
+            BackHandler(enabled = state.stackMenu != null) { viewModel.closeStackMenu() } // SS Task 4
             BackHandler(enabled = search.isOpen) { searchViewModel.close() }
 
             LaunchedEffect(state.editMode) { setStatusBarHidden(state.editMode) }
@@ -431,6 +434,8 @@ class HomeActivity : AppCompatActivity() {
                     onFirstScreenIcons = homeWarmup::rememberFirstScreenIcons, // HW
                     onHomeShown = { homeShown.value = true }, // HH
                     prebuildAllAtStart = helloVisible.value, // HH: dựng hết trang khi màn chào còn che
+                    stackState = { stackStates.value[it] }, // SS Task 4
+                    onStackPageChanged = viewModel::onStackPageChanged,
                     modifier = Modifier.onSizeChanged { onRootSize(it.width, it.height) }
                 )
                 // TV Task 3: màn Today phía trên Home (trong LocalHostedWidgets để widget app vẽ được), trượt vào từ trái.
@@ -518,8 +523,26 @@ class HomeActivity : AppCompatActivity() {
             openFolder = viewModel::openFolder,
             closeFolder = viewModel::closeFolder,
             onRenameFolder = viewModel::renameFolder,
-            onRemoveFolderApp = { viewModel.confirmFolderRemove(this, it) }
+            onRemoveFolderApp = { viewModel.confirmFolderRemove(this, it) },
+            onStackMenuAction = ::onStackMenuAction, // SS Task 4
+            closeStackMenu = viewModel::closeStackMenu
         )
+    }
+
+    /** SS Task 4: mục của menu nhấn giữ ngăn xếp. Mọi mục đóng menu trước. */
+    private fun onStackMenuAction(action: StackMenuAction) {
+        val menu = viewModel.uiState.value.stackMenu ?: return
+        when (action) {
+            StackMenuAction.EditStack -> viewModel.openStackEditor() // SS Task 5: lớp phủ "Sửa ngăn xếp"
+            StackMenuAction.EditHome -> {
+                viewModel.closeStackMenu()
+                viewModel.enterEditMode()
+            }
+            StackMenuAction.Remove -> {
+                viewModel.closeStackMenu()
+                confirmRemoveWidget(menu.stackId)
+            }
+        }
     }
 
     /** JH2 D4: việc ghi của kéo-thả đi thẳng vào HomeViewModel (cập nhật lạc quan đã nằm trong VM). */
@@ -550,6 +573,9 @@ class HomeActivity : AppCompatActivity() {
             viewModel.onNewWidgetDropped(kindId, spanX, spanY, tempItemId, targetPageId, cell) // PG2
         override fun onStackIntent(draggedId: Long, targetId: Long) = viewModel.onStackIntent(draggedId, targetId) // SS
         override fun onNewWidgetIntoStack(kindId: String, targetId: Long) = viewModel.onNewWidgetIntoStack(kindId, targetId) // SS
+        override fun onStackLongPressed(stackId: Long, anchor: Rect) = viewModel.onStackLongPressed(
+            stackId, ScreenRect(anchor.left.roundToInt(), anchor.top.roundToInt(), anchor.right.roundToInt(), anchor.bottom.roundToInt())
+        ) // SS Task 4
     }
 
     /** Như `HomeActivity.handleEvent`. */
@@ -623,7 +649,14 @@ class HomeActivity : AppCompatActivity() {
     }
 
     /** Dấu "−" trên widget: hỏi như `IconGridView.confirmRemoveWidget` rồi mới gỡ. */
-    private fun confirmRemoveWidget(itemId: Long) = confirmRemove { viewModel.onRemoveWidget(itemId) }
+    private fun confirmRemoveWidget(itemId: Long) {
+        // SS Task 4: dấu "−" / "Xóa ngăn xếp" trên ngăn xếp xóa cả ngăn xếp cùng mọi widget con, nên hỏi bằng câu riêng.
+        if (viewModel.isStack(itemId)) {
+            showRemoveWidgetDialog(this, R.string.stack_remove_message, R.string.stack_remove_title) { viewModel.onRemoveWidget(itemId) }
+        } else {
+            confirmRemove { viewModel.onRemoveWidget(itemId) }
+        }
+    }
 
     /** Hộp xác nhận gỡ widget, dùng chung cho lưới Home và màn Today (TV Task 4). UI sync U3: cùng kiểu thẻ iOS với hộp xóa app. */
     private fun confirmRemove(onConfirm: () -> Unit) = showRemoveWidgetDialog(this, onRemove = onConfirm)

@@ -88,9 +88,10 @@ internal fun showRemoveAppDialog(activity: ComponentActivity, appLabel: String, 
 internal fun showRemoveWidgetDialog(
     activity: ComponentActivity,
     messageRes: Int = R.string.widget_remove_message,
+    titleRes: Int = R.string.widget_remove_title, // SS: ngăn xếp dùng câu riêng
     onRemove: () -> Unit
 ) {
-    val title = activity.getString(R.string.widget_remove_title)
+    val title = activity.getString(titleRes)
     val message = activity.getString(messageRes)
     val buttons = listOf(
         CardButton(R.string.widget_remove_confirm, destructive = true, bold = false, action = onRemove),

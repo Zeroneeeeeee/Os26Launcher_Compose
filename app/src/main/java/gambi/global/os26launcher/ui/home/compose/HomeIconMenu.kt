@@ -51,6 +51,11 @@ import gambi.global.os26launcher.domain.model.AppItem
 import gambi.global.os26launcher.domain.model.AppShortcutItem
 import gambi.global.os26launcher.ui.home.IconMenuAction
 import gambi.global.os26launcher.ui.home.IconMenuState
+import gambi.global.os26launcher.ui.home.StackMenuAction
+import gambi.global.os26launcher.ui.home.StackMenuState
+import gambi.global.os26launcher.domain.model.ScreenRect
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import com.kyant.backdrop.Backdrop
 import gambi.global.os26launcher.ui.home.controller.IconMenuPlacement
 import gambi.global.os26launcher.ui.home.controller.IconMenuWidth
@@ -122,22 +127,78 @@ internal fun HomeIconMenu(
             }
         }
         if (m.shortcuts != null) {
-            MenuPlacer(m, p) { above ->
+            MenuPlacer(m.anchor, p) { above ->
                 MenuCard(m, above, backdrop, onAction, onShortcut)
             }
         }
     }
 }
 
+/**
+ * SS Task 4 — menu nhấn giữ của ngăn xếp widget: cùng lớp phủ, cùng thẻ kính và lò xo với menu icon. Thẻ ngăn xếp (widget đang hiện,
+ * [floating]) vẽ nổi ở đúng khung của nó trên nền tối. Mục: "Sửa ngăn xếp", "Sửa màn hình chính", "Xóa ngăn xếp" (đỏ).
+ */
+@Composable
+internal fun HomeStackMenu(
+    menu: StackMenuState?,
+    progress: Animatable<Float, *>,
+    backdrop: Backdrop?,
+    onAction: (StackMenuAction) -> Unit,
+    onDismiss: () -> Unit,
+    hideFloating: Boolean = false,
+    floating: @Composable (StackMenuState) -> Unit
+) {
+    var shown by remember { mutableStateOf(menu) }
+    LaunchedEffect(menu) {
+        if (menu != null) {
+            shown = menu
+            progress.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 700f))
+        } else {
+            progress.animateTo(0f, spring(dampingRatio = 1f, stiffness = 1400f))
+            shown = null
+        }
+    }
+    val m = shown ?: return
+    val p = progress.value
+    val density = LocalDensity.current
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clickable(interactionSource = interaction, indication = null, onClick = onDismiss)
+    ) {
+        val a = m.anchor
+        if (!hideFloating) {
+            Box(
+                Modifier
+                    .offset { IntOffset(a.left, a.top) }
+                    .size(with(density) { (a.right - a.left).toDp() }, with(density) { (a.bottom - a.top).toDp() })
+            ) { floating(m) }
+        }
+        MenuPlacer(a, p) { above ->
+            val rows = listOf<@Composable () -> Unit>(
+                { MenuRow(stringResource(R.string.stack_menu_edit), iconRes = R.drawable.ic_shortcut_menu_edit_home) { onAction(StackMenuAction.EditStack) } },
+                { MenuRow(stringResource(R.string.menu_edit_home), iconRes = R.drawable.ic_shortcut_menu_edit_home) { onAction(StackMenuAction.EditHome) } },
+                {
+                    MenuRow(stringResource(R.string.stack_menu_remove), iconRes = R.drawable.ic_shortcut_menu_uninstall, destructive = true) {
+                        onAction(StackMenuAction.Remove)
+                    }
+                }
+            )
+            MenuColumn(backdrop) { (if (above) rows.asReversed() else rows).forEach { it() } }
+        }
+    }
+}
+
 /** Đo menu rồi đặt bằng `IconMenuPlacement.place` (cùng luật với View); [content] nhận `above` để đảo thứ tự mục. */
 @Composable
-private fun MenuPlacer(m: IconMenuState, p: Float, content: @Composable (Boolean) -> Unit) {
+private fun MenuPlacer(anchor: ScreenRect, p: Float, content: @Composable (Boolean) -> Unit) {
     val gap = with(LocalDensity.current) { dimensionResource(R.dimen.shortcut_menu_gap).roundToPx() }
     val margin = with(LocalDensity.current) { dimensionResource(R.dimen.shortcut_menu_margin).roundToPx() }
     var above by remember { mutableStateOf(false) }
     Layout(content = { content(above) }, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
         val placeable = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight))
-        val a = m.anchor
+        val a = anchor
         val r = IconMenuPlacement.place(
             IconMenuPlacement.Input(
                 rootWidth = constraints.maxWidth, rootHeight = constraints.maxHeight,
@@ -176,6 +237,12 @@ private fun MenuCard(m: IconMenuState, above: Boolean, backdrop: Backdrop?, onAc
             }
         }
     }
+    MenuColumn(backdrop) { (if (above) rows.asReversed() else rows).forEach { it() } }
+}
+
+/** Thẻ kính của menu nhấn giữ (icon và ngăn xếp dùng chung). */
+@Composable
+private fun MenuColumn(backdrop: Backdrop?, content: @Composable () -> Unit) {
     Column(
         Modifier
             .widthIn(dimensionResource(R.dimen.shortcut_menu_min_width), dimensionResource(R.dimen.shortcut_menu_max_width))
@@ -187,7 +254,7 @@ private fun MenuCard(m: IconMenuState, above: Boolean, backdrop: Backdrop?, onAc
                 vertical = dimensionResource(R.dimen.shortcut_menu_padding_vertical)
             )
     ) {
-        (if (above) rows.asReversed() else rows).forEach { it() }
+        content()
     }
 }
 
