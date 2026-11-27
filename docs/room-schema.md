@@ -124,7 +124,7 @@ Vì sao cần id riêng thay vì khóa tổ hợp (ví dụ `packageName + class
 | `-100` (`CONTAINER_HOME`) | nằm trên một trang màn hình chính; trang nào thì xem `pageId` |
 | `-101` (`CONTAINER_DOCK`) | nằm trong dock; thứ tự xem `rank` |
 | `-102` (`CONTAINER_TODAY`) | TV (2026-11-21): màn widget bên trái trang 1. Chỉ widget (`itemType` 3, 4); thứ tự xem `rank`; `pageId`, `gridX/gridY` = 0; `spanX/spanY` là cỡ widget. Không đổi schema |
-| `> 0` | nằm trong thư mục có `id` bằng số đó; thứ tự xem `rank` |
+| `> 0` | nằm trong thư mục, hoặc (SS, v4) trong ngăn xếp widget, có `id` bằng số đó; thứ tự xem `rank`. Thư mục hay ngăn xếp: xem `itemType` của hàng cha |
 
 Vì sao **một cột** thay vì hai cột `containerType: Int` + `folderId: Long?` (có khóa ngoại):
 
@@ -174,6 +174,7 @@ Vì sao toạ độ 2 chiều thay vì một số thứ tự (ví dụ `position
 | `2` | SHORTCUT (deep shortcut, TT#7) | `packageName`, `shortcutId`, `userSerial` |
 | `3` | WIDGET (AppWidgetHost, TT#19, G3c) | `packageName` + `className` = provider, `userSerial` = hồ sơ của provider, `appWidgetId`, `spanX`, `spanY` |
 | `4` | BUILTIN_WIDGET (widget tự vẽ, TT#13, G2c) | `className` = mã loại (`clock`, `calendar`, `weather`, `photo` G3b, `recents` WF 2026-11-25: "App gần đây" trên lưới Home, `battery` BW 2026-11-25: widget Pin 2 × 2), `spanX`, `spanY`; `packageName` và `appWidgetId` null |
+| `5` | STACK (ngăn xếp widget / Smart Stack, SS, v4) | `spanX`, `spanY` = cỡ chung của mọi con; con = hàng `4` có `container` = id hàng này, thứ tự `rank`, `pageId`/`gridX`/`gridY` = 0. Còn 1 con thì con thế chỗ ngăn xếp, hết con thì xóa (như thư mục). Trạng thái ở bảng `widget_stacks` (mục 4b) |
 
 Cấu hình riêng của từng widget tự vẽ (WX 2026-11-13: địa điểm của widget thời tiết; G3b 2026-11-16: danh sách ảnh và vùng cắt của widget ảnh, `no_backup/photo_widgets.json`) **không nằm trong Room**: lưu ở `no_backup/weather_places.json`, khóa theo `launcher_items.id`. An toàn vì `id` là `AUTOINCREMENT` (không dùng lại) và không đường ghi nào xóa-rồi-tạo-lại hàng widget (đã đọc mọi đường, xem plan WX mục D1). Khi nhiều loại widget cần cấu hình thì xét một cột `config` + migration chung.
 
@@ -246,6 +247,17 @@ Vì sao là bảng riêng chứ không phải cột trên `launcher_items`:
 **Đổi v1 → v2 không có Migration** (chủ dự án chốt 2026-11-17, app chưa phát hành): `fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)` xóa cả 3 bảng khi cài đè lên bản v1 (bố cục Home dựng lại mặc định). Từ v2 trở đi mọi đổi schema phải có Migration viết tay.
 
 ---
+
+## 4b. Bảng `widget_stacks` (v4, SS 2026-11-27)
+
+Trạng thái của từng ngăn xếp widget, tách khỏi `launcher_items` để vuốt đổi widget không làm dựng lại cả bố cục Home. `MIGRATION_3_4` chỉ tạo bảng này.
+
+| Cột | Kiểu | Nghĩa |
+|---|---|---|
+| `stackId` | `Long`, khóa chính | id hàng ngăn xếp trong `launcher_items` (Home), hoặc id ngăn xếp của Today (dải ≥ 2^40). Không khóa ngoại (Today không ở Room); người xóa ngăn xếp gọi `WidgetStackRepository.forget` |
+| `currentChildId` | `Long` | widget đang hiện; 0 hoặc id không còn là con = hiện con đầu |
+| `smartRotate` | `Boolean` | công tắc Xoay vòng thông minh, mặc định bật |
+| `manualAt` | `Long` | lúc người dùng tự vuốt gần nhất (ms), 0 = chưa; Xoay vòng thông minh nghỉ 1 giờ sau mốc này |
 
 ## 5. Ví dụ dữ liệu thật
 
