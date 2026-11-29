@@ -300,41 +300,43 @@ private fun StackEditorContent(
         ) {
             val r = iconSizePx * MINUS_BADGE_RATIO / 2f
             ids.forEachIndexed { i, id ->
+                // Không `return@key` trong `key {}` (composable inline): trình biên dịch để sót dấu `$$$$$NON_LOCAL_RETURN$$$$$`, D8 từ chối class.
                 key(id) {
-                    val child = byId[id] ?: return@key
+                    val child = byId[id]
                     val slot by animateFloatAsState(i.toFloat(), spring(dampingRatio = 0.85f, stiffness = SLOT_STIFFNESS), label = "stackSlot")
                     val picked = id == pickedId
                     val dist = abs(slot - scroll.value)
-                    if (!picked && dist > RENDER_RANGE) return@key
-                    val y = if (picked) pickedY else peek + (slot - scroll.value) * step
-                    val itemAlpha = if (picked) 1f else (1f - NEIGHBOR_DIM * minOf(1f, dist)) * (if (dist < 0.5f) 1f else p)
-                    Box(
-                        Modifier
-                            .zIndex(if (picked) 1f else 0f)
-                            .offset { IntOffset(padX.roundToInt(), y.roundToInt()) }
-                            .size(dpOf(cardW), dpOf(cardH + labelH))
-                            .graphicsLayer {
-                                alpha = itemAlpha.coerceIn(0f, 1f)
-                                val k = if (picked) PICKED_SCALE else 1f
-                                scaleX = k
-                                scaleY = k
-                            }
-                            .homeJiggle(jiggling && !picked, WIDGET_JIGGLE_SCALE)
-                    ) {
-                        Box(Modifier.size(dpOf(cardW), dpOf(cardH))) { WidgetCardContent(child, onClick = null) }
-                        BasicText(
-                            stringResource(widgetKindNameRes(child.kind)),
-                            style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .offset { IntOffset(0, (cardH + LABEL_GAP_DP * d).roundToInt()) }
-                                .width(dpOf(cardW))
-                        )
-                        HomeRemoveBadge(
-                            iconSizePx, r / 2f, r / 2f, stringResource(R.string.widget_remove_title),
-                            visible = active && p > JIGGLE_FROM && !picked
-                        ) { onRemoveChild(id) }
+                    if (child != null && (picked || dist <= RENDER_RANGE)) {
+                        val y = if (picked) pickedY else peek + (slot - scroll.value) * step
+                        val itemAlpha = if (picked) 1f else (1f - NEIGHBOR_DIM * minOf(1f, dist)) * (if (dist < 0.5f) 1f else p)
+                        Box(
+                            Modifier
+                                .zIndex(if (picked) 1f else 0f)
+                                .offset { IntOffset(padX.roundToInt(), y.roundToInt()) }
+                                .size(dpOf(cardW), dpOf(cardH + labelH))
+                                .graphicsLayer {
+                                    alpha = itemAlpha.coerceIn(0f, 1f)
+                                    val k = if (picked) PICKED_SCALE else 1f
+                                    scaleX = k
+                                    scaleY = k
+                                }
+                                .homeJiggle(jiggling && !picked, WIDGET_JIGGLE_SCALE)
+                        ) {
+                            Box(Modifier.size(dpOf(cardW), dpOf(cardH))) { WidgetCardContent(child, onClick = null) }
+                            BasicText(
+                                stringResource(widgetKindNameRes(child.kind)),
+                                style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .offset { IntOffset(0, (cardH + LABEL_GAP_DP * d).roundToInt()) }
+                                    .width(dpOf(cardW))
+                            )
+                            HomeRemoveBadge(
+                                iconSizePx, r / 2f, r / 2f, stringResource(R.string.widget_remove_title),
+                                visible = active && p > JIGGLE_FROM && !picked
+                            ) { onRemoveChild(id) }
+                        }
                     }
                 }
             }
