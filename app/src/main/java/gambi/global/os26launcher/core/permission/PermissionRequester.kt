@@ -19,8 +19,9 @@ import gambi.global.os26launcher.core.designsystem.compose.DsDialogHandle
 import gambi.global.os26launcher.core.designsystem.compose.dsDialogs
 
 /**
- * PM (2026-11-26) — hai quyền runtime app xin: Vị trí gần đúng (thời tiết) và Danh bạ (tìm kiếm). [title] / [message] là nội dung hộp "bị chặn"
- * ([showPermissionBlockedDialog]): lời nhắn phải nói rõ quyền dùng để làm gì (yêu cầu chủ dự án).
+ * PM (2026-11-26) — quyền runtime app xin: Vị trí gần đúng (thời tiết), Danh bạ (tìm kiếm), Thông báo (thời tiết). [title] / [message] là nội
+ * dung hộp xin quyền của app ([showPermissionDialog]); lời nhắn nói ngắn quyền dùng để làm gì (PA 2026-11-29: hộp này hiện TRƯỚC hộp hệ thống,
+ * tên chuỗi `perm_blocked_*` giữ từ PM).
  */
 enum class PermissionKind(
     val permission: String,
@@ -55,13 +56,16 @@ object PermissionDenials {
 }
 
 /**
- * PM — xin một quyền theo luật chung của app (chủ dự án 2026-11-26):
+ * PM → PA (chủ dự án 2026-11-29) — xin một quyền theo luật chung của app:
  * - đã có quyền → [request] trả `true` ngay;
- * - bị chặn ([isBlocked]: đã từ chối rõ ràng và Android không hỏi nữa) → hộp riêng [showPermissionBlockedDialog], [request] trả `false`;
- * - còn lại → hộp của hệ thống; chạm ra ngoài hay Từ chối đều chỉ trả `false` (không Toast, không mở gì).
+ * - chưa có → LUÔN hiện hộp của app trước ([showPermissionDialog]: tiêu đề + lý do ngắn, "Đóng" / "Cấp quyền"):
+ *   - "Cấp quyền", chưa bị chặn → hộp của hệ thống; [request] trả kết quả của hộp hệ thống;
+ *   - "Cấp quyền", bị chặn ([isBlocked]: đã từ chối rõ ràng và Android không hỏi nữa) → trang thông tin ứng dụng ([onOpenSettings]),
+ *     [request] trả `false` (màn gọi đọc lại quyền ở `onResume`);
+ *   - "Đóng" / Back → [request] trả `false`. Chạm ra ngoài hộp của app không làm gì.
  *
  * "Từ chối rõ ràng" (R1): kết quả từ chối mà `shouldShowRequestPermissionRationale` trước HOẶC sau khi hỏi là true. Chạm ra ngoài hộp hệ thống
- * không đổi rationale nên không bị tính. Từ chối lần hai (Android 11+ chặn luôn) không hiện hộp riêng ngay; lần bấm sau mới hiện.
+ * không đổi rationale nên không bị tính. Từ chối lần hai (Android 11+ chặn luôn): lần bấm sau hộp của app thêm dòng nhắc bật ở Cài đặt.
  *
  * Dựng lúc dựng Activity / màn (trước STARTED: `registerForActivityResult`). Lời gọi lại chờ kết quả không sống qua process death.
  *
@@ -76,7 +80,7 @@ class PermissionRequester(
 
     private var pending: ((Boolean) -> Unit)? = null
     private var rationaleBefore = false
-    private var blockedDialog: DsDialogHandle? = null
+    private var askDialog: DsDialogHandle? = null
 
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -96,8 +100,9 @@ class PermissionRequester(
     fun isBlocked(): Boolean = !isGranted() && PermissionDenials.wasDenied(activity, kind) && !rationale()
 
     /**
-     * Xin quyền; [onResult] nhận true khi đã có quyền. Bị chặn thì hiện hộp riêng và [onResult] nhận false ngay; [onOpenSettings] gọi khi người
-     * dùng bấm "Cấp quyền" (trang thông tin ứng dụng đã mở), để màn gọi biết mà đọc lại quyền ở `onResume`.
+     * Xin quyền; [onResult] nhận true khi đã có quyền, gọi đúng một lần (xem luật ở đầu lớp). [onOpenSettings] gọi khi người dùng bấm "Cấp quyền"
+     * lúc quyền bị chặn (trang thông tin ứng dụng đã mở), để màn gọi biết mà đọc lại quyền ở `onResume`. Hộp của app đang mở thì lời gọi mới
+     * nhận false ngay.
      */
     fun request(onOpenSettings: () -> Unit = {}, onResult: (Boolean) -> Unit = {}) {
         if (isGranted()) {
@@ -105,46 +110,59 @@ class PermissionRequester(
             onResult(true)
             return
         }
-        if (isBlocked()) {
-            if (blockedDialog == null) {
-                blockedDialog = showPermissionBlockedDialog(activity, kind) {
-                    onSystemUi()
-                    onOpenSettings()
-                }.also { d ->
-                    d.setOnDismissListener { blockedDialog = null }
-                }
-            }
+        if (askDialog != null) {
             onResult(false)
             return
         }
-        rationaleBefore = rationale()
-        pending = onResult
-        onSystemUi()
-        launcher.launch(kind.permission)
+        val blocked = isBlocked()
+        var callback: ((Boolean) -> Unit)? = onResult // còn khác null = chưa giao cho hộp hệ thống, đóng hộp thì trả false
+        askDialog = showPermissionDialog(activity, kind, blocked) {
+            if (blocked) {
+                if (openAppDetailsSettings(activity)) {
+                    onSystemUi()
+                    onOpenSettings()
+                }
+            } else {
+                rationaleBefore = rationale()
+                pending = callback
+                callback = null
+                onSystemUi()
+                launcher.launch(kind.permission)
+            }
+        }.also { d ->
+            d.setOnDismissListener {
+                askDialog = null
+                val cb = callback
+                callback = null
+                cb?.invoke(false)
+            }
+        }
     }
 
-    /** Đóng hộp riêng nếu đang mở (gọi ở `onDestroy` của màn). */
+    /** Đóng hộp của app nếu đang mở, không gọi lại [request] (gọi ở `onDestroy` của màn). */
     fun dismissDialog() {
-        blockedDialog?.dismiss()
-        blockedDialog = null
+        askDialog?.let { d ->
+            d.setOnDismissListener(null)
+            d.dismiss()
+        }
+        askDialog = null
     }
 
     private fun rationale(): Boolean = ActivityCompat.shouldShowRequestPermissionRationale(activity, kind.permission)
 }
 
 /**
- * PM (Y3, Y5, Y6) — hộp xác nhận khi quyền [kind] bị chặn: tiêu đề + lý do cần quyền, nút "Đóng" và "Cấp quyền" (mở trang thông tin ứng dụng).
- * Chạm ra ngoài không làm gì, không đóng; Back = "Đóng" (R3).
+ * PM (Y3, Y5, Y6) → PA — hộp xin quyền [kind] của app: tiêu đề + lý do ngắn (bị chặn thì thêm dòng nhắc bật ở Cài đặt), nút "Đóng" và
+ * "Cấp quyền" ([onGrant] chạy ngay khi bấm, hộp tự đóng). Chạm ra ngoài không làm gì, không đóng; Back = "Đóng" (R3).
  */
-fun showPermissionBlockedDialog(activity: ComponentActivity, kind: PermissionKind, onOpenSettings: () -> Unit = {}): DsDialogHandle =
+fun showPermissionDialog(activity: ComponentActivity, kind: PermissionKind, blocked: Boolean, onGrant: () -> Unit): DsDialogHandle =
     activity.dsDialogs.show { handle ->
+        val reason = stringResource(kind.message)
         DsAlertDialog(
             onDismiss = handle::dismiss,
             title = stringResource(kind.title),
-            message = stringResource(kind.message),
-            positive = stringResource(R.string.perm_blocked_grant) to {
-                if (openAppDetailsSettings(activity)) onOpenSettings()
-            },
+            message = if (blocked) reason + "\n" + stringResource(R.string.perm_blocked_hint) else reason,
+            positive = stringResource(R.string.perm_blocked_grant) to onGrant,
             negative = stringResource(R.string.ds_close) to {},
             cancelable = true,
             dismissOnClickOutside = false
