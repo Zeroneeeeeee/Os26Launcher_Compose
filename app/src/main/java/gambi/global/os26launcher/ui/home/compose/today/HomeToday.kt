@@ -402,7 +402,8 @@ private fun TodayPage(
                                 icons = icons,
                                 actions = actions,
                                 scroll = scroll,
-                                fadeLine = barBottom.toFloat()
+                                fadeLine = barBottom.toFloat(),
+                                settled = { state.swipeProgress.floatValue >= 1f } // SS: Today mở hẳn = ngăn xếp vừa hiện ra
                             )
                         }
                     }
@@ -452,7 +453,9 @@ private fun TodayEntry(
     icons: HomeIcons,
     actions: TodayActions,
     scroll: ScrollState,
-    fadeLine: Float
+    fadeLine: Float,
+    /** SS Task 6/7: Today đã mở hẳn (chấm của ngăn xếp hiện một lúc, Xoay vòng thông minh xét). */
+    settled: () -> Boolean = { true }
 ) {
     val density = LocalDensity.current
     val target = Offset(slot[0].toFloat(), slot[1].toFloat())
@@ -503,7 +506,7 @@ private fun TodayEntry(
     ) {
         // SS Task 6: đích gộp ngăn xếp: nội dung mờ, chỉ còn lớp kính phóng to (như Home).
         StackHoverCard(model.mergeTargetId.value == widget.id) {
-            TodayWidgetContent(widget, cells, editing, apps, icons, actions, settled = { state.swipeProgress.floatValue >= 1f })
+            TodayWidgetContent(widget, cells, editing, apps, icons, actions, settled = settled)
         }
     }
 }
