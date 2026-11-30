@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
+import androidx.core.graphics.createBitmap
 
 /**
  * G3c Task 6 — truy cập `AppWidgetProviderInfo` của hồ sơ chính cho bảng "Tiện ích": liệt kê provider (bộ nhớ đệm theo [ComponentName]) và tải LƯỜI nhãn,
@@ -82,7 +83,7 @@ class AppWidgetAssets @Inject constructor(
             val scale = min(1f, min(maxWidthPx.toFloat() / srcW, maxHeightPx.toFloat() / srcH))
             val w = (srcW * scale).toInt().coerceAtLeast(1)
             val h = (srcH * scale).toInt().coerceAtLeast(1)
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(w, h)
             drawable.setBounds(0, 0, w, h)
             drawable.draw(Canvas(bitmap))
             bitmap
@@ -90,7 +91,7 @@ class AppWidgetAssets @Inject constructor(
             Log.w(TAG, "preview failed ${e.javaClass.name}")
             null
         } catch (e: OutOfMemoryError) {
-            Log.w(TAG, "preview OOM")
+            Log.w(TAG, "preview OOM", e)
             null
         }
     }
@@ -99,7 +100,7 @@ class AppWidgetAssets @Inject constructor(
     suspend fun appIcon(packageName: String, sizePx: Int): Bitmap? = withContext(Dispatchers.IO) {
         try {
             val drawable = context.packageManager.getApplicationIcon(packageName)
-            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(sizePx, sizePx)
             drawable.setBounds(0, 0, sizePx, sizePx)
             drawable.draw(Canvas(bitmap))
             bitmap
