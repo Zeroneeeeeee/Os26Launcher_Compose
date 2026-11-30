@@ -560,9 +560,11 @@
     <string name="wn_toast_blocked">As notificações do app estão desativadas ou bloqueadas. Ative nas configurações de notificação do app.</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">Fotos</string>
-    <string name="ph_empty_title">Toque para escolher fotos</string>
-    <string name="ph_desc_empty">Fotos, nenhuma foto ainda, toque para escolher</string>
+    <string name="ph_empty_title">Toque para mostrar suas fotos</string>
+    <string name="ph_desc_empty">Fotos, sem acesso às fotos, toque para permitir</string>
     <string name="ph_desc_photos">Fotos, %1$d fotos</string>
+    <string name="ph_empty_library">Nenhuma foto na sua galeria</string>
+    <string name="ph_desc_photo">Foto da sua galeria, toque para abrir na Galeria</string>
     <string name="ph_activity_title">Fotos do widget</string>
     <string name="ph_add_photo">+ Adicionar fotos</string>
     <string name="ph_choose_photo">Escolher fotos</string>
@@ -702,9 +704,9 @@
     <string name="wp_weather_wide_title">Previsão por hora</string>
     <string name="wp_weather_wide_desc">O tempo atual e as próximas horas.</string>
     <string name="wp_photo_small_title">Foto</string>
-    <string name="wp_photo_small_desc">Mostra uma foto ou um álbum que muda a cada hora.</string>
+    <string name="wp_photo_small_desc">Mostra fotos aleatórias da sua galeria que mudam a cada 10 segundos.</string>
     <string name="wp_photo_wide_title">Foto larga</string>
-    <string name="wp_photo_wide_desc">Uma foto ou álbum mais largo que muda a cada hora.</string>
+    <string name="wp_photo_wide_desc">Fotos aleatórias mais largas da sua galeria que mudam a cada 10 segundos.</string>
     <string name="today_recents_empty">Os apps que você abriu recentemente aparecerão aqui</string>
     <string name="today_recents_name">Apps recentes</string>
     <string name="today_recents_small_title">4 apps</string>
@@ -760,6 +762,8 @@
     <string name="perm_blocked_contacts_message">A pesquisa lê seus contatos para você encontrar pessoas pelo nome e ligar ou enviar mensagem rapidamente. Os contatos são lidos só neste celular e nunca são enviados. Você negou esta permissão, então o Android não vai perguntar de novo. Toque em Conceder permissão e depois em Permissões → Contatos → Permitir.</string>
     <string name="perm_blocked_notifications_title">Permissão de notificações necessária</string>
     <string name="perm_blocked_notifications_message">O clima envia a previsão da manhã e um aviso sobre o tempo de amanhã. Você negou esta permissão, então o Android não vai perguntar de novo. Toque em Conceder permissão e depois em Notificações → Permitir.</string>
+    <string name="perm_blocked_photos_title">Permissão de fotos necessária</string>
+    <string name="perm_blocked_photos_message">O widget Fotos lê sua galeria para mostrar uma foto aleatória na tela inicial. As fotos são lidas só neste telefone e nunca são enviadas. Você negou esta permissão, então o Android não vai perguntar de novo. Toque em Conceder permissão e depois em Permissões → Fotos e vídeos → Permitir.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Atualização</string>
     <string name="wx_refresh_interval">Atualizar a cada</string>

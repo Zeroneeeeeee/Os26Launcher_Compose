@@ -553,9 +553,11 @@
     <string name="wn_toast_blocked">Thông báo của ứng dụng đang bị tắt hoặc bị chặn. Hãy bật trong cài đặt thông báo của ứng dụng.</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">Ảnh</string>
-    <string name="ph_empty_title">Chạm để chọn ảnh</string>
-    <string name="ph_desc_empty">Ảnh, chưa có ảnh, chạm để chọn</string>
+    <string name="ph_empty_title">Chạm để hiện ảnh của bạn</string>
+    <string name="ph_desc_empty">Ảnh, chưa có quyền đọc ảnh, chạm để cho phép</string>
     <string name="ph_desc_photos">Ảnh, %1$d ảnh</string>
+    <string name="ph_empty_library">Thư viện chưa có ảnh nào</string>
+    <string name="ph_desc_photo">Ảnh trong thư viện, chạm để mở trong Thư viện</string>
     <string name="ph_activity_title">Ảnh của tiện ích</string>
     <string name="ph_add_photo">+ Thêm ảnh</string>
     <string name="ph_choose_photo">Chọn ảnh</string>
@@ -693,9 +695,9 @@
     <string name="wp_weather_wide_title">Theo giờ</string>
     <string name="wp_weather_wide_desc">Thời tiết hiện tại và vài giờ tới.</string>
     <string name="wp_photo_small_title">Ảnh</string>
-    <string name="wp_photo_small_desc">Hiển thị một ảnh hoặc album đổi ảnh mỗi giờ.</string>
+    <string name="wp_photo_small_desc">Hiển thị ngẫu nhiên ảnh trong thư viện, đổi ảnh mỗi 10 giây.</string>
     <string name="wp_photo_wide_title">Ảnh rộng</string>
-    <string name="wp_photo_wide_desc">Ảnh hoặc album khổ rộng, đổi ảnh mỗi giờ.</string>
+    <string name="wp_photo_wide_desc">Ảnh ngẫu nhiên khổ rộng trong thư viện, đổi ảnh mỗi 10 giây.</string>
     <string name="today_recents_empty">Các ứng dụng bạn mở gần đây sẽ hiện ở đây</string>
     <string name="today_recents_name">Ứng dụng gần đây</string>
     <string name="today_recents_small_title">4 ứng dụng</string>
@@ -749,6 +751,8 @@
     <string name="perm_blocked_contacts_message">Tìm kiếm đọc danh bạ để bạn tìm người theo tên và gọi, nhắn tin nhanh. Danh bạ chỉ được đọc trên máy này, không gửi đi đâu. Bạn đã từ chối quyền này nên Android không hỏi lại nữa. Bấm Cấp quyền, rồi vào Quyền → Danh bạ → Cho phép.</string>
     <string name="perm_blocked_notifications_title">Cần quyền thông báo</string>
     <string name="perm_blocked_notifications_message">Thời tiết gửi bản tin buổi sáng và nhắc trước thời tiết ngày mai. Bạn đã từ chối quyền này nên Android không hỏi lại nữa. Bấm Cấp quyền, rồi vào Thông báo → Cho phép.</string>
+    <string name="perm_blocked_photos_title">Cần quyền ảnh</string>
+    <string name="perm_blocked_photos_message">Tiện ích Ảnh đọc thư viện ảnh để hiện ngẫu nhiên một ảnh trên Màn hình chính. Ảnh chỉ được đọc trên máy này, không gửi đi đâu. Bạn đã từ chối quyền này nên Android không hỏi lại nữa. Bấm Cấp quyền, rồi vào Quyền → Ảnh và video → Cho phép.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Làm mới</string>
     <string name="wx_refresh_interval">Làm mới sau</string>

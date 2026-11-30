@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,7 +27,9 @@ enum class PermissionKind(
     val permission: String,
     internal val key: String,
     @StringRes val title: Int,
-    @StringRes val message: Int
+    @StringRes val message: Int,
+    /** Quyền phụ xin cùng lúc; có [permission] HOẶC quyền này đều tính là đã cấp (ảnh: "Chọn ảnh" một phần trên Android 14+). */
+    internal val partial: String? = null
 ) {
     LOCATION(Manifest.permission.ACCESS_COARSE_LOCATION, "location", R.string.perm_blocked_location_title, R.string.perm_blocked_location_message),
     CONTACTS(Manifest.permission.READ_CONTACTS, "contacts", R.string.perm_blocked_contacts_title, R.string.perm_blocked_contacts_message),
@@ -35,7 +38,20 @@ enum class PermissionKind(
     NOTIFICATIONS(
         Manifest.permission.POST_NOTIFICATIONS, "notifications",
         R.string.perm_blocked_notifications_title, R.string.perm_blocked_notifications_message
-    )
+    ),
+
+    /** Widget Ảnh: đọc thư viện ảnh để hiện ảnh ngẫu nhiên. API 33+ READ_MEDIA_IMAGES (34+ chấp nhận cả quyền "ảnh đã chọn"), thấp hơn READ_EXTERNAL_STORAGE. */
+    PHOTOS(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE,
+        "photos",
+        R.string.perm_blocked_photos_title, R.string.perm_blocked_photos_message,
+        partial = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED else null
+    );
+
+    /** Đã có [permission] hoặc [partial]. Đọc được từ ngoài Activity (renderer widget). */
+    fun isGranted(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED ||
+                (partial != null && ContextCompat.checkSelfPermission(context, partial) == PackageManager.PERMISSION_GRANTED)
 }
 
 /**
@@ -78,7 +94,8 @@ class PermissionRequester(
     private var rationaleBefore = false
     private var blockedDialog: DsDialogHandle? = null
 
-    private val launcher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    private val launcher = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        val granted = isGranted() // có quyền phụ ([PermissionKind.partial]) cũng tính là cấp
         if (granted) {
             PermissionDenials.set(activity, kind, false)
         } else if (rationaleBefore || rationale()) {
@@ -89,8 +106,7 @@ class PermissionRequester(
         callback?.invoke(granted)
     }
 
-    fun isGranted(): Boolean =
-        ContextCompat.checkSelfPermission(activity, kind.permission) == PackageManager.PERMISSION_GRANTED
+    fun isGranted(): Boolean = kind.isGranted(activity)
 
     /** Đã từ chối rõ ràng và Android không hiện hộp hỏi nữa (chỉ còn cấp ở trang thông tin ứng dụng). */
     fun isBlocked(): Boolean = !isGranted() && PermissionDenials.wasDenied(activity, kind) && !rationale()
@@ -120,7 +136,7 @@ class PermissionRequester(
         rationaleBefore = rationale()
         pending = onResult
         onSystemUi()
-        launcher.launch(kind.permission)
+        launcher.launch(listOfNotNull(kind.permission, kind.partial).toTypedArray())
     }
 
     /** Đóng hộp riêng nếu đang mở (gọi ở `onDestroy` của màn). */

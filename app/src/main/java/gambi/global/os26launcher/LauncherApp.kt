@@ -62,7 +62,7 @@ class LauncherApp : Application() {
 
         TransitionMotion.init(motionConfig, appScope) // TR: các chuyển động mở/đóng đọc cấu hình 4.1
 
-        PhotoWidgetHub.init(photoWidgets, layoutRepository, appScope) // G3b: nối kho ảnh với các widget Ảnh đang hiện
+        PhotoWidgetHub.init(this, photoWidgets, layoutRepository, appScope) // G3b: nối thư viện ảnh với các widget Ảnh đang hiện
         registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onTrimMemory(level: Int) {
                 if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) PhotoBitmapCache.evictAll() // G3b: nhả cache ảnh khi app xuống nền
