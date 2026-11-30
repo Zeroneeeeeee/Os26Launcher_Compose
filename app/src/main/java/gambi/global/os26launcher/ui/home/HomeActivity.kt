@@ -38,6 +38,8 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import gambi.global.os26launcher.domain.today.TodayWidget
+import gambi.global.os26launcher.ui.home.compose.today.asPlacedStack
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -45,6 +47,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.derivedStateOf
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -83,6 +86,7 @@ import gambi.global.os26launcher.ui.home.compose.HomeWidgetPicker
 import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
 import gambi.global.os26launcher.data.photo.GalleryPhotos
 import gambi.global.os26launcher.ui.widget.PhotoWidgetHub
+import gambi.global.os26launcher.ui.widget.ScreenTimeWidgetHub
 import kotlinx.coroutines.flow.MutableSharedFlow
 import gambi.global.os26launcher.ui.home.compose.HomeDragActions
 import gambi.global.os26launcher.ui.home.compose.HomeIcons
@@ -190,6 +194,7 @@ class HomeActivity : AppCompatActivity() {
     private val locationPermission = PermissionRequester(this, PermissionKind.LOCATION) { defaultPrompt.skipNextResume() }
     private val contactsPermission = PermissionRequester(this, PermissionKind.CONTACTS) { defaultPrompt.skipNextResume() }
     private val photosPermission = PermissionRequester(this, PermissionKind.PHOTOS) { defaultPrompt.skipNextResume() } // widget Ảnh
+    private val usagePermission = PermissionRequester(this, PermissionKind.USAGE_ACCESS) { defaultPrompt.skipNextResume() } // ST: widget Screen Time
 
     private lateinit var hostedWidgets: HostedWidgetViews
     private lateinit var appWidgetFlow: AppWidgetFlowController
@@ -207,6 +212,29 @@ class HomeActivity : AppCompatActivity() {
     /** LI: "Bo góc" của icon kiểu Kính để vẽ kính thật sau icon (LocalIconGlassCorner); null = kiểu khác / gói icon. Đặt ở setupRecreateGuard. */
     private var iconGlassCorner by mutableStateOf<Int?>(null)
     private val todayModel = TodayGridModel() // TV-3: thứ tự, kéo đổi chỗ, thêm/xóa của lưới Today
+
+    // SS Task 6: trạng thái ngăn xếp (State của Compose, gán trong setContent) và hoạt ảnh menu / chế độ Sửa của ngăn xếp Today (vẽ trên Today).
+    private var stackStatesRef: androidx.compose.runtime.State<Map<Long, gambi.global.os26launcher.domain.model.StackState>>? = null
+    private val todayStackMenuProgress = androidx.compose.animation.core.Animatable(0f)
+    private val todayStackEditorProgress = androidx.compose.animation.core.Animatable(0f)
+    private val todayEditorStackId = androidx.compose.runtime.mutableStateOf<Long?>(null)
+
+    /** Sửa lỗi: chế độ Sửa ngăn xếp của Today đang mở, dạng State (đọc được trong graphicsLayer); gán trong [TodayStackOverlays]. */
+    private val todayEditorOpen = androidx.compose.runtime.mutableStateOf(false)
+
+    /** SS R3: menu / chế độ Sửa ngăn xếp của Today đang hiện hoặc đang thu (đổi giá trị chỉ khi qua 0: không dựng lại gốc mỗi khung). */
+    private val todayStackOverlayOn = androidx.compose.runtime.derivedStateOf {
+        todayStackEditorProgress.value > 0f || todayStackMenuProgress.value > 0f
+    }
+
+    /** SS Task 7: Xoay vòng thông minh (ghi widget đang hiện qua ViewModel, không tính là tự vuốt). */
+    private val stackRotator by lazy {
+        StackSmartRotator(
+            this,
+            states = { viewModel.stackStates.value },
+            apply = { stackId, childId -> viewModel.onStackPageChanged(stackId, childId, manual = false) }
+        )
+    }
     // JH1 D7: dùng chung cho Home, Today và bảng chọn widget. HW: tra cache RAM đồng bộ (khung đầu có ngay icon đã nạp), gộp lần nạp trùng.
     private val icons by lazy {
         HomeIcons(
@@ -314,6 +342,9 @@ class HomeActivity : AppCompatActivity() {
         }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            // SS Task 4: giữ dạng State (không `by`): ô ngăn xếp tự đọc `.value`, vuốt không dựng lại cả Home.
+            val stackStates = viewModel.stackStates.collectAsStateWithLifecycle()
+            stackStatesRef = stackStates // SS Task 6: Today đọc qua todayActions
             val search by searchViewModel.uiState.collectAsStateWithLifecycle()
             val toggles by homeScreenConfig.config.collectAsStateWithLifecycle(initialValue = HomeScreenConfig())
             // BG (như NotificationBadgesController): cài đặt huy hiệu + số đếm.
@@ -336,13 +367,16 @@ class HomeActivity : AppCompatActivity() {
             BackHandler(enabled = state.editMode) { viewModel.exitEditMode() }
             BackHandler(enabled = state.openFolderId != null) { viewModel.closeFolder() }
             BackHandler(enabled = state.iconMenu != null) { viewModel.closeIconMenu() }
+            BackHandler(enabled = state.stackMenu != null) { viewModel.closeStackMenu() } // SS Task 4
+            BackHandler(enabled = state.stackEditor != null) { viewModel.closeStackEditor() } // SS Task 5
             BackHandler(enabled = search.isOpen) { searchViewModel.close() }
 
             LaunchedEffect(state.editMode) { setStatusBarHidden(state.editMode) }
             LaunchedEffect(state) { library.render(state) }
             LaunchedEffect(state) { today.render(state) }
-            LaunchedEffect(state.editMode, state.todayEditMode) {
-                widgetPicker.onEditMode(state.editMode || state.todayEditMode) // G2c Task 9: thoát edit mode thì đóng bảng chọn (TV-3: cả chế độ sửa của Today)
+            LaunchedEffect(state.editMode, state.todayEditMode, state.stackEditor != null) {
+                // SS Task 5: thoát chế độ Sửa ngăn xếp cũng đóng bảng chọn mở từ "+" của nó.
+                widgetPicker.onEditMode(state.editMode || state.todayEditMode || state.stackEditor != null) // G2c Task 9: thoát edit mode thì đóng bảng chọn (TV-3: cả chế độ sửa của Today)
             }
             LaunchedEffect(state.backdrop) {
                 GlassEnvironment.from(this@HomeActivity).notifyBackdropChanged() // AN H1: kính View (Thư viện, bảng chọn) vẽ lại theo ảnh nền mới
@@ -438,9 +472,17 @@ class HomeActivity : AppCompatActivity() {
                     onFirstScreenIcons = homeWarmup::rememberFirstScreenIcons, // HW
                     onHomeShown = { homeShown.value = true }, // HH
                     prebuildAllAtStart = helloVisible.value, // HH: dựng hết trang khi màn chào còn che
+                    stackState = { stackStates.value[it] }, // SS Task 4
+                    onStackPageChanged = viewModel::onStackPageChanged,
+                    onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
                     modifier = Modifier.onSizeChanged { onRootSize(it.width, it.height) }
                 )
                 // TV Task 3: màn Today phía trên Home (trong LocalHostedWidgets để widget app vẽ được), trượt vào từ trái.
+                // SS R3: lớp Today ghi thành [todayLayer] khi menu / chế độ Sửa ngăn xếp của Today mở (kính của khung lấy mẫu, ảnh chụp mờ dưới
+                // API 31); từ API 31 làm mờ cả trang Today theo tiến độ chế độ Sửa (đọc trong graphicsLayer: không dựng lại mỗi khung).
+                val todayLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+                val todayStackLayerOn = todayStackOverlayOn.value ||
+                    (state.stackMenu ?: state.stackEditor)?.stackId?.let(TodayWidget::isTodayId) == true
                 HomeToday(
                     state = today,
                     model = todayModel,
@@ -451,8 +493,20 @@ class HomeActivity : AppCompatActivity() {
                     // today.swipeProgress ở đây — đọc ở scope gốc này làm cả HomeScreen recompose mỗi khung khi vuốt Today.
                     cells = todayCells(state),
                     icons = icons,
-                    actions = todayActions
+                    actions = todayActions,
+                    modifier = if (!todayStackLayerOn) Modifier else Modifier
+                        .graphicsLayer {
+                            val r = TODAY_STACK_BLUR_DP * density * todayStackEditorProgress.value
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && r > 0f) {
+                                renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+                                clip = true
+                            } else {
+                                renderEffect = null
+                            }
+                        }
+                        .layerBackdrop(todayLayer)
                 )
+                TodayStackOverlays(state, todayCells(state)?.iconSize ?: 0, todayLayer, todayStackLayerOn) // SS Task 6
                 }
                 // JS4: App Library Compose phía trên Home (trước đây là View thêm bằng addContentView, JH3c).
                 HomeLibrary(library, icons, state.backdrop)
@@ -525,8 +579,36 @@ class HomeActivity : AppCompatActivity() {
             openFolder = viewModel::openFolder,
             closeFolder = viewModel::closeFolder,
             onRenameFolder = viewModel::renameFolder,
-            onRemoveFolderApp = { viewModel.confirmFolderRemove(this, it) }
+            onRemoveFolderApp = { viewModel.confirmFolderRemove(this, it) },
+            onStackMenuAction = ::onStackMenuAction, // SS Task 4
+            closeStackMenu = viewModel::closeStackMenu,
+            // SS Task 5: chế độ Sửa ngăn xếp. "+" mở thẳng bảng chọn widget ở cỡ của ngăn xếp; "−" hỏi như xóa widget.
+            onStackEditorAdd = { stack ->
+                widgetPicker.show(forStack = HomeWidgetPicker.StackPickTarget(stack.itemId, stack.position.spanX, stack.position.spanY))
+            },
+            closeStackEditor = viewModel::closeStackEditor,
+            onStackEditorRemoveChild = { id -> showRemoveWidgetDialog(this) { viewModel.removeStackChild(id) } },
+            onReorderStack = viewModel::reorderStack,
+            onStackSmartRotate = viewModel::setStackSmartRotate,
+            stackEditorHoldEnter = { widgetPicker.isOpen } // vòng sửa 3
         )
+    }
+
+    /** SS Task 4: mục của menu nhấn giữ ngăn xếp. Mọi mục đóng menu trước. */
+    private fun onStackMenuAction(action: StackMenuAction) {
+        val menu = viewModel.uiState.value.stackMenu ?: return
+        when (action) {
+            StackMenuAction.EditStack -> viewModel.openStackEditor() // SS Task 5: lớp phủ "Sửa ngăn xếp"
+            StackMenuAction.EditHome -> {
+                viewModel.closeStackMenu()
+                // SS Task 6: ngăn xếp Today → chế độ sửa của Today.
+                if (TodayWidget.isTodayId(menu.stackId)) viewModel.enterTodayEditMode() else viewModel.enterEditMode()
+            }
+            StackMenuAction.Remove -> {
+                viewModel.closeStackMenu()
+                if (TodayWidget.isTodayId(menu.stackId)) todayActions.onRemove(menu.stackId) else confirmRemoveWidget(menu.stackId)
+            }
+        }
     }
 
     /** JH2 D4: việc ghi của kéo-thả đi thẳng vào HomeViewModel (cập nhật lạc quan đã nằm trong VM). */
@@ -555,6 +637,11 @@ class HomeActivity : AppCompatActivity() {
         override fun onReorderFolder(folderId: Long, orderedChildIds: List<Long>) = viewModel.reorderFolder(folderId, orderedChildIds)
         override fun onNewWidgetDropped(kindId: String, spanX: Int, spanY: Int, tempItemId: Long, targetPageId: Long, cell: GridPosition) =
             viewModel.onNewWidgetDropped(kindId, spanX, spanY, tempItemId, targetPageId, cell) // PG2
+        override fun onStackIntent(draggedId: Long, targetId: Long) = viewModel.onStackIntent(draggedId, targetId) // SS
+        override fun onNewWidgetIntoStack(kindId: String, targetId: Long) = viewModel.onNewWidgetIntoStack(kindId, targetId) // SS
+        override fun onStackLongPressed(stackId: Long, anchor: Rect) = viewModel.onStackLongPressed(
+            stackId, ScreenRect(anchor.left.roundToInt(), anchor.top.roundToInt(), anchor.right.roundToInt(), anchor.bottom.roundToInt())
+        ) // SS Task 4
     }
 
     /** Như `HomeActivity.handleEvent`. */
@@ -628,7 +715,14 @@ class HomeActivity : AppCompatActivity() {
     }
 
     /** Dấu "−" trên widget: hỏi như `IconGridView.confirmRemoveWidget` rồi mới gỡ. */
-    private fun confirmRemoveWidget(itemId: Long) = confirmRemove { viewModel.onRemoveWidget(itemId) }
+    private fun confirmRemoveWidget(itemId: Long) {
+        // SS Task 4: dấu "−" / "Xóa ngăn xếp" trên ngăn xếp xóa cả ngăn xếp cùng mọi widget con, nên hỏi bằng câu riêng.
+        if (viewModel.isStack(itemId)) {
+            showRemoveWidgetDialog(this, R.string.stack_remove_message, R.string.stack_remove_title) { viewModel.onRemoveWidget(itemId) }
+        } else {
+            confirmRemove { viewModel.onRemoveWidget(itemId) }
+        }
+    }
 
     /** Hộp xác nhận gỡ widget, dùng chung cho lưới Home và màn Today (TV Task 4). UI sync U3: cùng kiểu thẻ iOS với hộp xóa app. */
     private fun confirmRemove(onConfirm: () -> Unit) = showRemoveWidgetDialog(this, onRemove = onConfirm)
@@ -643,8 +737,98 @@ class HomeActivity : AppCompatActivity() {
             onDone = viewModel::exitTodayEditMode,
             onAdd = { widgetPicker.show(forToday = true) },
             // Dấu "−": hỏi xác nhận (cùng thẻ iOS của widget trên Home, câu riêng của Today) rồi mới xóa.
-            onRemove = { id -> showRemoveWidgetDialog(this, R.string.today_widget_remove_message) { viewModel.removeTodayWidget(id) } },
-            onReorder = viewModel::reorderTodayWidgets
+            onRemove = { id ->
+                // SS Task 6: dấu "−" trên ngăn xếp xóa cả ngăn xếp cùng mọi widget con.
+                if (viewModel.isStack(id)) showRemoveWidgetDialog(this, R.string.stack_remove_message, R.string.stack_remove_title) { viewModel.removeTodayWidget(id) }
+                else showRemoveWidgetDialog(this, R.string.today_widget_remove_message) { viewModel.removeTodayWidget(id) }
+            },
+            onReorder = viewModel::reorderTodayWidgets,
+            onStackIntent = viewModel::stackTodayWidgets,
+            onStackLongPress = viewModel::onStackLongPressed,
+            stackState = { stackStatesRef?.value?.get(it) },
+            onStackPageChanged = viewModel::onStackPageChanged,
+            onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
+            hiddenStackId = {
+                // Đọc CẢ HAI State, không dừng sớm: lambda này tạo một lần (todayActions lazy) và chạy trong graphicsLayer, chỉ chạy lại khi State
+                // đã đọc đổi. Trước đây đọc `uiState.value` (không theo dõi được) và `||` bỏ qua tiến độ → thoát xong ô ngăn xếp kẹt ở alpha 0.
+                val progress = todayStackEditorProgress.value
+                val open = todayEditorOpen.value
+                if (open || progress > 0f) todayEditorStackId.value else null
+            }
+        )
+    }
+
+    /**
+     * SS Task 6 — menu nhấn giữ và chế độ Sửa ngăn xếp cho ngăn xếp TODAY: cùng composable với Home ([HomeStackMenu], [HomeStackEditor]) nhưng
+     * vẽ trên Today (HomeScreen nằm dưới Today). Nền chỉ tối (Today đã là nền mờ).
+     */
+    @androidx.compose.runtime.Composable
+    private fun TodayStackOverlays(
+        state: HomeUiState,
+        iconSizePx: Int,
+        todayLayer: com.kyant.backdrop.backdrops.LayerBackdrop,
+        layerOn: Boolean
+    ) {
+        val menu = state.stackMenu?.takeIf { TodayWidget.isTodayId(it.stackId) }
+        val editor = state.stackEditor?.takeIf { TodayWidget.isTodayId(it.stackId) }
+        val shownId = (editor ?: menu)?.stackId
+        val stack = shownId?.let { id -> todayModel.entries.firstOrNull { it.id == id }?.asPlacedStack() }
+        val states = stackStatesRef?.value.orEmpty()
+        androidx.compose.runtime.LaunchedEffect(editor) { editor?.let { todayEditorStackId.value = it.stackId } }
+        androidx.compose.runtime.SideEffect { todayEditorOpen.value = editor != null }
+        androidx.compose.runtime.LaunchedEffect(editor, stack?.children?.size) {
+            if (editor != null && (stack == null || stack.children.size < 2)) viewModel.closeStackEditor() // còn 1 widget: ngăn xếp đã giải tán
+        }
+        // SS R3: dưới API 31 không có renderEffect: như thư mục, chụp lớp Today một lần lúc mở chế độ Sửa, làm mờ ngoài luồng chính, hiện dần đè lên.
+        val legacy = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        val look by gambi.global.os26launcher.core.glass.compose.rememberGlassLook()
+        val shot = gambi.global.os26launcher.core.glass.compose.rememberBlurredLayerSnapshot(
+            todayLayer,
+            capture = legacy && editor != null,
+            keep = legacy && layerOn,
+            radiusPx = maxOf(gambi.global.os26launcher.core.glass.GlassTuning.blurRadiusPx(look), TODAY_STACK_SNAPSHOT_MIN_BLUR_PX)
+        )
+        val shotFrosted = gambi.global.os26launcher.core.glass.compose.rememberFrostedBackdrop(shot)
+        if (legacy) gambi.global.os26launcher.core.glass.compose.FrostedSnapshotLayer(shotFrosted, shot, Modifier.fillMaxSize())
+        shotFrosted.backdropOrNull?.let { b ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = todayStackEditorProgress.value }
+                    .drawPlainBackdrop(backdrop = b, shape = { androidx.compose.ui.graphics.RectangleShape }, effects = gambi.global.os26launcher.core.glass.compose.FrostedNoEffects)
+            )
+        }
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val a = maxOf(TODAY_STACK_MENU_DIM * todayStackMenuProgress.value, TODAY_STACK_EDITOR_DIM * todayStackEditorProgress.value)
+            if (a > 0f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = a.coerceIn(0f, 1f)))
+        }
+        gambi.global.os26launcher.ui.home.compose.HomeStackMenu(
+            menu = menu,
+            progress = todayStackMenuProgress,
+            backdrop = null,
+            onAction = ::onStackMenuAction,
+            onDismiss = viewModel::closeStackMenu,
+            hideFloating = editor != null || todayModel.dragId.value != null
+        ) {
+            stack?.let { s -> gambi.global.os26launcher.ui.home.compose.shownChildOf(s, states[s.itemId]) }?.let { child ->
+                gambi.global.os26launcher.ui.home.compose.WidgetCardContent(child, onClick = null)
+            }
+        }
+        gambi.global.os26launcher.ui.home.compose.HomeStackEditor(
+            editor = editor,
+            stack = stack,
+            state = stack?.let { states[it.itemId] },
+            progress = todayStackEditorProgress,
+            iconSizePx = iconSizePx,
+            backdrop = if (layerOn) todayLayer else null, // R4: kính thật lấy mẫu lớp Today (API 31+)
+            onAdd = overlays.onStackEditorAdd,
+            onExit = viewModel::closeStackEditor,
+            onCenterChanged = { stackId, childId -> viewModel.onStackPageChanged(stackId, childId, true) },
+            onRemoveChild = overlays.onStackEditorRemoveChild,
+            onReorder = overlays.onReorderStack,
+            onSmartRotate = overlays.onStackSmartRotate,
+            frosted = shotFrosted.backdropOrNull, // R4: kính mờ tĩnh dưới API 31 lấy mẫu ảnh chụp mờ của Today
+            holdEnter = { widgetPicker.isOpen } // vòng sửa 3
         )
     }
 
@@ -673,6 +857,8 @@ class HomeActivity : AppCompatActivity() {
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             // HB (2026-11-10): nút Home đóng cả menu nhấn giữ và bảng thư mục, như Back (quy tắc HB: mọi lớp tạm đóng ở cả Back và Home).
             viewModel.closeIconMenu()
+            viewModel.closeStackMenu() // SS
+            viewModel.closeStackEditor() // SS Task 5
             if (viewModel.uiState.value.openFolderId != null) viewModel.closeFolder()
             if (searchViewModel.uiState.value.isOpen) searchViewModel.close()
             viewModel.exitEditMode()
@@ -688,6 +874,7 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         viewModel.refreshDefaultLauncher()
         defaultPrompt.onResume() // PB Task 3: chưa là launcher mặc định → hỏi
+        ScreenTimeWidgetHub.refresh(force = true) // ST: vừa cấp quyền về / qua ngày mới thì widget Screen Time đọc lại ngay
         appWidgetFlow.onResume() // G3c D9: mở activity cấu hình đang chờ từ RESUMED
         recreateGuard.onResume() // JH4 D4
         applyBarStyling() // icon thanh hệ thống trắng: áp lại khi quay về (hệ thống/Activity khác có thể đã đổi)
@@ -695,6 +882,9 @@ class HomeActivity : AppCompatActivity() {
         // Cài đặt có thể vừa đổi ảnh nền (M8a Task 5, như BackdropController.onResume).
         if (sizeReported) viewModel.reloadBackdropIfChanged(rootWidth, rootHeight)
         HomePerfLog.attach(this) // SW Task 1: log khung chậm (chỉ debug / perf)
+        // SS Task 7: Home quay lại tiền cảnh: Xoay vòng thông minh xét mọi ngăn xếp (Home và Today) trước khi người dùng kịp nhìn.
+        val homeStacks = viewModel.uiState.value.pages.flatMap { p -> p.items.filterIsInstance<gambi.global.os26launcher.domain.model.PlacedStack>() }
+        stackRotator.rotate(homeStacks + todayModel.entries.mapNotNull { it.asPlacedStack() })
     }
 
     override fun onPause() {
@@ -733,6 +923,7 @@ class HomeActivity : AppCompatActivity() {
         locationPermission.dismissDialog() // PM
         contactsPermission.dismissDialog()
         photosPermission.dismissDialog()
+        usagePermission.dismissDialog()
         defaultPrompt.onDestroy()
         dismissRemoveDialog()
         super.onDestroy()
@@ -749,6 +940,8 @@ class HomeActivity : AppCompatActivity() {
         if (::widgetPicker.isInitialized && widgetPicker.isOpen) return super.dispatchTouchEvent(ev)
         // PD: thẻ xác nhận đang hiện chặn MỌI tương tác phía dưới, kể cả vuốt Thư viện / Today và nhấn giữ app trong Thư viện (chạy trước Compose).
         if (gambi.global.os26launcher.ui.home.compose.isRemoveDialogShown) return super.dispatchTouchEvent(ev)
+        // SS Task 6: menu / chế độ Sửa của ngăn xếp (Home hay Today) là lớp phủ: vuốt ngang trong đó không mở / đóng Thư viện, Today.
+        viewModel.uiState.value.let { if (it.stackMenu != null || it.stackEditor != null) return super.dispatchTouchEvent(ev) }
         // TV: hai controller cùng xem mọi chạm (Home 1 trang thì cả hai là ứng viên lúc DOWN, chiều vuốt quyết bên nào). Library hỏi trước; bên nào
         // tiếp quản thì bên kia nhận một ACTION_CANCEL giả để bỏ ứng viên (canOpen của mỗi bên đã chặn mở chồng khi bên kia đang hiện).
         // LD Task 3: nhấn giữ app trong Library xét TRƯỚC (DOWN vẫn đi tiếp; đã giữ / đang kéo ra thì nuốt hết cử chỉ).
@@ -1018,7 +1211,25 @@ class HomeActivity : AppCompatActivity() {
             }
             WidgetKind.PHOTO -> onPhotoWidgetClick(itemId)
             WidgetKind.BATTERY -> if (!openBatteryUsage()) Toast.makeText(this, R.string.menu_action_failed, Toast.LENGTH_SHORT).show()
+            WidgetKind.SCREEN_TIME -> onScreenTimeWidgetClick()
             else -> viewModel.onWidgetTapped(kind)
+        }
+    }
+
+    /**
+     * ST (R8): widget Screen Time: chưa có quyền "Truy cập dữ liệu sử dụng" thì xin (hộp của app → màn Cài đặt của quyền; về Home thì `onResume`
+     * đọc lại); có rồi thì mở Digital Wellbeing của Google nếu máy có, không thì không làm gì (gói tương ứng của ColorOS chưa rõ, không đoán).
+     */
+    private fun onScreenTimeWidgetClick() {
+        if (!usagePermission.isGranted()) {
+            usagePermission.request()
+            return
+        }
+        val intent = packageManager.getLaunchIntentForPackage(DIGITAL_WELLBEING_PACKAGE) ?: return
+        try {
+            startActivity(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            // gói có mà không mở được: bỏ qua
         }
     }
 
@@ -1084,8 +1295,15 @@ class HomeActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** ST (R8): Digital Wellbeing của Google (Pixel, nhiều máy Android One). */
+        private const val DIGITAL_WELLBEING_PACKAGE = "com.google.android.apps.wellbeing"
+
         private const val SEARCH_BLUR_DP = 24f // JS2: bán kính nhoè Home khi lớp tìm kiếm mở hẳn
         private const val TODAY_COLUMNS = 4 // TV-1: lưới Today luôn 4 cột
+        private const val TODAY_STACK_MENU_DIM = 0.5f // SS Task 6: nền tối dưới menu / chế độ Sửa ngăn xếp của Today
+        private const val TODAY_STACK_EDITOR_DIM = 0.3f // R3: nền đã mờ (như thư mục), tối nhẹ hơn
+        private const val TODAY_STACK_BLUR_DP = 18f // R3: như FOLDER_BLUR_DP của HomeScreen
+        private const val TODAY_STACK_SNAPSHOT_MIN_BLUR_PX = 4 // R3: như FOLDER_SNAPSHOT_MIN_BLUR_PX
 
         /** OB: che nội dung Home (khung tối) tối đa chừng này (ms) khi chờ đọc cờ / mở Onboarding. */
         private const val ONBOARDING_HOLD_MAX_MS = 1500L

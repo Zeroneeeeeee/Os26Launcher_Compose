@@ -22,13 +22,14 @@ Bố cục màn hình chính (trang, ô, thư mục, widget) không phải confi
 | DataStore `launcher_settings` | `files/datastore/launcher_settings.preferences_pb` | Mọi cài đặt dạng giá trị (mục 3) | Có |
 | DataStore `control_center` | `files/datastore/control_center.preferences_pb` | Trung tâm điều khiển (mục 4) | Có |
 | DataStore `today_widgets` | `files/datastore/today_widgets.preferences_pb` | Danh sách widget của Today View (mục 4b, TV-3) | Có |
-| SharedPreferences `permission_denials` | `shared_prefs/permission_denials.xml` | PM (2026-11-26): cờ Boolean `location`, `contacts`, `notifications` (PG 2026-11-27, API 33+) = người dùng đã từ chối rõ ràng quyền đó (để biết khi nào Android không hỏi nữa và hiện hộp "Cấp quyền"). Đọc đồng bộ lúc bấm nên không dùng DataStore. Cấp quyền thì xóa cờ. Chỉ `core/permission/PermissionRequester` đọc/ghi | Có |
+| SharedPreferences `permission_denials` | `shared_prefs/permission_denials.xml` | PM (2026-11-26): cờ Boolean `location`, `contacts`, `notifications` (PG 2026-11-27, API 33+), `photos` = người dùng đã từ chối rõ ràng quyền đó (quyền đặc biệt `usage` của ST không bao giờ ghi) (để biết khi nào Android không hỏi nữa và hiện hộp "Cấp quyền"). Đọc đồng bộ lúc bấm nên không dùng DataStore. Cấp quyền thì xóa cờ. Chỉ `core/permission/PermissionRequester` đọc/ghi | Có |
 | Room `launcher.db`, bảng `app_overrides` | `databases/launcher.db` | Tùy chỉnh theo app: ẩn, tên, icon (mục 5) | Có |
 | File `backdrop_image` | `files/backdrop_image` | Ảnh nền người dùng chọn (dùng khi `appearance_wallpaper_kind` = PHOTO, hoặc AUTO và file có) | Có |
 | File `control_center_background.jpg` | `files/` | Ảnh nền riêng của Trung tâm điều khiển | Có |
 | File `weather_places.json` | `noBackupFilesDir/` | Địa điểm theo dõi (tối đa 3), chế độ vị trí Tự động/Thủ công, địa điểm của từng widget | Không (tọa độ là dữ liệu cá nhân) |
 | File `photo_widgets.json` + ảnh | `noBackupFilesDir/` | Ảnh của từng widget ảnh | Không |
 | Hệ thống | `AppCompatDelegate.setApplicationLocales` (API 33+: `LocaleManager` của hệ thống; API < 33: file riêng của AppCompat nhờ `AppLocalesMetadataHolderService` `autoStoreLocales`) | Ngôn ngữ app (màn 1.3, chip Onboarding 0.1; LG). Danh sách rỗng = Theo hệ thống | Do hệ thống |
+| SharedPreferences `app_list_diag` (khóa `fault`) | `shared_prefs/app_list_diag.xml` | ST Task 6 (2026-11-30): CHỈ BẢN DEBUG — lỗi giả lập `throw` / `empty` cho lần nạp danh sách app kế tiếp (ghi bởi `debug/AppListDiagReceiver`, đọc và xóa bởi `data/apps/AppListDiag.consumeFault`). Bản release không đọc | Có |
 | SharedPreferences `app_locale` (khóa `tag`) | `shared_prefs/app_locale.xml` | **Bản sao** tag ngôn ngữ đã chọn (LG Task 4), vắng = Theo hệ thống. Chỉ đọc ở API < 33 để bọc context không phải Activity (`core/locale/AppLocaleContext`); ghi đồng bộ ở `AppLanguages.apply` trước `setApplicationLocales`. Không phải nguồn chân lý: màn 1.3 đọc `AppCompatDelegate.getApplicationLocales()` | Có |
 
 **Không phải config** (xóa đi không mất lựa chọn nào): `weather.json` (cache thời tiết), `search_recent_apps.txt` (lịch sử tìm kiếm), cache icon và cache nhãn app.
@@ -165,6 +166,8 @@ Kho này ghi cả 16 khóa mỗi lần `update` (khác quy tắc "chỉ ghi khó
 |---|---|---|---|
 | danh sách widget theo thứ tự hiện | `widgets` | chuỗi `<id>|<kind>|<w hoặc n>;…` (`kind` = `WidgetKind.id` hoặc `recents`; `w` = 4 × 2, `n` = 2 × 2) | khóa vắng = `TodayWidget.DEFAULT` (app gần đây 4 × 2, Thời tiết 2 × 2, Lịch 2 × 2, Đồng hồ 4 × 2); chuỗi rỗng = không còn widget nào |
 | id cấp cho widget thêm mới kế tiếp | `next_id` | Long | `TodayWidget.FIRST_FREE_ID` (2^40 + 100) |
+
+SS Task 6 (2026-11-27): thêm phần tử **ngăn xếp widget** `<id>|s|<w hoặc n>|<cid>:<kind>,<cid>:<kind>,…` (tối đa 10 con, mọi con là widget tự vẽ cùng cỡ với ngăn xếp, không có `recents`). `id` của ngăn xếp và `cid` của con đều cấp từ `next_id`. Phần tử widget thường giữ nguyên dạng 3 trường nên chuỗi cũ đọc như trước; bản cũ đọc chuỗi mới thì bỏ qua mục ngăn xếp (4 trường). Khi đọc: con hỏng / loại lạ bị bỏ; còn 1 con thì đọc thành widget thường ở chỗ ngăn xếp; không còn con thì bỏ mục. Widget đang hiện và Xoay vòng thông minh của ngăn xếp nằm ở Room `widget_stacks` (khóa `stackId` = id ngăn xếp Today, xem [room-schema.md](room-schema.md) mục 4b).
 
 Id của widget Today nằm trong dải >= 2^40 (`TodayWidget.ID_BASE`), không có hàng `launcher_items`. Địa điểm thời tiết (`weather_places.json`) và ảnh (`photo_widgets.json`) của chúng đánh theo id này như widget trên Home; quét mồ côi của widget Ảnh bỏ qua dải này, xóa widget trên Today thì `RemoveTodayWidgetUseCase` dọn.
 

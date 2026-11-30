@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import gambi.global.os26launcher.core.coroutines.ApplicationScope
 import gambi.global.os26launcher.core.coroutines.IoDispatcher
+import gambi.global.os26launcher.data.apps.AppListDiag
 import gambi.global.os26launcher.data.layout.db.HiddenAppDao
 import gambi.global.os26launcher.data.layout.db.HomePageDao
 import gambi.global.os26launcher.data.layout.db.HomePageEntity
@@ -12,6 +13,7 @@ import gambi.global.os26launcher.data.layout.db.LauncherItemDao
 import gambi.global.os26launcher.data.layout.db.LauncherItemEntity
 import gambi.global.os26launcher.domain.layout.AppWidgetLimits
 import gambi.global.os26launcher.domain.layout.FolderPlanner
+import gambi.global.os26launcher.domain.model.PlacedStack
 import gambi.global.os26launcher.domain.model.AppWidgetRef
 import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import gambi.global.os26launcher.domain.model.AppItem
@@ -76,7 +78,9 @@ class LayoutRepositoryImpl @Inject constructor(
     // - `seedIfEmpty` KHÔNG bọc: nếu seed lỗi mà vẫn chạy `catchUp`/`placeNewApps` thì mọi app bị đặt vào DB rỗng theo thứ tự nhãn,
     //   dock trống, và seed không chạy lại nữa (`count() > 0`). Cho lỗi đi lên [retryWithBackoff] bên dưới: cả flow chạy lại từ seed.
     private val layout: SharedFlow<Layout> = flow {
+        AppListDiag.log("layout wait firstApps") // ST Task 6: danh sách app rỗng mãi thì dừng ở đây, Home không có gì để vẽ
         val firstApps = appRepository.apps.first { it.isNotEmpty() }
+        AppListDiag.log("layout got firstApps count=${firstApps.size}")
         reconciler.seedIfEmpty(firstApps)
         // M8a Task 6: lớp bảo hiểm cho ca DataStore và DB lệch cỡ lưới; trước catchUp để dồn/đặt ô theo cỡ đúng.
         runReconcile("ensureFitsGrid") { reconciler.ensureFitsGrid() }
@@ -113,6 +117,7 @@ class LayoutRepositoryImpl @Inject constructor(
             false
         } else {
             Log.e(TAG, "$name failed, retry #${attempt + 1}", cause)
+            AppListDiag.log("$name failed retry=${attempt + 1} cause=${cause.javaClass.name}: ${cause.message}") // ST Task 6
             delay(minOf(RETRY_BASE_MS shl attempt.toInt().coerceAtMost(4), RETRY_MAX_MS))
             true
         }
@@ -162,6 +167,7 @@ class LayoutRepositoryImpl @Inject constructor(
                 .filter { it.type == PackageEvent.Type.REMOVED || it.type == PackageEvent.Type.USER_REMOVED }
                 .collect { event ->
                     try {
+                        AppListDiag.log("remove rows ${event.type} user=${event.userSerial} pkgs=${AppListDiag.pkgs(event.packageNames)}") // ST Task 6
                         // FX5 (C10): hồ sơ bị bỏ thì xóa theo user, không theo danh sách package
                         if (event.type == PackageEvent.Type.USER_REMOVED) reconciler.removeUser(event.userSerial)
                         else reconciler.removePackages(event.packageNames, event.userSerial)
@@ -230,7 +236,17 @@ class LayoutRepositoryImpl @Inject constructor(
     ): Boolean =
         reconciler.addWidgetAt(kind, spanX, spanY, targetPageId, cell)
 
-    override suspend fun removeItem(itemId: Long) = reconciler.removeItem(itemId)
+    override suspend fun removeItem(itemId: Long): List<Long> = reconciler.removeItem(itemId)
+
+    // SS
+    override suspend fun createStack(draggedItemId: Long, targetItemId: Long): Long? = reconciler.createStack(draggedItemId, targetItemId)
+
+    override suspend fun addToStack(itemId: Long, stackId: Long): Boolean = reconciler.addToStack(itemId, stackId)
+
+    override suspend fun addWidgetToStack(kind: WidgetKind, targetItemId: Long): Long? = reconciler.addWidgetToStack(kind, targetItemId)
+
+    // Thứ tự con theo `rank` trong cùng `container`: dùng chung hàm của thư mục (không phụ thuộc loại hàng cha).
+    override suspend fun reorderStack(stackId: Long, orderedChildIds: List<Long>): Boolean = reconciler.reorderFolder(stackId, orderedChildIds)
 
     override suspend fun pruneEmptyPages() = reconciler.pruneEmptyPages()
 
@@ -270,6 +286,14 @@ class LayoutRepositoryImpl @Inject constructor(
         val byKey = apps.associateBy { it.key }
         val folderIds = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_FOLDER }
             .mapTo(HashSet()) { it.id }
+        // ST Task 6: hàng app có trong DB mà không có app sống thì không vẽ (không xóa). Nhiều hàng "missing" = Home vắng icon dù DB còn.
+        val appRows = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_APP && it.container != LauncherItemEntity.CONTAINER_TODAY }
+        val missing = appRows.filter { e ->
+            val pkg = e.packageName
+            val cls = e.className
+            pkg == null || cls == null || ComponentKey(pkg, cls, e.userSerial) !in byKey
+        }
+        val missingInfo = AppListDiag.pkgs(missing.mapNotNullTo(LinkedHashSet()) { it.packageName })
 
         // G2a A1a: app trong từng thư mục theo `rank`. App không còn khả dụng (đã gỡ, tạm khóa) chỉ không được liệt kê,
         // KHÔNG xóa hàng ở đây (cùng nguyên tắc với app ở lưới).
@@ -284,6 +308,20 @@ class LayoutRepositoryImpl @Inject constructor(
                 childrenByFolder.getOrPut(e.container) { ArrayList() }.add(e.id to app)
             }
 
+        // SS: widget con của từng ngăn xếp theo `rank`. Mã loại / cỡ lạ: bỏ qua con đó (không xóa hàng).
+        val stackIds = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_STACK }.mapTo(HashSet()) { it.id }
+        val childrenByStack = HashMap<Long, MutableList<PlacedWidget>>()
+        items.filter { it.container in stackIds && it.itemType == LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET }
+            .sortedBy { it.rank }
+            .forEach { e ->
+                val kind = WidgetKind.fromId(e.className)
+                if (kind == null || !kind.allows(e.spanX, e.spanY)) {
+                    Log.w(TAG, "stack child id=${e.id} className=${e.className} ${e.spanX}x${e.spanY}, skipped")
+                    return@forEach
+                }
+                childrenByStack.getOrPut(e.container) { ArrayList() }.add(PlacedWidget(e.id, GridPosition(0, 0, e.spanX, e.spanY), kind))
+            }
+
         val homeByPage = HashMap<Long, MutableList<PlacedItem>>()
         val dockItems = ArrayList<Pair<Int, DockApp>>()
 
@@ -291,11 +329,11 @@ class LayoutRepositoryImpl @Inject constructor(
             // TV-3: hàng Today cũ (chờ migrateLegacyToday chuyển sang TodayWidgetsStore) không thuộc lưới hay dock: bỏ qua.
             if (e.container == LauncherItemEntity.CONTAINER_TODAY) continue
             // Hàng mồ côi: nằm trong thư mục không tồn tại. DB không có FK nên trạng thái này có thể xảy ra.
-            if (e.container > 0 && e.container !in folderIds) {
+            if (e.container > 0 && e.container !in folderIds && e.container !in stackIds) {
                 Log.w(TAG, "orphan item id=${e.id} container=${e.container}, skipped")
                 continue
             }
-            if (e.container > 0) continue // con của thư mục: đã gom vào childrenByFolder
+            if (e.container > 0) continue // con của thư mục / ngăn xếp: đã gom vào childrenByFolder / childrenByStack
 
             val position = GridPosition(e.gridX, e.gridY, e.spanX, e.spanY)
             when (e.itemType) {
@@ -387,6 +425,16 @@ class LayoutRepositoryImpl @Inject constructor(
                         .add(PlacedAppWidget(e.id, position, id, AppWidgetRef(pkg, e.className.orEmpty(), e.userSerial)))
                 }
 
+                LauncherItemEntity.ITEM_TYPE_STACK -> {
+                    // SS: ngăn xếp không còn con hợp lệ: không vẽ (không xóa hàng ở đây, như thư mục).
+                    val children = childrenByStack[e.id].orEmpty()
+                    if (e.container != LauncherItemEntity.CONTAINER_HOME || children.isEmpty()) {
+                        Log.w(TAG, "stack id=${e.id} container=${e.container} children=${children.size}, skipped")
+                        continue
+                    }
+                    homeByPage.getOrPut(e.pageId) { ArrayList() }.add(PlacedStack(e.id, position, children))
+                }
+
                 else -> Unit // shortcut (itemType 2): chưa hỗ trợ
             }
         }
@@ -394,6 +442,11 @@ class LayoutRepositoryImpl @Inject constructor(
         val pageList = pages.sortedBy { it.rank }
             .mapIndexed { index, p -> HomePage(index, p.id, homeByPage[p.id].orEmpty()) }
         val dock = dockItems.sortedBy { it.first }.map { it.second }
+        AppListDiag.logAssemble(
+            "assemble apps=${apps.size} pages=${pages.size} rows=${items.size} appRows=${appRows.size} missing=${missing.size}" +
+                " shownHome=${pageList.sumOf { it.items.size }} shownDock=${dock.size}" +
+                (if (missing.isNotEmpty()) " missingPkgs=$missingInfo" else "")
+        )
         return Layout(pageList, dock)
     }
 

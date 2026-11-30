@@ -12,6 +12,7 @@
 | B7 | Kiểm TalkBack (K1 mục 5c) | Kiểm | — | `PG4-home-perf-and-device-checks.md` | Chủ dự án bỏ qua 2026-11-23 |
 | B8 | Nhãn tên dưới widget tự vẽ như iOS (dùng phần đáy để trống của thẻ vuông) | Tính năng | — | `PW-menu-block-widget-square-font.md` (ngoài phạm vi), FL Q9 | |
 | B9 | `GridMetricsTest` hỏng 4/112 test (default sizing, dock cap, measure at density one, cellAt): test do Claude viết ở JH1 Task 1 (2026-11-19, ngoại lệ "không test" chủ dự án cho phép, `AGENTS.md`); `git blame` ghi dvha vì `2615d5d` "Initial commit" (2026-11-23) là lần chép code sang repo Compose, lịch sử repo XML không có file này; chưa cập nhật theo `5d96e78` của anh Nam (icon scale 1, nhãn 12,5 sp, `ROW_GUTTER_SCALE = 0.5` nên `gutterY` 8 → 4, hàng thấp hơn); code đúng thiết kế, cần sửa số trong test | Test | Thấp | `.\gradlew.bat :app:testDebugUnitTest` (chủ dự án chạy 2026-11-26, sau merge `016c6d0`) | Chủ dự án 2026-11-26: bỏ qua, để anh Nam sửa; `master` cũng hỏng đúng 4 test này |
+| B26 | Widget Screen Time 4 × 4 như ảnh mẫu (thêm lưới 6 app: icon, tên, thời gian; `ScreenTimeSnapshot.topApps` đã có) | Tính năng | — | `ST-screen-time-and-fixes.md` Y3 | Chờ phần cỡ / bo widget của anh dvha vào `master` (khung thẻ hiện chưa có 4 × 4) |
 
 ## Chờ anh dvha (tick khi merge lên `master`)
 
@@ -40,7 +41,9 @@
 
 | Việc | Plan |
 |---|---|
+| B27: Khởi động lại máy thì mất hết danh sách app (máy sếp): log `AppListDiag` + script `tools/debug/app-list-diag.ps1`; tái hiện bằng lỗi giả lập (đọc danh sách lỗi / rỗng) và sửa tự đọc lại; nút cuối Onboarding về Home; widget Screen Time 2 × 2 / 4 × 2 (chủ dự án kiểm 2026-11-30) | `ST-screen-time-and-fixes.md` |
 | B24: Bấm xin quyền (Vị trí / Danh bạ / Thông báo) thì luôn hiện hộp của app trước, "Cấp quyền" mới mở hộp hệ thống; đã từ chối 2 lần thì "Cấp quyền" mở thẳng Cài đặt như cũ; lời nhắn xin quyền ngắn lại (chủ dự án kiểm 2026-11-29) | `PA-permission-ask-first.md` |
+| B25: Ngăn xếp widget (Smart Stack) trên Home và Today: gộp khi thả vào giữa widget cùng cỡ, vuốt dọc, chấm, menu + chế độ Sửa ngăn xếp, Xoay vòng thông minh (chủ dự án kiểm 2026-11-30) | `SS-smart-stack.md` |
 | B13: Widget của app khác phủ sát thẻ kính (bỏ padding mặc định 8dp của `AppWidgetHostView`, bù cỡ báo cho provider) và thu nhỏ đều khi nội dung tràn ô (chủ dự án kiểm 2026-11-27) | `B13-appwidget-fit.md` |
 | B23: Thời tiết: Open-Meteo (bản miễn phí) làm nguồn dự phòng khi OWM lỗi; giữ bộ icon, không ghi nguồn trên giao diện (chủ dự án kiểm 2026-11-27) | `WM-weather-fallback.md` |
 | B22: Widget thời tiết: nút làm mới (icon xoay vòng siêu nhỏ, góc dưới phải); Cài đặt → Thời tiết thêm "Làm mới sau" 1h / 3h / 6h / 9h / 12h / 1 ngày, mặc định 1 ngày (chủ dự án kiểm 2026-11-27) | `WR-weather-refresh.md` |

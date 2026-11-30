@@ -153,6 +153,17 @@
     <string name="widget_battery_name">बैटरी</string>
     <string name="wp_battery_small_title">बैटरी</string>
     <string name="wp_battery_small_desc">फ़ोन का बैटरी लेवल और चार्जिंग की स्थिति दिखाता है।</string>
+    <string name="widget_screen_time_name">स्क्रीन टाइम</string>
+    <string name="wp_screen_time_small_title">स्क्रीन टाइम</string>
+    <string name="wp_screen_time_wide_title">स्क्रीन टाइम</string>
+    <string name="wp_screen_time_small_desc">आज का स्क्रीन टाइम, घंटे के हिसाब से चार्ट के साथ।</string>
+    <string name="wp_screen_time_wide_desc">आज का स्क्रीन टाइम घंटे के हिसाब से और सबसे ज़्यादा इस्तेमाल की गई 3 श्रेणियाँ।</string>
+    <string name="widget_screen_time_description">स्क्रीन टाइम, %1$s</string>
+    <string name="st_no_access">उपयोग डेटा की अनुमति देने के लिए टैप करें</string>
+    <string name="st_dur_hm">%1$d घं %2$d मि</string>
+    <string name="st_dur_m">%1$d मि</string>
+    <string name="st_dur_s">%1$d से</string>
+    <string name="st_axis_hour">%1$02d:00</string>
     <string name="widget_battery_description">बैटरी, %1$d%%</string>
     <string name="widget_battery_description_charging">बैटरी, %1$d%%, चार्ज हो रही है</string>
     <string name="widget_name_calendar">कैलेंडर</string>
@@ -161,6 +172,12 @@
     <string name="widget_remove_message">विजेट होम स्क्रीन से हटा दिया जाएगा। आप इसे विजेट बटन से फिर जोड़ सकते हैं।</string>
     <string name="widget_remove_confirm">हटाएं</string>
     <string name="widget_remove_cancel">रद्द करें</string>
+    <string name="stack_menu_edit">स्टैक संपादित करें</string>
+    <string name="stack_menu_remove">स्टैक हटाएँ</string>
+    <string name="stack_remove_title">स्टैक हटाएँ?</string>
+    <string name="stack_remove_message">स्टैक और उसके सभी विजेट होम स्क्रीन से हटा दिए जाएँगे।</string>
+    <string name="stack_smart_rotate">स्मार्ट रोटेट</string>
+    <string name="stack_add_widget">विजेट जोड़ें</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">कस्टम</string>
     <string name="gs_level_custom_desc">कस्टम (नीचे हर हिस्से के लिए असली या धुंधला ग्लास चुनें)</string>
@@ -615,7 +632,7 @@
     <string name="onboarding_continue">जारी रखें</string>
     <string name="onboarding_set_default">डिफ़ॉल्ट बनाएं</string>
     <string name="onboarding_later">बाद में</string>
-    <string name="onboarding_go_settings">सेटिंग में जाएं</string>
+    <string name="onboarding_go_home">होम स्क्रीन पर जाएं</string>
     <string name="onboarding_welcome_title">आपके फ़ोन के लिए लिक्विड ग्लास का रूप</string>
     <string name="onboarding_welcome_subtitle">पारदर्शी आइकॉन, जीवंत वॉलपेपर और स्मूद इफ़ेक्ट — शुरू करने के लिए बस कुछ कदम।</string>
     <string name="onboarding_icon_style_title">आइकन शैली चुनें</string>
@@ -760,6 +777,8 @@
     <string name="perm_blocked_notifications_message">सुबह का मौसम और कल के मौसम की सूचना भेजने के लिए।</string>
     <string name="perm_blocked_photos_title">फ़ोटो की अनुमति चाहिए</string>
     <string name="perm_blocked_photos_message">फ़ोटो विजेट में आपकी गैलरी से रैंडम फ़ोटो दिखाने के लिए। फ़ोटो इसी फ़ोन पर रहती हैं।</string>
+    <string name="perm_blocked_usage_title">उपयोग डेटा की अनुमति चाहिए</string>
+    <string name="perm_blocked_usage_message">आज आपने फ़ोन कितनी देर इस्तेमाल किया, यह दिखाने के लिए। डेटा इसी फ़ोन पर रहता है।</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">रीफ़्रेश</string>
     <string name="wx_refresh_interval">रीफ़्रेश अंतराल</string>

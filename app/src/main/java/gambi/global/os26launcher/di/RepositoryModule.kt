@@ -11,6 +11,7 @@ import gambi.global.os26launcher.data.apps.DefaultAppResolver
 import gambi.global.os26launcher.data.apps.ShortcutRepositoryImpl
 import gambi.global.os26launcher.data.backdrop.BackdropRepositoryImpl
 import gambi.global.os26launcher.data.layout.LayoutRepositoryImpl
+import gambi.global.os26launcher.data.screentime.ScreenTimeRepositoryImpl
 import gambi.global.os26launcher.data.system.DefaultLauncherRepositoryImpl
 import gambi.global.os26launcher.domain.repository.AppLabelRepository
 import gambi.global.os26launcher.domain.repository.AppRepository
@@ -19,6 +20,7 @@ import gambi.global.os26launcher.domain.repository.DefaultAppResolverPort
 import gambi.global.os26launcher.domain.repository.DefaultLauncherRepository
 import gambi.global.os26launcher.domain.repository.LayoutRepository
 import gambi.global.os26launcher.domain.repository.ShortcutRepository
+import gambi.global.os26launcher.domain.screentime.ScreenTimeRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -60,6 +62,12 @@ abstract class RepositoryModule {
     @Binds
     abstract fun bindAppWidgetRepository(impl: gambi.global.os26launcher.data.appwidget.AppWidgetRepositoryImpl): gambi.global.os26launcher.domain.repository.AppWidgetRepository
 
+    // Scope @Singleton nằm trên WidgetStackRepositoryImpl. (SS)
+    @Binds
+    abstract fun bindWidgetStackRepository(
+        impl: gambi.global.os26launcher.data.layout.WidgetStackRepositoryImpl
+    ): gambi.global.os26launcher.domain.repository.WidgetStackRepository
+
     // Scope @Singleton nằm trên LayoutRepositoryImpl. (M4 Task 2)
     @Binds
     abstract fun bindLayoutRepository(impl: LayoutRepositoryImpl): LayoutRepository
@@ -79,4 +87,8 @@ abstract class RepositoryModule {
     // Scope @Singleton nằm trên DefaultAppResolver. (M3 Task 4)
     @Binds
     abstract fun bindDefaultAppResolverPort(impl: DefaultAppResolver): DefaultAppResolverPort
+
+    // ST Task 4: thời gian dùng máy cho widget Screen Time. Scope @Singleton nằm trên ScreenTimeRepositoryImpl.
+    @Binds
+    abstract fun bindScreenTimeRepository(impl: ScreenTimeRepositoryImpl): ScreenTimeRepository
 }

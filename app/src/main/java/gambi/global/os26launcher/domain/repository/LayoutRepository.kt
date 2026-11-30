@@ -79,8 +79,23 @@ interface LayoutRepository {
         cell: GridPosition
     ): Boolean
 
-    /** M7 — xóa 1 item khỏi bố cục theo id (không dồn ô, không xóa trang trống). */
-    suspend fun removeItem(itemId: Long)
+    /**
+     * M7 — xóa 1 item khỏi bố cục theo id (không dồn ô, không xóa trang trống). SS: item là ngăn xếp thì xóa luôn mọi widget con; item là con
+     * của ngăn xếp thì ngăn xếp còn <= 1 con bị giải tán. Trả id các widget tự vẽ đã bị xóa (để dọn cấu hình riêng theo id).
+     */
+    suspend fun removeItem(itemId: Long): List<Long>
+
+    /** SS — thả widget [draggedItemId] vào giữa widget [targetItemId] cùng cỡ: tạo ngăn xếp tại ô đích. Trả id ngăn xếp, null nếu bị từ chối. */
+    suspend fun createStack(draggedItemId: Long, targetItemId: Long): Long?
+
+    /** SS — thả widget [itemId] vào cuối ngăn xếp [stackId]. false (không ghi gì) nếu bị từ chối. */
+    suspend fun addToStack(itemId: Long, stackId: Long): Boolean
+
+    /** SS — thêm widget mới [kind] vào ngăn xếp / widget [targetItemId] (tạo ngăn xếp nếu cần). Trả id widget mới, null nếu bị từ chối. */
+    suspend fun addWidgetToStack(kind: WidgetKind, targetItemId: Long): Long?
+
+    /** SS — đổi thứ tự widget trong ngăn xếp [stackId] theo [orderedChildIds]. false nếu danh sách không hợp lệ. */
+    suspend fun reorderStack(stackId: Long, orderedChildIds: List<Long>): Boolean
 
     /** EP — xóa mọi trang màn hình chính không còn item nào (cả trang ở giữa), luôn giữ ≥ 1 trang. Không dời item nào. */
     suspend fun pruneEmptyPages()

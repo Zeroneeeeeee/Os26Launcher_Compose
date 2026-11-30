@@ -12,6 +12,7 @@ import gambi.global.os26launcher.data.layout.db.HiddenAppDao
 import gambi.global.os26launcher.data.layout.db.HomePageDao
 import gambi.global.os26launcher.data.layout.db.LauncherDatabase
 import gambi.global.os26launcher.data.layout.db.LauncherItemDao
+import gambi.global.os26launcher.data.layout.db.WidgetStackDao
 import javax.inject.Singleton
 
 @Module
@@ -26,7 +27,7 @@ object DatabaseModule {
     fun provideLauncherDatabase(@ApplicationContext context: Context): LauncherDatabase =
         Room.databaseBuilder(context, LauncherDatabase::class.java, "launcher.db")
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
-            .addMigrations(LauncherDatabase.MIGRATION_2_3) // TF
+            .addMigrations(LauncherDatabase.MIGRATION_2_3, LauncherDatabase.MIGRATION_3_4) // TF, SS
             .build()
 
     @Provides
@@ -42,4 +43,8 @@ object DatabaseModule {
     // CF
     @Provides
     fun provideAppOverrideDao(db: LauncherDatabase): AppOverrideDao = db.appOverrideDao()
+
+    // SS
+    @Provides
+    fun provideWidgetStackDao(db: LauncherDatabase): WidgetStackDao = db.widgetStackDao()
 }

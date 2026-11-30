@@ -55,6 +55,13 @@
     <color name="battery_ring_ok">#FF30D158</color>
     <color name="battery_ring_saver">#FFFFD60A</color>
     <color name="battery_ring_track">#33FFFFFF</color>
+    <!-- ST: widget Screen Time. Màu theo hạng nhóm như iOS (R6): xanh dương, xanh ngọc, cam; còn lại xám. Lưới / vạch biểu đồ và nền vòng icon trắng mờ. -->
+    <color name="st_rank_1">#FF0A84FF</color>
+    <color name="st_rank_2">#FF30B0C7</color>
+    <color name="st_rank_3">#FFFF9F0A</color>
+    <color name="st_other">#FF8E8E93</color>
+    <color name="st_grid">#40FFFFFF</color>
+    <color name="st_icon_bg">#33FFFFFF</color>
 
     <!-- SM: menu nhấn giữ icon (kính, theo sáng/tối). Điểm xuất phát, chỉnh theo mắt trên Oppo. Bản tối: values-night/colors.xml. -->
     <color name="shortcut_menu_glass_tint">#595B5B5B</color>

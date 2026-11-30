@@ -150,6 +150,17 @@
     <string name="widget_battery_name">Baterai</string>
     <string name="wp_battery_small_title">Baterai</string>
     <string name="wp_battery_small_desc">Menampilkan level baterai dan status pengisian daya ponsel.</string>
+    <string name="widget_screen_time_name">Waktu Layar</string>
+    <string name="wp_screen_time_small_title">Waktu Layar</string>
+    <string name="wp_screen_time_wide_title">Waktu Layar</string>
+    <string name="wp_screen_time_small_desc">Waktu layar hari ini dengan grafik per jam.</string>
+    <string name="wp_screen_time_wide_desc">Waktu layar hari ini per jam dan 3 kategori aplikasi teratas.</string>
+    <string name="widget_screen_time_description">Waktu Layar, %1$s</string>
+    <string name="st_no_access">Ketuk untuk mengizinkan akses penggunaan</string>
+    <string name="st_dur_hm">%1$d j %2$d m</string>
+    <string name="st_dur_m">%1$d m</string>
+    <string name="st_dur_s">%1$d d</string>
+    <string name="st_axis_hour">%1$02d.00</string>
     <string name="widget_battery_description">Baterai, %1$d%%</string>
     <string name="widget_battery_description_charging">Baterai, %1$d%%, sedang mengisi daya</string>
     <string name="widget_name_calendar">Kalender</string>
@@ -158,6 +169,12 @@
     <string name="widget_remove_message">Widget akan dihapus dari layar utama. Anda dapat menambahkannya lagi dari tombol Widget.</string>
     <string name="widget_remove_confirm">Hapus</string>
     <string name="widget_remove_cancel">Batal</string>
+    <string name="stack_menu_edit">Edit Tumpukan</string>
+    <string name="stack_menu_remove">Hapus Tumpukan</string>
+    <string name="stack_remove_title">Hapus tumpukan?</string>
+    <string name="stack_remove_message">Tumpukan dan semua widget di dalamnya akan dihapus dari Layar Utama.</string>
+    <string name="stack_smart_rotate">Putar Pintar</string>
+    <string name="stack_add_widget">Tambah widget</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Kustom</string>
     <string name="gs_level_custom_desc">Kustom (pilih kaca asli atau buram untuk setiap elemen di bagian bawah)</string>
@@ -611,7 +628,7 @@
     <string name="onboarding_continue">Lanjutkan</string>
     <string name="onboarding_set_default">Jadikan default</string>
     <string name="onboarding_later">Nanti</string>
-    <string name="onboarding_go_settings">Ke Setelan</string>
+    <string name="onboarding_go_home">Ke Layar utama</string>
     <string name="onboarding_welcome_title">Tampilan kaca cair untuk ponsel Anda</string>
     <string name="onboarding_welcome_subtitle">Ikon transparan, wallpaper hidup, dan efek halus — hanya beberapa langkah untuk memulai.</string>
     <string name="onboarding_icon_style_title">Pilih gaya ikon</string>
@@ -755,6 +772,8 @@
     <string name="perm_blocked_notifications_message">Untuk prakiraan cuaca pagi dan pengingat cuaca besok.</string>
     <string name="perm_blocked_photos_title">Izin foto diperlukan</string>
     <string name="perm_blocked_photos_message">Untuk menampilkan foto acak dari galeri Anda di widget Foto. Foto tetap di ponsel ini.</string>
+    <string name="perm_blocked_usage_title">Perlu akses penggunaan</string>
+    <string name="perm_blocked_usage_message">Untuk menampilkan berapa lama Anda memakai ponsel hari ini. Data tetap di ponsel ini.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Muat ulang</string>
     <string name="wx_refresh_interval">Muat ulang setiap</string>

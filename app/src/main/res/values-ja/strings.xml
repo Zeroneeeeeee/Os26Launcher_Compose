@@ -150,6 +150,17 @@
     <string name="widget_battery_name">バッテリー</string>
     <string name="wp_battery_small_title">バッテリー</string>
     <string name="wp_battery_small_desc">この端末のバッテリー残量と充電状態を表示します。</string>
+    <string name="widget_screen_time_name">スクリーンタイム</string>
+    <string name="wp_screen_time_small_title">スクリーンタイム</string>
+    <string name="wp_screen_time_wide_title">スクリーンタイム</string>
+    <string name="wp_screen_time_small_desc">今日の使用時間と時間別グラフ。</string>
+    <string name="wp_screen_time_wide_desc">今日の使用時間を時間別と上位3カテゴリで表示。</string>
+    <string name="widget_screen_time_description">スクリーンタイム、%1$s</string>
+    <string name="st_no_access">タップして使用状況へのアクセスを許可</string>
+    <string name="st_dur_hm">%1$d時間%2$d分</string>
+    <string name="st_dur_m">%1$d分</string>
+    <string name="st_dur_s">%1$d秒</string>
+    <string name="st_axis_hour">%1$d時</string>
     <string name="widget_battery_description">バッテリー、%1$d%%</string>
     <string name="widget_battery_description_charging">バッテリー、%1$d%%、充電中</string>
     <string name="widget_name_calendar">カレンダー</string>
@@ -158,6 +169,12 @@
     <string name="widget_remove_message">ウィジェットはホーム画面から削除されます。ウィジェットボタンから再び追加できます。</string>
     <string name="widget_remove_confirm">削除</string>
     <string name="widget_remove_cancel">キャンセル</string>
+    <string name="stack_menu_edit">スタックを編集</string>
+    <string name="stack_menu_remove">スタックを削除</string>
+    <string name="stack_remove_title">スタックを削除しますか？</string>
+    <string name="stack_remove_message">スタックとその中のすべてのウィジェットがホーム画面から削除されます。</string>
+    <string name="stack_smart_rotate">スマートローテーション</string>
+    <string name="stack_add_widget">ウィジェットを追加</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">カスタム</string>
     <string name="gs_level_custom_desc">カスタム(下で要素ごとに本物のガラスかすりガラスかを選択)</string>
@@ -611,7 +628,7 @@
     <string name="onboarding_continue">続ける</string>
     <string name="onboarding_set_default">デフォルトに設定</string>
     <string name="onboarding_later">あとで</string>
-    <string name="onboarding_go_settings">設定へ</string>
+    <string name="onboarding_go_home">ホーム画面へ</string>
     <string name="onboarding_welcome_title">スマートフォンにリキッドグラスの見た目を</string>
     <string name="onboarding_welcome_subtitle">透明なアイコン、鮮やかな壁紙、なめらかな効果 — 数ステップで始められます。</string>
     <string name="onboarding_icon_style_title">アイコンのスタイルを選択</string>
@@ -755,6 +772,8 @@
     <string name="perm_blocked_notifications_message">朝の天気予報と明日の天気のお知らせに使います。</string>
     <string name="perm_blocked_photos_title">写真の許可が必要です</string>
     <string name="perm_blocked_photos_message">写真ウィジェットにライブラリからランダムな写真を表示します。写真はこの端末内だけで使われます。</string>
+    <string name="perm_blocked_usage_title">使用状況へのアクセスが必要です</string>
+    <string name="perm_blocked_usage_message">今日スマートフォンを使った時間を表示します。データはこの端末内だけで使われます。</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">更新</string>
     <string name="wx_refresh_interval">更新間隔</string>

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import gambi.global.os26launcher.core.ui.GridMetrics
 import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import gambi.global.os26launcher.domain.model.PlacedWidget
+import gambi.global.os26launcher.domain.model.PlacedStack
 import kotlin.math.roundToInt
 
 /**
@@ -39,7 +40,7 @@ fun HomeDragLayer(drag: HomeDragState, cells: GridMetrics.Cells?, icons: HomeIco
     // 2026-11-23: bóng theo thanh "Bo góc" của kính như icon / thư mục / widget (kẹp nửa cạnh ngắn).
     val cornerScale = glassCornerScale()
     // PW: widget tự vẽ chỉ vẽ thẻ vuông kiểu iOS trong vùng ô ([widgetCardFrame]): bóng theo đúng khung thẻ, không theo cả vùng.
-    val card = ((item as? DragItem.Widget)?.widget as? PlacedWidget)?.let {
+    val card = ((item as? DragItem.Widget)?.widget?.takeIf { it is PlacedWidget || it is PlacedStack })?.let { // SS: ngăn xếp cũng là thẻ vuông
         widgetCardFrame(size.width.toInt(), size.height.toInt(), it.position.spanX, c.gutterX)
     }
     val frameW = card?.width?.toFloat() ?: size.width
@@ -82,6 +83,8 @@ fun HomeDragLayer(drag: HomeDragState, cells: GridMetrics.Cells?, icons: HomeIco
             is DragItem.Widget -> when (val w = item.widget) {
                 is PlacedWidget -> HomeWidgetCell(w, gapXPx = c.gutterX) // PW: thẻ vuông như trên lưới
                 is PlacedAppWidget -> HomeAppWidgetDragPreview(w)
+                // SS Task 4: ảnh kéo của ngăn xếp = widget đang hiện (thẻ vuông như trên lưới, không chấm, không vuốt).
+                is PlacedStack -> drag.shownChild(w)?.let { child -> HomeWidgetCell(child.copy(position = w.position), gapXPx = c.gutterX) }
                 else -> Unit
             }
         }

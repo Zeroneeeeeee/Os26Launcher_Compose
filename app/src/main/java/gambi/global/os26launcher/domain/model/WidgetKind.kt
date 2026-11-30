@@ -27,7 +27,13 @@ enum class WidgetKind(val id: String, val sizes: List<WidgetSize>) {
     RECENTS("recents", listOf(WidgetSize(2, 2), WidgetSize(4, 2))),
 
     /** BW (chủ dự án 2026-11-25): widget Pin của máy, chỉ 2 × 2. Cùng `itemType = 4`, không đổi schema; `className = "battery"`. */
-    BATTERY("battery", listOf(WidgetSize(2, 2)));
+    BATTERY("battery", listOf(WidgetSize(2, 2))),
+
+    /**
+     * ST (chủ dự án 2026-11-30): thời gian dùng máy hôm nay kiểu iOS Screen Time, 2 × 2 và 4 × 2 (bản 4 × 4 có danh sách app làm sau). Cùng
+     * `itemType = 4`, không đổi schema; `className = "screen_time"`. Cần quyền "Truy cập dữ liệu sử dụng".
+     */
+    SCREEN_TIME("screen_time", listOf(WidgetSize(2, 2), WidgetSize(4, 2)));
 
     /** Cỡ ([spanX] x [spanY]) có được phép với loại này không (hàng DB ngoài danh sách bị bỏ qua khi đọc). */
     fun allows(spanX: Int, spanY: Int): Boolean =
