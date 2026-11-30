@@ -22,6 +22,7 @@ import gambi.global.os26launcher.domain.layout.GridInsertPlanner
 import gambi.global.os26launcher.domain.layout.GridReflowPlanner
 import gambi.global.os26launcher.domain.layout.GridRemovePlanner
 import gambi.global.os26launcher.domain.layout.NewAppPlacementPlanner
+import gambi.global.os26launcher.domain.layout.StackPlanner
 import gambi.global.os26launcher.domain.layout.WidgetPlacementPlanner
 import gambi.global.os26launcher.domain.model.AppItem
 import gambi.global.os26launcher.domain.model.AppWidgetRef
@@ -699,15 +700,142 @@ class LayoutReconciler @Inject constructor(
      * 1 icon chỉ để lại 1 ô trống. (Gỡ app thật đi đường [deleteAndCompact]: dồn trong cùng trang.) Trang trống do thao tác này
      * được dọn sau bằng [pruneEmptyPages] (EP).
      */
-    suspend fun removeItem(itemId: Long) {
-        mutex.withLock {
-            // G3c L4: hàng widget app thì đọc id hệ thống TRƯỚC khi xóa, giải phóng SAU commit (lệnh binder không nằm trong transaction SQLite).
-            val appWidgetId = db.withTransaction {
-                val id = itemDao.appWidgetIdOf(itemId)
-                itemDao.deleteByIds(listOf(itemId))
-                id
+    suspend fun removeItem(itemId: Long): List<Long> = mutex.withLock {
+        // G3c L4: hàng widget app thì đọc id hệ thống TRƯỚC khi xóa, giải phóng SAU commit (lệnh binder không nằm trong transaction SQLite).
+        var appWidgetId: Int? = null
+        val removedWidgets = db.withTransaction {
+            val rows = itemDao.getAll()
+            val row = rows.firstOrNull { it.id == itemId }
+            appWidgetId = itemDao.appWidgetIdOf(itemId)
+            // SS: xóa ngăn xếp = xóa luôn mọi widget con; xóa một con = giải tán ngăn xếp nếu còn <= 1 con (cùng transaction).
+            val children = if (row?.itemType == LauncherItemEntity.ITEM_TYPE_STACK) rows.filter { it.container == itemId } else emptyList()
+            itemDao.deleteByIds(listOf(itemId) + children.map { it.id })
+            row?.container?.takeIf { it > 0 }?.let { dissolveStackIfNeeded(it) }
+            children.map { it.id } + (if (row?.itemType == LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET) listOf(itemId) else emptyList())
+        }
+        appWidgetId?.let { appWidgets.release(listOf(it)) }
+        removedWidgets
+    }
+
+    // ------------------------------------------------------------------------------------------------ SS: ngăn xếp widget
+
+    private fun LauncherItemEntity.toStackParticipant(rows: List<LauncherItemEntity>): StackPlanner.Participant = when (itemType) {
+        LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET -> StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, spanX, spanY)
+        LauncherItemEntity.ITEM_TYPE_STACK -> StackPlanner.Participant(StackPlanner.Kind.STACK, spanX, spanY, rows.count { it.container == id })
+        else -> StackPlanner.Participant(StackPlanner.Kind.OTHER, spanX, spanY)
+    }
+
+    /** SS: chèn hàng ngăn xếp thế chỗ [target] (cùng trang, ô, cỡ) rồi đưa [target] vào làm con đầu. PHẢI gọi trong transaction. */
+    private suspend fun wrapIntoNewStack(target: LauncherItemEntity): Long {
+        val stackId = itemDao.insertAll(
+            listOf(
+                LauncherItemEntity(
+                    container = LauncherItemEntity.CONTAINER_HOME,
+                    pageId = target.pageId,
+                    gridX = target.gridX,
+                    gridY = target.gridY,
+                    spanX = target.spanX,
+                    spanY = target.spanY,
+                    itemType = LauncherItemEntity.ITEM_TYPE_STACK
+                )
+            )
+        ).first()
+        itemDao.updateAll(listOf(target.copy(container = stackId, pageId = 0, gridX = 0, gridY = 0, rank = 0)))
+        return stackId
+    }
+
+    /**
+     * SS — thả widget [draggedItemId] vào giữa widget [targetItemId] cùng cỡ: tạo ngăn xếp tại ô của đích (đích là con đầu, nguồn con thứ hai).
+     * Ô cũ của nguồn để trống (luật M7). Trả id ngăn xếp, null (không ghi gì) nếu [StackPlanner.canStack] từ chối hoặc một trong hai không nằm
+     * trên lưới chính.
+     */
+    suspend fun createStack(draggedItemId: Long, targetItemId: Long): Long? = mutex.withLock {
+        db.withTransaction {
+            if (draggedItemId == targetItemId) return@withTransaction null
+            val rows = itemDao.getAll()
+            val dragged = rows.firstOrNull { it.id == draggedItemId } ?: return@withTransaction null
+            val target = rows.firstOrNull { it.id == targetItemId } ?: return@withTransaction null
+            if (dragged.container != LauncherItemEntity.CONTAINER_HOME || target.container != LauncherItemEntity.CONTAINER_HOME) return@withTransaction null
+            if (target.itemType != LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET) return@withTransaction null
+            if (!StackPlanner.canStack(dragged.toStackParticipant(rows), target.toStackParticipant(rows))) return@withTransaction null
+            val stackId = wrapIntoNewStack(target)
+            itemDao.updateAll(listOf(dragged.copy(container = stackId, pageId = 0, gridX = 0, gridY = 0, rank = 1)))
+            stackId
+        }
+    }
+
+    /** SS — thả widget [itemId] (trên lưới chính) vào cuối ngăn xếp [stackId]. false (không ghi gì) nếu bị từ chối (khác cỡ, đủ 10...). */
+    suspend fun addToStack(itemId: Long, stackId: Long): Boolean = mutex.withLock {
+        db.withTransaction {
+            val rows = itemDao.getAll()
+            val item = rows.firstOrNull { it.id == itemId } ?: return@withTransaction false
+            val stack = rows.firstOrNull { it.id == stackId && it.itemType == LauncherItemEntity.ITEM_TYPE_STACK } ?: return@withTransaction false
+            if (item.container != LauncherItemEntity.CONTAINER_HOME) return@withTransaction false
+            if (!StackPlanner.canStack(item.toStackParticipant(rows), stack.toStackParticipant(rows))) return@withTransaction false
+            val rank = (rows.filter { it.container == stackId }.maxOfOrNull { it.rank } ?: -1) + 1
+            itemDao.updateAll(listOf(item.copy(container = stackId, pageId = 0, gridX = 0, gridY = 0, rank = rank)))
+            true
+        }
+    }
+
+    /**
+     * SS — thêm widget MỚI [kind] vào đích [targetItemId] (dấu "+" của chế độ Sửa ngăn xếp, hoặc thả thẻ từ bảng chọn widget): đích là ngăn xếp
+     * thì nối vào cuối, đích là widget tự vẽ cùng cỡ thì tạo ngăn xếp (đích con đầu). Cỡ widget mới = cỡ đích. Trả id widget mới, null nếu bị từ
+     * chối (cỡ đích không hợp với [kind], đủ 10, đích không trên lưới chính).
+     */
+    suspend fun addWidgetToStack(kind: WidgetKind, targetItemId: Long): Long? = mutex.withLock {
+        db.withTransaction {
+            val rows = itemDao.getAll()
+            val target = rows.firstOrNull { it.id == targetItemId && it.container == LauncherItemEntity.CONTAINER_HOME }
+                ?: return@withTransaction null
+            if (!kind.allows(target.spanX, target.spanY)) return@withTransaction null
+            val draft = StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, target.spanX, target.spanY)
+            if (!StackPlanner.canStack(draft, target.toStackParticipant(rows))) return@withTransaction null
+            val (stackId, rank) = if (target.itemType == LauncherItemEntity.ITEM_TYPE_STACK) {
+                target.id to (rows.filter { it.container == target.id }.maxOfOrNull { it.rank } ?: -1) + 1
+            } else {
+                wrapIntoNewStack(target) to 1
             }
-            if (appWidgetId != null) appWidgets.release(listOf(appWidgetId))
+            itemDao.insertAll(
+                listOf(
+                    LauncherItemEntity(
+                        container = stackId,
+                        spanX = target.spanX,
+                        spanY = target.spanY,
+                        rank = rank,
+                        itemType = LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET,
+                        className = kind.id
+                    )
+                )
+            ).first()
+        }
+    }
+
+    /**
+     * SS — giải tán ngăn xếp [stackId] nếu cần, cùng luật thư mục ([FolderPlanner.dissolve]): còn 1 con thì con về đúng ô của ngăn xếp rồi xóa
+     * ngăn xếp, hết con thì xóa ngăn xếp. [stackId] không phải ngăn xếp (vd thư mục) thì không làm gì. PHẢI gọi trong transaction.
+     */
+    private suspend fun dissolveStackIfNeeded(stackId: Long) {
+        val rows = itemDao.getAll()
+        val stack = rows.firstOrNull { it.id == stackId && it.itemType == LauncherItemEntity.ITEM_TYPE_STACK } ?: return
+        val children = rows.filter { it.container == stackId }.sortedBy { it.rank }
+        when (FolderPlanner.dissolve(children.size)) {
+            FolderPlanner.Dissolve.KEEP -> Unit
+            FolderPlanner.Dissolve.DELETE -> itemDao.deleteByIds(listOf(stackId))
+            FolderPlanner.Dissolve.REPLACE_WITH_SINGLE -> {
+                itemDao.updateAll(
+                    listOf(
+                        children.first().copy(
+                            container = stack.container,
+                            pageId = stack.pageId,
+                            gridX = stack.gridX,
+                            gridY = stack.gridY,
+                            rank = 0
+                        )
+                    )
+                )
+                itemDao.deleteByIds(listOf(stackId))
+            }
         }
     }
 

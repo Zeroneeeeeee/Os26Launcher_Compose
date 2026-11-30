@@ -21,6 +21,10 @@ import gambi.global.os26launcher.domain.layout.PageGeometry
 import gambi.global.os26launcher.domain.model.AppItem
 import gambi.global.os26launcher.domain.model.ComponentKey
 import gambi.global.os26launcher.domain.model.ContainerId
+import gambi.global.os26launcher.domain.layout.StackPlanner
+import gambi.global.os26launcher.domain.model.PlacedStack
+import kotlin.math.min
+import kotlin.math.roundToInt
 import gambi.global.os26launcher.domain.model.DockApp
 import gambi.global.os26launcher.domain.model.GridPosition
 import gambi.global.os26launcher.domain.model.HomePage
@@ -72,6 +76,15 @@ interface HomeDragActions {
 
     /** LD Task 4: thả app kéo từ App Library (chưa có hàng DB) xuống lưới ([ContainerId.HOME], trang [targetPageId]) hoặc dock (slot `cell.x`). */
     fun onLibraryAppDropped(app: AppItem, targetContainer: Long, targetPageId: Long?, cell: GridPosition)
+
+    /** SS: thả widget [draggedId] vào vùng giữa widget / ngăn xếp [targetId] cùng cỡ: tạo ngăn xếp hoặc thêm vào ngăn xếp. */
+    fun onStackIntent(draggedId: Long, targetId: Long)
+
+    /** SS: thả thẻ widget MỚI [kindId] (từ bảng chọn) vào vùng giữa widget / ngăn xếp [targetId] cùng cỡ. */
+    fun onNewWidgetIntoStack(kindId: String, targetId: Long)
+
+    /** SS Task 4: nhấn giữ ngăn xếp ngoài edit mode → menu. [anchor] là khung thẻ (toạ độ gốc = cửa sổ, tràn viền). */
+    fun onStackLongPressed(stackId: Long, anchor: Rect)
 }
 
 /** Thứ đang được kéo. App và thư mục có thể đến từ lưới hoặc dock; widget chỉ từ lưới. */
@@ -172,6 +185,12 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
 
     /** JH3b D2: menu đang mở cho item nào (itemId, container); null = không có menu. */
     var menuOwner: Pair<Long, Long>? = null
+
+    /** SS Task 5: chế độ Sửa ngăn xếp đang hiện (kể cả lúc thu về): lớp phủ của nó nhận mọi chạm, cử chỉ gốc bỏ qua. */
+    var stackEditorOpen = false
+
+    /** SS Task 4: trạng thái ngăn xếp (widget đang hiện) cho ảnh kéo của ngăn xếp; HomeScreen gán. */
+    var stackState: (Long) -> gambi.global.os26launcher.domain.model.StackState? = { null }
 
     var session by mutableStateOf<HomeDragSession?>(null)
         private set
@@ -424,6 +443,10 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
             page != null && c != null && pagerRect.contains(pt) -> {
                 if (merge != null) {
                     val target = page.items.firstOrNull { it.itemId == merge }
+                    if (target != null && s.isWidget) { // SS: widget thả vào vùng giữa widget / ngăn xếp cùng cỡ = gộp ngăn xếp
+                        dropIntoStack(s, target)
+                        return
+                    }
                     if (target != null) {
                         // Đích có thể đang bị đẩy: hạ cánh vào chỗ NHÌN THẤY của nó.
                         dropMerge(s, merge, target as? PlacedFolder, visualRect(visiblePosition(target), isWidget = false))
@@ -446,6 +469,18 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
 
             else -> cancelDrop(s)
         }
+    }
+
+    /**
+     * SS: thả widget đang hover gộp vào widget / ngăn xếp [target]: ghi qua [HomeDragActions] (widget có sẵn hay thẻ mới từ bảng chọn), ảnh kéo co
+     * vào thẻ đích và mờ đi (như app co vào ô thư mục).
+     */
+    private fun dropIntoStack(s: HomeDragSession, target: PlacedItem) {
+        val kind = s.newWidget
+        if (kind != null) actions.onNewWidgetIntoStack(kind.id, target.itemId) else actions.onStackIntent(s.item.itemId, target.itemId)
+        val card = cardRect(visiblePosition(target))
+        val scale = if (floatSize.width > 0f && card.width > 0f) min(1f, card.width / floatSize.width) else 1f
+        settle(s, card, scale, 0f)
     }
 
     /** Thả khi đang gộp: đích là thư mục → thêm (từ chối nếu là thư mục nguồn hoặc đã đầy); đích là app → tạo thư mục. */
@@ -702,6 +737,8 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
     private fun desiredGrid(s: HomeDragSession, pt: Offset): Hover {
         val c = cells ?: return NO_HOVER
         val page = currentPage() ?: return NO_HOVER
+        // SS (D1): widget tự vẽ ở VÙNG GIỮA thẻ của widget / ngăn xếp cùng cỡ → gộp ngăn xếp (MERGE), xét TRƯỚC đổi chỗ WS và trễ của PUSH.
+        if (s.isWidget) stackTarget(s, page, pt)?.let { return Hover(HoverMode.MERGE, HoverArea.GRID, targetId = it.itemId, pageId = page.pageId) }
         // AN Task 9e: PUSH đang hiện thì Ở LẠI chừng nào điểm kéo còn trong ô neo (+ 8 dp), kể cả khi vào giữa ô.
         val anchor = shown.takeIf { it.mode == HoverMode.PUSH && it.area == HoverArea.GRID && it.pageId == page.pageId }?.cell
         if (anchor != null && cellRect(anchor).inflate(PUSH_ANCHOR_HYST_DP * density).contains(pt)) return shown
@@ -777,6 +814,58 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         val k = PageGeometry.resolveInsertSeq(free, cell.y * c.columns + cell.x)
         if (k < 0) return cell
         return GridPosition(free[k] % c.columns, free[k] / c.columns)
+    }
+
+    /**
+     * SS (D1, D7): widget tự vẽ / ngăn xếp cùng cỡ trên [page] mà điểm ảnh [pt] đang ở vùng giữa thẻ của nó ([StackPlanner.isInCenterZone], có trễ
+     * vào / ra); null = không gộp (rơi về đổi chỗ WS). Chỉ widget tự vẽ đang ở lưới chính hoặc thẻ mới từ bảng chọn mới gộp được (D3).
+     */
+    private fun stackTarget(s: HomeDragSession, page: HomePage, pt: Offset): PlacedItem? {
+        if (s.sourceContainer != ContainerId.HOME && s.newWidget == null) return null
+        if ((s.item as? DragItem.Widget)?.widget !is PlacedWidget) return null
+        val dragged = StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, s.spanX, s.spanY)
+        for (placed in page.items) {
+            if (placed.itemId == s.item.itemId || placed.itemId in previewHidden) continue
+            val target = when (placed) {
+                is PlacedWidget -> StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, placed.position.spanX, placed.position.spanY)
+                is PlacedStack -> StackPlanner.Participant(StackPlanner.Kind.STACK, placed.position.spanX, placed.position.spanY, placed.children.size)
+                else -> continue
+            }
+            if (!StackPlanner.canStack(dragged, target)) continue
+            val card = cardRect(visiblePosition(placed))
+            val was = (shown.mode == HoverMode.MERGE && shown.targetId == placed.itemId) ||
+                (pending.mode == HoverMode.MERGE && pending.targetId == placed.itemId)
+            if (StackPlanner.isInCenterZone(pt.x - card.center.x, pt.y - card.center.y, card.width, card.height, was)) return placed
+        }
+        return null
+    }
+
+    /**
+     * SS Task 4: chạm tại [pos] nằm trong THẺ của một ngăn xếp trên trang đang xem: kéo dọc từ đây là vuốt ngăn xếp, cử chỉ gốc (vuốt xuống mở
+     * tìm kiếm) không giành.
+     */
+    fun stackClaims(pos: Offset): Boolean {
+        if (folderPanel != null || editMenuOpen || !pagerRect.contains(pos)) return false
+        val c = cells ?: return false
+        val page = currentPage() ?: return false
+        val cell = c.cellAt(pos.x - pagerRect.left, pos.y - pagerRect.top) ?: return false
+        val stack = page.items.firstOrNull { it is PlacedStack && covers(it.position, cell) } ?: return false
+        return cardRect(stack.position).contains(pos)
+    }
+
+    /** SS Task 4: trang [pageId] đang dừng hẳn trên màn (không lướt) — chấm của ngăn xếp trên trang đó hiện một lúc. */
+    fun isSettledPage(pageId: Long): Boolean =
+        ::pagerState.isInitialized && !pagerState.isScrollInProgress && pages.getOrNull(pagerState.settledPage)?.pageId == pageId
+
+    /** SS Task 4: widget con đang hiện của [stack] (ảnh kéo, menu). */
+    fun shownChild(stack: PlacedStack): PlacedWidget? = shownChildOf(stack, stackState(stack.itemId))
+
+    /** SS: khung THẺ (toạ độ gốc) của widget / ngăn xếp ở ô [p]: cùng hình học [widgetCardFrame] với ô lưới (thẻ vuông kiểu iOS trong vùng ô). */
+    fun cardRect(p: GridPosition): Rect {
+        val c = cells ?: return Rect.Zero
+        val area = cellRect(p)
+        val f = widgetCardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, c.gutterX)
+        return Rect(area.left + f.left, area.top + f.top, area.left + f.right, area.top + f.bottom)
     }
 
     /** WS: neo của widget đang kéo khi thả ở [at] đổi chỗ được với widget nó đè (cùng luật với DB), hoặc null nếu planner từ chối. */

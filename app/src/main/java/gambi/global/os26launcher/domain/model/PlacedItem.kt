@@ -50,6 +50,18 @@ data class PlacedFolder(
 sealed interface PlacedWidgetBase : PlacedItem
 
 /**
+ * SS — ngăn xếp widget tự vẽ (Smart Stack): chiếm ô như một widget cỡ [position]; [children] theo thứ tự hiển thị (>= 1, cùng cỡ với ngăn xếp).
+ * Widget đang hiện và công tắc Xoay vòng thông minh KHÔNG nằm ở đây mà ở `WidgetStackRepository.states` (vuốt không dựng lại bố cục).
+ */
+data class PlacedStack(
+    override val itemId: Long,
+    override val position: GridPosition,
+    val children: List<PlacedWidget>
+) : PlacedWidgetBase {
+    override fun withPosition(position: GridPosition): PlacedStack = copy(position = position)
+}
+
+/**
  * G2c — widget tự vẽ trên lưới chính: chiếm hình chữ nhật `position.spanX x position.spanY` ô từ góc trên-trái `position`.
  * Không phải đích gộp thư mục, không vào dock, không vào thư mục.
  */

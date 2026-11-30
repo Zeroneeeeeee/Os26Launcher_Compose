@@ -60,6 +60,12 @@ abstract class RepositoryModule {
     @Binds
     abstract fun bindAppWidgetRepository(impl: gambi.global.os26launcher.data.appwidget.AppWidgetRepositoryImpl): gambi.global.os26launcher.domain.repository.AppWidgetRepository
 
+    // Scope @Singleton nằm trên WidgetStackRepositoryImpl. (SS)
+    @Binds
+    abstract fun bindWidgetStackRepository(
+        impl: gambi.global.os26launcher.data.layout.WidgetStackRepositoryImpl
+    ): gambi.global.os26launcher.domain.repository.WidgetStackRepository
+
     // Scope @Singleton nằm trên LayoutRepositoryImpl. (M4 Task 2)
     @Binds
     abstract fun bindLayoutRepository(impl: LayoutRepositoryImpl): LayoutRepository

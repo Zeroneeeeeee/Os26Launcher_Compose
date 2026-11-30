@@ -12,6 +12,7 @@ import gambi.global.os26launcher.data.layout.db.LauncherItemDao
 import gambi.global.os26launcher.data.layout.db.LauncherItemEntity
 import gambi.global.os26launcher.domain.layout.AppWidgetLimits
 import gambi.global.os26launcher.domain.layout.FolderPlanner
+import gambi.global.os26launcher.domain.model.PlacedStack
 import gambi.global.os26launcher.domain.model.AppWidgetRef
 import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import gambi.global.os26launcher.domain.model.AppItem
@@ -230,7 +231,17 @@ class LayoutRepositoryImpl @Inject constructor(
     ): Boolean =
         reconciler.addWidgetAt(kind, spanX, spanY, targetPageId, cell)
 
-    override suspend fun removeItem(itemId: Long) = reconciler.removeItem(itemId)
+    override suspend fun removeItem(itemId: Long): List<Long> = reconciler.removeItem(itemId)
+
+    // SS
+    override suspend fun createStack(draggedItemId: Long, targetItemId: Long): Long? = reconciler.createStack(draggedItemId, targetItemId)
+
+    override suspend fun addToStack(itemId: Long, stackId: Long): Boolean = reconciler.addToStack(itemId, stackId)
+
+    override suspend fun addWidgetToStack(kind: WidgetKind, targetItemId: Long): Long? = reconciler.addWidgetToStack(kind, targetItemId)
+
+    // Thứ tự con theo `rank` trong cùng `container`: dùng chung hàm của thư mục (không phụ thuộc loại hàng cha).
+    override suspend fun reorderStack(stackId: Long, orderedChildIds: List<Long>): Boolean = reconciler.reorderFolder(stackId, orderedChildIds)
 
     override suspend fun pruneEmptyPages() = reconciler.pruneEmptyPages()
 
@@ -284,6 +295,20 @@ class LayoutRepositoryImpl @Inject constructor(
                 childrenByFolder.getOrPut(e.container) { ArrayList() }.add(e.id to app)
             }
 
+        // SS: widget con của từng ngăn xếp theo `rank`. Mã loại / cỡ lạ: bỏ qua con đó (không xóa hàng).
+        val stackIds = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_STACK }.mapTo(HashSet()) { it.id }
+        val childrenByStack = HashMap<Long, MutableList<PlacedWidget>>()
+        items.filter { it.container in stackIds && it.itemType == LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET }
+            .sortedBy { it.rank }
+            .forEach { e ->
+                val kind = WidgetKind.fromId(e.className)
+                if (kind == null || !kind.allows(e.spanX, e.spanY)) {
+                    Log.w(TAG, "stack child id=${e.id} className=${e.className} ${e.spanX}x${e.spanY}, skipped")
+                    return@forEach
+                }
+                childrenByStack.getOrPut(e.container) { ArrayList() }.add(PlacedWidget(e.id, GridPosition(0, 0, e.spanX, e.spanY), kind))
+            }
+
         val homeByPage = HashMap<Long, MutableList<PlacedItem>>()
         val dockItems = ArrayList<Pair<Int, DockApp>>()
 
@@ -291,11 +316,11 @@ class LayoutRepositoryImpl @Inject constructor(
             // TV-3: hàng Today cũ (chờ migrateLegacyToday chuyển sang TodayWidgetsStore) không thuộc lưới hay dock: bỏ qua.
             if (e.container == LauncherItemEntity.CONTAINER_TODAY) continue
             // Hàng mồ côi: nằm trong thư mục không tồn tại. DB không có FK nên trạng thái này có thể xảy ra.
-            if (e.container > 0 && e.container !in folderIds) {
+            if (e.container > 0 && e.container !in folderIds && e.container !in stackIds) {
                 Log.w(TAG, "orphan item id=${e.id} container=${e.container}, skipped")
                 continue
             }
-            if (e.container > 0) continue // con của thư mục: đã gom vào childrenByFolder
+            if (e.container > 0) continue // con của thư mục / ngăn xếp: đã gom vào childrenByFolder / childrenByStack
 
             val position = GridPosition(e.gridX, e.gridY, e.spanX, e.spanY)
             when (e.itemType) {
@@ -385,6 +410,16 @@ class LayoutRepositoryImpl @Inject constructor(
                     }
                     homeByPage.getOrPut(e.pageId) { ArrayList() }
                         .add(PlacedAppWidget(e.id, position, id, AppWidgetRef(pkg, e.className.orEmpty(), e.userSerial)))
+                }
+
+                LauncherItemEntity.ITEM_TYPE_STACK -> {
+                    // SS: ngăn xếp không còn con hợp lệ: không vẽ (không xóa hàng ở đây, như thư mục).
+                    val children = childrenByStack[e.id].orEmpty()
+                    if (e.container != LauncherItemEntity.CONTAINER_HOME || children.isEmpty()) {
+                        Log.w(TAG, "stack id=${e.id} container=${e.container} children=${children.size}, skipped")
+                        continue
+                    }
+                    homeByPage.getOrPut(e.pageId) { ArrayList() }.add(PlacedStack(e.id, position, children))
                 }
 
                 else -> Unit // shortcut (itemType 2): chưa hỗ trợ

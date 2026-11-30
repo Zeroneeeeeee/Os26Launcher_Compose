@@ -106,6 +106,9 @@ import gambi.global.os26launcher.ui.home.compose.HomeAppWidgetCell
 import gambi.global.os26launcher.ui.home.compose.HomeIcons
 import gambi.global.os26launcher.ui.home.compose.HomeRemoveBadge
 import gambi.global.os26launcher.ui.home.compose.HomeWidgetCell
+import gambi.global.os26launcher.ui.home.compose.HomeStackCell
+import gambi.global.os26launcher.ui.home.compose.StackHoverCard
+import gambi.global.os26launcher.domain.model.StackState
 import gambi.global.os26launcher.ui.home.compose.MINUS_BADGE_RATIO
 import gambi.global.os26launcher.ui.home.compose.WIDGET_JIGGLE_SCALE
 import gambi.global.os26launcher.ui.home.compose.homeJiggle
@@ -242,7 +245,18 @@ internal class TodayActions(
     /** Dấu "−": hỏi xác nhận rồi xóa. */
     val onRemove: (Long) -> Unit,
     /** Thả sau khi kéo đổi chỗ: thứ tự id mới. */
-    val onReorder: (List<Long>) -> Unit
+    val onReorder: (List<Long>) -> Unit,
+    /** SS Task 6: thả widget (id) vào giữa widget / ngăn xếp (id) cùng cỡ: gộp ngăn xếp. */
+    val onStackIntent: (Long, Long) -> Unit = { _, _ -> },
+    /** SS Task 6: nhấn giữ ngăn xếp ngoài chế độ sửa: menu; khung thẻ (toạ độ cửa sổ). */
+    val onStackLongPress: (Long, ScreenRect) -> Unit = { _, _ -> },
+    /** SS Task 6: trạng thái ngăn xếp (widget đang hiện) và báo trang dừng (ngăn xếp, widget con, tự vuốt). */
+    val stackState: (Long) -> StackState? = { null },
+    val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
+    /** SS Task 6: ngăn xếp đang mở ở chế độ Sửa ngăn xếp (ô ẩn, thẻ của lớp phủ thay chỗ). */
+    val hiddenStackId: () -> Long? = { null },
+    /** SS Task 7: ngăn xếp hiện ra khi Today vừa mở hẳn (Xoay vòng thông minh). */
+    val onStackArrive: (gambi.global.os26launcher.domain.model.PlacedStack) -> Unit = {}
 )
 
 /**
@@ -405,7 +419,8 @@ private fun TodayPage(
                                 icons = icons,
                                 actions = actions,
                                 scroll = scroll,
-                                fadeLine = barBottom.toFloat()
+                                fadeLine = barBottom.toFloat(),
+                                settled = { state.swipeProgress.floatValue >= 1f } // SS: Today mở hẳn = ngăn xếp vừa hiện ra
                             )
                         }
                     }
@@ -455,7 +470,9 @@ private fun TodayEntry(
     icons: HomeIcons,
     actions: TodayActions,
     scroll: ScrollState,
-    fadeLine: Float
+    fadeLine: Float,
+    /** SS Task 6/7: Today đã mở hẳn (chấm của ngăn xếp hiện một lúc, Xoay vòng thông minh xét). */
+    settled: () -> Boolean = { true }
 ) {
     val density = LocalDensity.current
     val target = Offset(slot[0].toFloat(), slot[1].toFloat())
@@ -502,8 +519,12 @@ private fun TodayEntry(
                 alpha = a.coerceIn(0f, 1f)
             }
             .homeJiggle(editing && !dragged, WIDGET_JIGGLE_SCALE)
+            .graphicsLayer { if (actions.hiddenStackId() == widget.id) alpha = 0f } // SS Task 6
     ) {
-        TodayWidgetContent(widget, cells, editing, apps, icons, actions)
+        // SS Task 6: đích gộp ngăn xếp: nội dung mờ, chỉ còn lớp kính phóng to (như Home).
+        StackHoverCard(model.mergeTargetId.value == widget.id) {
+            TodayWidgetContent(widget, cells, editing, apps, icons, actions, settled = settled)
+        }
     }
 }
 
@@ -548,10 +569,27 @@ private fun TodayWidgetContent(
     editing: Boolean,
     apps: List<AppItem>?,
     icons: HomeIcons,
-    actions: TodayActions?
+    actions: TodayActions?,
+    settled: () -> Boolean = { true }
 ) {
     val kind = widget.builtin
-    if (widget.isRecents) {
+    if (widget.isStack) {
+        // SS Task 6: ngăn xếp: cùng ô với Home, vẽ kín khung (ô Today đã là thẻ); chấm ra khe giữa hai cột (= lề).
+        val stack = remember(widget) { widget.asPlacedStack() }
+        if (stack != null) {
+            HomeStackCell(
+                stack,
+                state = actions?.stackState?.invoke(widget.id),
+                gapXPx = cells.paddingLeft,
+                cardFrame = false,
+                editMode = editing,
+                isPageSettled = settled,
+                onChildClick = if (editing || actions == null) null else ({ child -> actions.onWidgetClick(child.kind, child.itemId) }),
+                onPageChanged = { childId, manual -> actions?.onStackPageChanged?.invoke(widget.id, childId, manual) },
+                onArrive = { actions?.onStackArrive?.invoke(stack) }
+            )
+        }
+    } else if (widget.isRecents) {
         TodayRecentsCard(
             columns = if (widget.wide) 4 else 2,
             apps = apps,
@@ -622,7 +660,11 @@ private fun Modifier.todayGestures(
         // Nhấn giữ: cuộn không được cướp chuỗi chạm này, Today không đóng bằng vuốt ngang.
         state.isHolding = true
         haptic()
-        if (!isEditing()) actions.onEnterEditMode()
+        // SS Task 6: nhấn giữ ngăn xếp ngoài chế độ sửa → menu riêng; giữ rồi kéo tiếp thì vào chế độ sửa và kéo (đóng menu).
+        val stackMenu = !isEditing() && pressed?.isStack == true
+        if (stackMenu) {
+            model.slotRect(pressed!!.id, scroll.value)?.let { actions.onStackLongPress(pressed.id, it) }
+        } else if (!isEditing()) actions.onEnterEditMode()
         try {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -631,6 +673,7 @@ private fun Modifier.todayGestures(
                 if (change == null || !change.pressed) break
                 if (model.dragId.value == null) {
                     if (pressed != null && (change.position - down.position).getDistance() > slop) {
+                        if (stackMenu) actions.onEnterEditMode() // SS: menu đóng trong enterTodayEditMode
                         model.startDrag(pressed, down.position, change.position, scroll.value)
                     }
                 } else {
@@ -639,7 +682,9 @@ private fun Modifier.todayGestures(
             }
         } finally {
             state.isHolding = false
-            model.endDrag()?.let(actions.onReorder)
+            val stackDrop = model.stackDrop() // SS Task 6: thả vào giữa widget / ngăn xếp cùng cỡ = gộp
+            val order = model.endDrag()
+            if (stackDrop != null) actions.onStackIntent(stackDrop.first, stackDrop.second) else order?.let(actions.onReorder)
         }
     }
 }

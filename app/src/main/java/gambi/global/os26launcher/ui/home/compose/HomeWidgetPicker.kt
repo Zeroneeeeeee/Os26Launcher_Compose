@@ -141,6 +141,12 @@ internal class HomeWidgetPicker(
     /** TV-3: bảng mở từ viên "+" của Today View. */
     private var forToday = false
 
+    /** SS Task 5: bảng mở từ "+" của chế độ Sửa ngăn xếp: chỉ widget tự vẽ ở cỡ của ngăn xếp, "Thêm" ghi vào cuối ngăn xếp, không kéo. */
+    private var forStack: StackPickTarget? = null
+
+    /** SS Task 5: ngăn xếp nhận widget từ bảng chọn. */
+    data class StackPickTarget(val stackId: Long, val spanX: Int, val spanY: Int)
+
     /** PG2: nội dung trang chi tiết đang mở (trước đây dựng thẳng trong `dsDialogs.show`). */
     private class DetailContent(
         val name: @Composable () -> String,
@@ -153,9 +159,10 @@ internal class HomeWidgetPicker(
     private data class Featured(val kind: WidgetKind, val size: WidgetSize)
 
     /** P2-9e: mục "Thêm tiện ích" của menu "Sửa" (Home); TV-3: viên "+" của Today ([forToday] = true). */
-    fun show(forToday: Boolean = false) {
+    fun show(forToday: Boolean = false, forStack: StackPickTarget? = null) {
         if (open) return
         this.forToday = forToday
+        this.forStack = forStack
         detail = null
         dragging = false
         open = true
@@ -243,7 +250,10 @@ internal class HomeWidgetPicker(
             DsSearchField(query, { query = it }, stringResource(R.string.wp_search_hint), Modifier.fillMaxWidth())
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top = GAP)) {
                 // Lưới gợi ý: ô 2×2 xếp đôi, ô 4×2 chiếm cả hàng; hàng không còn ô nào khớp chuỗi tìm thì ẩn cả hàng.
-                val featured = FEATURED // WF Task 1: "App gần đây" có ở cả bảng của Home
+                // WF Task 1: "App gần đây" có ở cả bảng của Home. SS Task 5: bảng của ngăn xếp chỉ có loại cho phép cỡ của ngăn xếp.
+                val featured = forStack?.let { t ->
+                    WidgetKind.entries.filter { it.allows(t.spanX, t.spanY) }.map { Featured(it, WidgetSize(t.spanX, t.spanY)) }
+                } ?: FEATURED
                 val visible = featured.filter { f ->
                     q.isEmpty() || listOf(context.getString(kindNameRes(f.kind)), context.getString(variantTitleRes(f.kind, f.size)))
                         .any { normalize(it).contains(q) }
@@ -254,8 +264,8 @@ internal class HomeWidgetPicker(
                         if (row.size == 1 && row[0].size.spanX < 4) Spacer(Modifier.weight(1f)) // ô 2×2 lẻ: nửa phải trống
                     }
                 }
-                // Danh sách nguồn: app có widget (A–Z, tải nền). TA (2026-11-27): có ở cả bảng của Today.
-                if (repository.isSupported) AppList(q)
+                // Danh sách nguồn: app có widget (A–Z, tải nền). TA (2026-11-27): có ở cả bảng của Today. SS D3: bảng mở cho ngăn xếp chỉ nhận widget tự vẽ.
+                if (forStack == null && repository.isSupported) AppList(q)
             }
         }
     }
@@ -293,10 +303,10 @@ internal class HomeWidgetPicker(
             modifier
                 .semantics(mergeDescendants = true) { contentDescription = "$name, $variant" }
                 .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                    openDetail(DetailSource.Builtin(f.kind, f.kind.sizes.indexOf(f.size).coerceAtLeast(0)))
+                    openDetail(DetailSource.Builtin(f.kind, (if (forStack != null) 0 else f.kind.sizes.indexOf(f.size)).coerceAtLeast(0)))
                 }
                 // Đứng TRONG clickable: pass Main đi từ trong ra, cử chỉ kéo thấy sự kiện trước; arm xong nó tiêu thụ hết nên clickable huỷ (không mở chi tiết).
-                .then(if (forToday) Modifier else Modifier.pickerCardDrag(f.kind, f.size)), // PG2 (QĐ 3): bảng của Today không kéo
+                .then(if (forToday || forStack != null) Modifier else Modifier.pickerCardDrag(f.kind, f.size)), // PG2 (QĐ 3): bảng của Today / ngăn xếp không kéo
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Preview(f.kind, f.size, Modifier.fillMaxWidth())
@@ -450,15 +460,18 @@ internal class HomeWidgetPicker(
                 start = source.startIndex
                 name = { stringResource(kindNameRes(kind)) }
                 icon = { m -> Preview(kind, WidgetSize(2, 2), m) }
-                pages = kind.sizes.map { size ->
+                val target = forStack
+                val sizes = if (target != null) kind.sizes.filter { it.spanX == target.spanX && it.spanY == target.spanY } else kind.sizes
+                pages = sizes.map { size ->
                     DetailPage(
                         title = { stringResource(variantTitleRes(kind, size)) },
                         description = { stringResource(variantDescRes(kind, size)) },
                         preview = { m -> Preview(kind, size, m) },
                         previewSize = size,
-                        dragKind = if (forToday) null else kind, // PG2 (QĐ 3): bảng của Today không kéo ra lưới
+                        dragKind = if (forToday || target != null) null else kind, // PG2 (QĐ 3): bảng của Today / ngăn xếp không kéo ra lưới
                         add = {
-                            if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
+                            if (target != null) viewModel.addWidgetToStackFromEditor(kind, target.stackId) // SS Task 5: thêm vào cuối ngăn xếp
+                            else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
                             else viewModel.onAddWidget(kind, size.spanX, size.spanY, pagerInfo.currentPage)
                             true
                         }
@@ -808,14 +821,7 @@ internal class HomeWidgetPicker(
         }
     }
 
-    private fun kindNameRes(kind: WidgetKind): Int = when (kind) {
-        WidgetKind.RECENTS -> R.string.today_recents_name // TV-3
-        WidgetKind.CLOCK -> R.string.widget_name_clock
-        WidgetKind.CALENDAR -> R.string.widget_name_calendar
-        WidgetKind.WEATHER -> R.string.weather_name
-        WidgetKind.PHOTO -> R.string.ph_name // G3b
-        WidgetKind.BATTERY -> R.string.widget_battery_name // BW
-    }
+    private fun kindNameRes(kind: WidgetKind): Int = widgetKindNameRes(kind)
 
     private companion object {
         // P2-9: bảng chọn widget kiểu iOS (chỉnh tay theo video). TV-3 (chủ dự án 2026-11-20): Thời tiết và Ảnh 2×2 cùng hàng; "App gần đây" 4×2 ở
@@ -861,3 +867,12 @@ internal class HomeWidgetPicker(
     }
 }
 
+/** Tên hiển thị của loại widget tự vẽ (bảng chọn, SS: nhãn dưới widget trong chế độ Sửa ngăn xếp). */
+internal fun widgetKindNameRes(kind: WidgetKind): Int = when (kind) {
+    WidgetKind.RECENTS -> R.string.today_recents_name // TV-3
+    WidgetKind.CLOCK -> R.string.widget_name_clock
+    WidgetKind.CALENDAR -> R.string.widget_name_calendar
+    WidgetKind.WEATHER -> R.string.weather_name
+    WidgetKind.PHOTO -> R.string.ph_name // G3b
+    WidgetKind.BATTERY -> R.string.widget_battery_name // BW
+}

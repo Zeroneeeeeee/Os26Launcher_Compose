@@ -158,6 +158,12 @@
     <string name="widget_remove_message">Widget akan dihapus dari layar utama. Anda dapat menambahkannya lagi dari tombol Widget.</string>
     <string name="widget_remove_confirm">Hapus</string>
     <string name="widget_remove_cancel">Batal</string>
+    <string name="stack_menu_edit">Edit Tumpukan</string>
+    <string name="stack_menu_remove">Hapus Tumpukan</string>
+    <string name="stack_remove_title">Hapus tumpukan?</string>
+    <string name="stack_remove_message">Tumpukan dan semua widget di dalamnya akan dihapus dari Layar Utama.</string>
+    <string name="stack_smart_rotate">Putar Pintar</string>
+    <string name="stack_add_widget">Tambah widget</string>
     <!-- GS: mức kính Tùy chỉnh -->
     <string name="gs_level_custom">Kustom</string>
     <string name="gs_level_custom_desc">Kustom (pilih kaca asli atau buram untuk setiap elemen di bagian bawah)</string>

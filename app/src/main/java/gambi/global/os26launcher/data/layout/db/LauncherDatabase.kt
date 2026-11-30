@@ -7,8 +7,8 @@ import androidx.room.RoomDatabase
 // migration, A7). Ngoại lệ duy nhất: v1 -> v2 (CF, 2026-11-17, app chưa phát hành) phá dữ liệu cũ (`DatabaseModule`); từ v2 trở đi không
 // được dùng fallbackToDestructiveMigration nữa.
 @Database(
-    entities = [LauncherItemEntity::class, HomePageEntity::class, AppOverrideEntity::class],
-    version = 3,
+    entities = [LauncherItemEntity::class, HomePageEntity::class, AppOverrideEntity::class, WidgetStackEntity::class],
+    version = 4,
     exportSchema = true
 )
 abstract class LauncherDatabase : RoomDatabase() {
@@ -17,6 +17,19 @@ abstract class LauncherDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE app_overrides ADD COLUMN offHome INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
+         * SS: bảng `widget_stacks` (trạng thái ngăn xếp widget). Không đụng bảng cũ. Cột không khai DEFAULT vì entity không khai
+         * `@ColumnInfo(defaultValue)`: Room so schema sau migration với entity, lệch là ném lỗi lúc mở DB.
+         */
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `widget_stacks` (`stackId` INTEGER NOT NULL, `currentChildId` INTEGER NOT NULL, " +
+                        "`smartRotate` INTEGER NOT NULL, `manualAt` INTEGER NOT NULL, PRIMARY KEY(`stackId`))"
+                )
             }
         }
     }
@@ -29,4 +42,7 @@ abstract class LauncherDatabase : RoomDatabase() {
 
     // CF (v2): tên riêng (và sau này icon riêng) của từng app.
     abstract fun appOverrideDao(): AppOverrideDao
+
+    // SS (v4): trạng thái ngăn xếp widget.
+    abstract fun widgetStackDao(): WidgetStackDao
 }

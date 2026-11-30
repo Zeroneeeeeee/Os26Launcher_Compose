@@ -19,11 +19,14 @@ data class TodayWidget(
     val kindId: String,
     val wide: Boolean,
     val appWidgetId: Int? = null,
-    val provider: AppWidgetRef? = null
+    val provider: AppWidgetRef? = null,
+    /** SS Task 6: con của ngăn xếp ([kindId] = [STACK]); rỗng với widget thường. Con là widget tự vẽ cùng cỡ, giữ id riêng (dải Today). */
+    val children: List<TodayWidget> = emptyList()
 ) {
     val spanX: Int get() = if (wide) 4 else 2
     val spanY: Int get() = 2
     val isRecents: Boolean get() = kindId == RECENTS
+    val isStack: Boolean get() = kindId == STACK
 
     /** TA: widget của app khác (có id host + provider). */
     val isAppWidget: Boolean get() = kindId == APP && appWidgetId != null && provider != null
@@ -36,6 +39,9 @@ data class TodayWidget(
 
         /** TA: mã loại của widget app khác (không trùng `WidgetKind.id` nào). */
         const val APP = "app"
+
+        /** SS Task 6: mã loại của ngăn xếp widget (chỉ dùng trong kho và [TodayWidget.isStack], không phải `WidgetKind`). */
+        const val STACK = "s"
 
         /** Đầu dải id của widget Today (xem kdoc lớp). */
         const val ID_BASE = 1L shl 40
@@ -68,8 +74,23 @@ interface TodayWidgetsRepository {
     /** TA: thêm widget app đã gắn (và cấu hình xong) vào CUỐI danh sách. Ném nếu không ghi được (nơi gọi giải phóng id). */
     suspend fun addAppWidget(appWidgetId: Int, provider: AppWidgetRef, wide: Boolean)
 
-    /** Gỡ widget [id]; trả widget đã gỡ (null nếu không có) để nơi gọi dọn tài nguyên riêng của nó (id host của widget app). */
-    suspend fun remove(id: Long): TodayWidget?
+    /**
+     * Xóa widget / ngăn xếp [id], hoặc một con của ngăn xếp (SS: còn 1 con thì con về đúng chỗ ngăn xếp, hết con thì xóa ngăn xếp). Trả các
+     * widget đã xóa (ngăn xếp: mọi con) để nơi gọi dọn cấu hình theo id và tài nguyên riêng (TA: id host của widget app).
+     */
+    suspend fun remove(id: Long): List<TodayWidget>
+
+    /**
+     * SS Task 6: thả widget tự vẽ [draggedId] vào giữa widget tự vẽ / ngăn xếp [targetId] cùng cỡ: tạo ngăn xếp tại chỗ đích (id mới) hoặc thêm
+     * vào cuối ngăn xếp. Trả id ngăn xếp; null nếu không gộp được (khác cỡ, đủ 10, không phải widget tự vẽ).
+     */
+    suspend fun stack(draggedId: Long, targetId: Long): Long?
+
+    /** SS Task 6: thêm widget tự vẽ [kindId] (mới) vào cuối ngăn xếp [stackId]. Trả id widget mới; null nếu không thêm được. */
+    suspend fun addToStack(stackId: Long, kindId: String): Long?
+
+    /** SS Task 6: đặt lại thứ tự con của ngăn xếp [stackId] theo [ids]. */
+    suspend fun reorderStack(stackId: Long, ids: List<Long>)
 
     /** Đặt lại thứ tự theo [ids]; id không có trong danh sách bị bỏ qua, widget không có trong [ids] giữ ở cuối theo thứ tự cũ. */
     suspend fun reorder(ids: List<Long>)

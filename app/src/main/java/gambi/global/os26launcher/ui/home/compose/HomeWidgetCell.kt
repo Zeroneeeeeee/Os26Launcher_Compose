@@ -44,6 +44,12 @@ import gambi.global.os26launcher.ui.widget.WidgetTicker
 import java.time.ZonedDateTime
 import java.util.Locale
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import gambi.global.os26launcher.core.glass.GlassRole
+import gambi.global.os26launcher.core.glass.compose.dsFrosted
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -71,7 +77,7 @@ import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
  * cấp phát trong lúc vẽ, luật GL Task 6) rồi `drawBehind` đọc giá trị mới nên vẽ lại.
  */
 @Composable
-internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null) {
+internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null, stackHover: Boolean = false) {
     if (gapXPx == null) {
         WidgetCardContent(widget, onClick)
         return
@@ -84,12 +90,45 @@ internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null,
             Modifier
                 .offset { IntOffset(frame.left, frame.top) }
                 .size(with(density) { frame.width.toDp() }, with(density) { frame.height.toDp() })
-        ) { WidgetCardContent(widget, onClick) }
+        ) { StackHoverCard(stackHover) { WidgetCardContent(widget, onClick) } }
     }
 }
 
+/**
+ * SS (D1) + vòng sửa R1 (chủ dự án 2026-11-30): widget / ngăn xếp đang là đích gộp ngăn xếp: widget vẫn hiện nguyên, một tấm kính lớn hơn thẻ
+ * ([STACK_HOVER_PLATE_SCALE]) hiện SAU nó, phóng 0,6 → 1 bằng lò xo HOVER (900 / 0.6), cùng kiểu kính với tấm sau app đích khi sắp tạo thư mục
+ * (`dsFrosted(GlassRole.FOLDER_CELL)`, `HomeAppCell`). Hết hover thì thu về. Tấm kính tràn ra ngoài ô (không bị cắt).
+ */
 @Composable
-private fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
+internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
+    val t by animateFloatAsState(if (hover) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 900f), label = "stackHover")
+    // Chỉ tấm kính căn giữa; nội dung giữ căn trên-trái: ở Today, dấu "−" của widget nằm TRONG [content] (căn giữa thì dấu lệch vào giữa thẻ).
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (t > 0f) {
+            val w = maxWidth * STACK_HOVER_PLATE_SCALE
+            val h = maxHeight * STACK_HOVER_PLATE_SCALE
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .requiredSize(w, h)
+                    .graphicsLayer {
+                        val s = 0.6f + 0.4f * t
+                        scaleX = s
+                        scaleY = s
+                        alpha = t.coerceIn(0f, 1f)
+                    }
+                    .dsFrosted(GlassRole.FOLDER_CELL, RoundedCornerShape(widgetRadius(w, h)))
+            )
+        }
+        content()
+    }
+}
+
+/** SS R1: tấm kính hover gộp lớn hơn thẻ chừng này (tấm của thư mục là 1,25 × icon; thẻ widget lớn nên ít hơn). */
+private const val STACK_HOVER_PLATE_SCALE = 1.1f
+
+@Composable
+internal fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
     // WF Task 1: "App gần đây" vẽ bằng Compose; [onClick] null (edit mode, ảnh kéo) = ô app không bấm được.
     if (widget.kind == WidgetKind.RECENTS) HomeRecentsWidget(widget, interactive = onClick != null)
     else RendererWidgetCell(widget, onClick)

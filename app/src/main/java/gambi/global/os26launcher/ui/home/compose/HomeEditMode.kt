@@ -289,15 +289,23 @@ private const val EDIT_PILL_LENS_SCALE = 0.5f // viên thuốc cao 28 dp: khúc 
 
 
 @Composable
-private fun EditPill(text: String, bold: Boolean, onClick: () -> Unit, onBounds: (Rect?) -> Unit = {}) {
+internal fun EditPill(
+    text: String,
+    bold: Boolean,
+    onClick: () -> Unit,
+    onBounds: (Rect?) -> Unit = {},
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true // SS Task 5: "+" của chế độ Sửa ngăn xếp mờ khi ngăn xếp đủ 10
+) {
     val latestBounds by androidx.compose.runtime.rememberUpdatedState(onBounds)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { latestBounds(null) } }
     val interaction = remember { MutableInteractionSource() }
     Box(
-        Modifier
+        modifier
             .height(dimensionResource(R.dimen.home_edit_pill_touch))
             .onGloballyPositioned { latestBounds(it.boundsInRoot()) }
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .graphicsLayer { alpha = if (enabled) 1f else DISABLED_PILL_ALPHA }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -313,6 +321,8 @@ private fun EditPill(text: String, bold: Boolean, onClick: () -> Unit, onBounds:
         }
     }
 }
+
+private const val DISABLED_PILL_ALPHA = 0.4f
 
 // Cùng số với Jiggler / IconCellView (companion private).
 private const val JIGGLE_MS = 160
