@@ -59,9 +59,7 @@ class EdgeSettingsActivity : AppCompatActivity() {
                     }
                     CcHeader(stringResource(R.string.cc_edge_shape))
                     CcGroup {
-                        CcSlider(stringResource(R.string.cc_edge_length), e.lengthFraction, EdgeConfig.MIN_LENGTH, EdgeConfig.MAX_LENGTH) { v ->
-                            save { it.copy(lengthFraction = v) }
-                        }
+                        // Độ dài dải cố định EdgeConfig.FIXED_LENGTH (chủ dự án 2026-11-30) nên bỏ thanh chỉnh độ dài.
                         CcSlider(
                             stringResource(R.string.cc_edge_thickness), e.thicknessDp.toFloat(),
                             EdgeConfig.MIN_THICKNESS_DP.toFloat(), EdgeConfig.MAX_THICKNESS_DP.toFloat()
