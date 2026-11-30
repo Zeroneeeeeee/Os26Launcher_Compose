@@ -41,6 +41,7 @@
 
 | Việc | Plan |
 |---|---|
+| B27: Khởi động lại máy thì mất hết danh sách app (máy sếp): log `AppListDiag` + script `tools/debug/app-list-diag.ps1`; tái hiện bằng lỗi giả lập (đọc danh sách lỗi / rỗng) và sửa tự đọc lại; nút cuối Onboarding về Home; widget Screen Time 2 × 2 / 4 × 2 (chủ dự án kiểm 2026-11-30) | `ST-screen-time-and-fixes.md` |
 | B24: Bấm xin quyền (Vị trí / Danh bạ / Thông báo) thì luôn hiện hộp của app trước, "Cấp quyền" mới mở hộp hệ thống; đã từ chối 2 lần thì "Cấp quyền" mở thẳng Cài đặt như cũ; lời nhắn xin quyền ngắn lại (chủ dự án kiểm 2026-11-29) | `PA-permission-ask-first.md` |
 | B25: Ngăn xếp widget (Smart Stack) trên Home và Today: gộp khi thả vào giữa widget cùng cỡ, vuốt dọc, chấm, menu + chế độ Sửa ngăn xếp, Xoay vòng thông minh (chủ dự án kiểm 2026-11-30) | `SS-smart-stack.md` |
 | B13: Widget của app khác phủ sát thẻ kính (bỏ padding mặc định 8dp của `AppWidgetHostView`, bù cỡ báo cho provider) và thu nhỏ đều khi nội dung tràn ô (chủ dự án kiểm 2026-11-27) | `B13-appwidget-fit.md` |

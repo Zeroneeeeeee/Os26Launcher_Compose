@@ -12,7 +12,7 @@
 
 | Plan | Nội dung | Trạng thái |
 |---|---|---|
-| [ST](ST-screen-time-and-fixes.md) | Nút cuối Onboarding về Home (+ làm nóng Home); widget Screen Time 2 × 2 / 4 × 4; log + script chẩn đoán mất danh sách app | Đang làm (Task 1 xong 2026-11-30) |
+| [ST](ST-screen-time-and-fixes.md) | Nút cuối Onboarding về Home (+ làm nóng Home); widget Screen Time 2 × 2 / 4 × 2 + quyền truy cập dữ liệu sử dụng; log + script chẩn đoán mất danh sách app, tự hồi khi đọc danh sách lỗi / rỗng (B27) | Xong 2026-11-30 |
 | [PA](PA-permission-ask-first.md) | Hộp xin quyền của app hiện trước hộp hệ thống ("Cấp quyền" mới mở hộp hệ thống; bị chặn thì mở thẳng Cài đặt), lời nhắn ngắn lại (B24) | Xong 2026-11-29 |
 | [SS](SS-smart-stack.md) | Ngăn xếp widget (Smart Stack) trên Home và Today, xoay vòng thông minh (B25) | Xong 2026-11-30 |
 | [B13](B13-appwidget-fit.md) | Widget của app khác phủ sát thẻ kính (bỏ padding mặc định) và thu nhỏ đều khi tràn ô (B13) | Xong 2026-11-27 |

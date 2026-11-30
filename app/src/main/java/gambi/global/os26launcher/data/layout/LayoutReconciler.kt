@@ -2,6 +2,7 @@ package gambi.global.os26launcher.data.layout
 
 import android.util.Log
 import gambi.global.os26launcher.BuildConfig
+import gambi.global.os26launcher.data.apps.AppListDiag
 import androidx.room.withTransaction
 import gambi.global.os26launcher.core.coroutines.IoDispatcher
 import gambi.global.os26launcher.core.ui.GridMetrics
@@ -131,6 +132,8 @@ class LayoutReconciler @Inject constructor(
                     .mapTo(HashSet()) { ComponentKey(it.packageName, it.className, it.userSerial) }
                 val apps = allApps.filter { it.key !in hidden }
                 if (apps.isEmpty()) return@withTransaction
+                // ST Task 6: DB rỗng → dựng bố cục mặc định. Thấy dòng này sau khi khởi động lại máy = dữ liệu Home đã mất thật (không chỉ ẩn).
+                AppListDiag.log("seed: DB empty, building default layout apps=${apps.size}")
 
                 // Dọn trang mồ côi còn sót (DB không có item mà vẫn có trang) để thứ tự `rank` không bị trùng.
                 pageDao.deleteByIds(pageDao.getAll().map { it.id })
@@ -360,6 +363,11 @@ class LayoutReconciler @Inject constructor(
                     serial
                 )
             }
+            // ST Task 6: ứng viên = hàng không có app sống; gone = hệ thống nói đã gỡ → hàng của chúng bị XÓA ngay sau đây.
+            AppListDiag.log(
+                "catchUp apps=${apps.size} rows=${before.size} candidates=${candidates.size} gone=${gone.size}" +
+                    (if (gone.isNotEmpty()) " gonePkgs=${AppListDiag.pkgs(gone.map { "${it.first}@${it.second}" })}" else "")
+            )
             // FX3 (B4): app mới cũng được chọn và lọc "còn cài" ở đây, ngoài transaction, cùng chỗ với phép hỏi `gone`.
             val fresh = selectFresh(apps)
 

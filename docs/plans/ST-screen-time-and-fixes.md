@@ -10,7 +10,7 @@ sách app rỗng / lỗi / thiếu, rồi mới quyết cách sửa.
 bản debug, bật bằng `adb shell am broadcast`; script `tools/debug/app-list-diag.ps1`.
 **Tech Stack:** Kotlin, Compose, Hilt, Room, DataStore, `UsageStatsManager`, `AppOpsManager`, PowerShell + adb.
 **Spec:** chủ dự án 2026-11-30 (chat): audit 11:25, trả lời 11:43 và 11:47; ảnh mẫu Screen Time 11:59; sửa Task 1 13:40, 13:54; bỏ phần cùng cỡ widget (Y2, anh dvha đang làm) 14:13.
-**Trạng thái:** Task 1 xong 2026-11-30 (`bb26eee`); Task 3–5 xong 2026-11-30; tiếp Task 6.
+**Trạng thái:** Xong 2026-11-30 (chủ dự án kiểm 15:54). Task 1 `bb26eee`, Task 3–5 `6223499`; bản Screen Time 4 × 4 → backlog B26.
 
 ## Yêu cầu (chủ dự án)
 
@@ -143,14 +143,16 @@ interface ScreenTimeRepository {
 
 **Interfaces:** Produces `object AppListDiag { const val TAG = "AppListDiag"; fun log(event: String); fun consumeFault(context: Context): Fault?; enum class Fault { THROW, EMPTY } }`; SharedPreferences `app_list_diag`, khóa `fault`.
 
-- [ ] **Step 1:** Dòng log (Log.i, tag `AppListDiag`, mỗi dòng kèm `up=<SystemClock.elapsedRealtime() ms>` và `unlocked=<UserManager.isUserUnlocked>`):
+- [x] **Step 1:** Dòng log (Log.i, tag `AppListDiag`, mỗi dòng kèm `up=<SystemClock.elapsedRealtime() ms>` và `unlocked=<UserManager.isUserUnlocked>`):
   - `loadApps start profiles=<n>` / `loadApps done count=<n> ms=<n>` / `loadApps error <tên lớp lỗi>` (mọi loại lỗi, log rồi ném lại như cũ; chưa đổi hành vi);
   - `loadBase emit count=<n>` (`AppRepositoryImpl`);
   - `layout wait firstApps` / `layout got firstApps count=<n>` (`LayoutRepositoryImpl.layout`);
   - `assemble rows=<n> skipped=<n> pkgs=<≤5 package>` khi `skipped > 0` (hàng app / widget không có app sống);
   - `catchUp gone=<n> pkgs=<≤5>`; `isPackageInstalled false pkg=<p> reason=noUser|notFound|notInstalled`.
-- [ ] **Step 2:** `loadApps` đầu hàm: `if (BuildConfig.DEBUG) AppListDiag.consumeFault(context)` → `THROW`: ném `IllegalStateException("AppListDiag fault")`; `EMPTY`: trả `emptyList()`. Dùng một lần rồi xóa khóa (R10).
-- [ ] **Step 3:** `AppListDiagReceiver` (debug, cùng bảo vệ `exported="true"` + `android:permission="android.permission.DUMP"` như CP): action `gambi.global.os26launcher.AL_FAULT`, `--es mode throw|empty|off` ghi / xóa khóa `fault`.
+- [x] **Step 2:** `loadApps` đầu hàm: `if (BuildConfig.DEBUG) AppListDiag.consumeFault(context)` → `THROW`: ném `IllegalStateException("AppListDiag fault")`; `EMPTY`: trả `emptyList()`. Dùng một lần rồi xóa khóa (R10).
+- [x] **Step 3:** `AppListDiagReceiver` (debug, cùng bảo vệ `exported="true"` + `android:permission="android.permission.DUMP"` như CP): action `gambi.global.os26launcher.AL_FAULT`, `--es mode throw|empty|off` ghi / xóa khóa `fault`.
+
+- **Nhật ký Task 6 (2026-11-30):** code xong, chưa build. Thêm so với Step 1 (chủ dự án: "đặt log kỹ"): `process start` (pid, `LauncherApp.onCreate`), số activity mỗi hồ sơ, `packageEvent` / `reloadTrigger`, `apps flow start` / `apps flow end cause=` (luồng danh sách app chết = ca A), `layout … failed retry=`, `remove rows` (xóa hàng do gỡ thật), `seed: DB empty` (bố cục bị dựng lại = dữ liệu Home mất thật), `assemble` mỗi lần đổi (bỏ dòng trùng): số app, số hàng, `missing` + package, số ô hiện trên Home / dock. Log ở mọi bản (Log.i, chỉ số lượng + tên package); lỗi giả lập chỉ bản debug.
 
 ### Task 7: Script `tools/debug/app-list-diag.ps1`
 
@@ -158,14 +160,32 @@ interface ScreenTimeRepository {
 
 **Interfaces:** Consumes action `AL_FAULT` và tag `AppListDiag` (Task 6). Khung `<# .SYNOPSIS .DESCRIPTION .EXAMPLE #>` như `folder-blur.ps1`.
 
-- [ ] **Step 1:** Tham số `-Scenario throw|empty|disable|suspend|reboot`, `-Package <pkg>` (cho disable / suspend), `-Count <n>` (reboot, mặc định 1), `-WaitSec <n>` (mặc định 15). Mỗi kịch bản: `adb logcat -c` → làm → chờ → `adb logcat -d -v threadtime -s AppListDiag:I LayoutRepository:* AppRepository:*` → lưu `tools/debug/out/app-list-diag-<scenario>-<yyyyMMdd-HHmmss>.txt` → in tóm tắt (số dòng `error`, `count=0`, `skipped`) + câu hỏi cho người kiểm ("Home có trống không?").
+- [x] **Step 1:** Tham số `-Scenario throw|empty|disable|suspend|reboot`, `-Package <pkg>` (cho disable / suspend), `-Count <n>` (reboot, mặc định 1), `-WaitSec <n>` (mặc định 15). Mỗi kịch bản: `adb logcat -c` → làm → chờ → `adb logcat -d -v threadtime -s AppListDiag:I LayoutRepository:* AppRepository:*` → lưu `tools/debug/out/app-list-diag-<scenario>-<yyyyMMdd-HHmmss>.txt` → in tóm tắt (số dòng `error`, `count=0`, `skipped`) + câu hỏi cho người kiểm ("Home có trống không?").
   - `throw` / `empty` (ca A / B): gửi `AL_FAULT`, `am force-stop`, `am start -a android.intent.action.MAIN -c android.intent.category.HOME`; sau đó (chỉ `empty`) `pm disable-user` rồi `pm enable` `-Package` để bắn sự kiện package, xem danh sách có về không; cuối cùng `AL_FAULT off`.
   - `disable` (ca C): `pm disable-user --user 0 <pkg>` → chờ → `pm enable <pkg>`.
   - `suspend` (ca C): `pm suspend <pkg>` → chờ → `pm unsuspend <pkg>`.
   - `reboot`: lặp `-Count` lần: `adb reboot`, `adb wait-for-device`, chờ `getprop sys.boot_completed` = 1, nhắc mở khóa ngay, chờ phím Enter, dump log.
-- [ ] **Step 2: Chạy (Oppo, rồi Live 4):** chủ dự án chạy lần lượt `throw`, `empty`, `disable -Package com.google.android.calculator` (hoặc app vô hại khác), `suspend`, `reboot -Count 5`; gửi file `out/` cho Claude. Claude đọc, đối chiếu chẩn đoán A–D, đề xuất cách sửa (plan riêng hoặc Task bổ sung).
+- [x] **Step 2: Chạy (Live 4; Oppo chưa chạy):** chủ dự án chạy lần lượt `throw`, `empty`, `disable -Package com.google.android.calculator` (hoặc app vô hại khác), `suspend`, `reboot -Count 5`; gửi file `out/` cho Claude. Claude đọc, đối chiếu chẩn đoán A–D, đề xuất cách sửa (plan riêng hoặc Task bổ sung).
+- **Nhật ký Task 7 (2026-11-30):** chủ dự án muốn chạy một lượt thu dữ liệu: thêm `-Scenario all` (baseline → disable → suspend → empty → throw → reboot), mỗi bước lưu log + hỏi người kiểm nhìn màn hình, ghi vào `summary.md`; hỏi chọn app thử nếu thiếu `-Package`; `finally` tắt lỗi giả lập, bật lại / bỏ tạm khóa app thử. Không kiểm được cú pháp bằng PowerShell trên VM: chủ dự án chạy kiểm cú pháp trước (lệnh trong báo cáo).
 
-### Task 8: Docs (sau khi chủ dự án kiểm đạt)
+- **Kết quả chạy (chủ dự án 2026-11-30, Live 4 API 30, launcher mặc định; `out/app-list-diag-20261130-153047`, `…-154050`):**
+  - baseline: 82 app, 91 hàng, `missing=0`, Home 53 + dock 4.
+  - C: `disable` → `missing=1`, ô giữ chỗ, bật lại về đúng ô; `suspend` → app vẫn trong danh sách, icon không đổi. Đúng thiết kế.
+  - B: `empty` → Home / Thư viện trống, kẹt `layout wait firstApps` tới sự kiện package rồi hồi. **Tái hiện.**
+  - A: `throw` → `apps flow end cause=IllegalStateException` + `AppScope: uncaught`; sự kiện package không nạp lại; chỉ hồi sau force-stop. **Tái hiện, khớp triệu chứng "mất hết".**
+  - D: không ca nào có `gone > 0` / `remove rows` / `seed: DB empty`.
+  - reboot × 3 (lượt 2, log ghi liên tục): tiến trình chạy ~28 s sau khi máy bật, đã mở khóa, `loadApps` 222–487 ms, đủ 82 app, không lỗi. Không bắt được lỗi thật trên Live 4.
+  - Script sửa trong lúc chạy: lỗi cú pháp PowerShell 5.1 (`$x = try {…}` → `$(try {…})`; `"$Package:"` → `"${Package}:"`); log reboot rỗng ở lượt 1 vì bộ đệm logcat nhỏ bị đẩy mất lúc khởi động → ghi logcat liên tục từ lúc có adb; `cmd role get-role-holders` không có trên Android 11 → `cmd package resolve-activity … HOME`.
 
-- [ ] **Step 1:** Bài học vào `lessons/widgets.md` (Screen Time), `lessons/permissions-and-device-testing.md` (quyền đặc biệt, script chẩn đoán), `lessons/icons-and-app-list.md` (kết quả chẩn đoán); `plans/README.md`, `BACKLOG.md`; `Figma-Draft.md` mục Onboarding (nút 0.5).
-- [ ] **Step 2:** Soạn commit message cho từng Task; chủ dự án commit.
+### Task 6b: Sửa ca A và B (chủ dự án duyệt 2026-11-30 15:47) ✅ (kiểm 15:54: tự hồi sau ~0,5 s)
+
+**Files:** Sửa `data/apps/AppRepositoryImpl.kt`, `tools/debug/app-list-diag.ps1` (câu hỏi ca throw / empty).
+
+- [x] **Step 1 (A):** luồng `loaded` thêm `retryWhen`: lỗi khác `CancellationException` / `Error` thì chạy lại cả luồng (đăng ký lại callback, nạp lại) sau 0,5 / 1 / 2 / 4 / 5 s…, log `apps flow retry #n`.
+- [x] **Step 2 (B):** `loadNonEmpty()`: danh sách rỗng thì đọc lại với cùng độ trễ, tối đa 8 lần (~30 s), log `loadApps empty, retry #n`; hết lượt vẫn rỗng thì phát rỗng như cũ.
+- [x] **Step 3: Kiểm (Live 4):** `.\tools\debug\app-list-diag.ps1 -Scenario throw -Package <app thử>` và `-Scenario empty`: Home / Thư viện tự hiện đủ trong vài giây, không cần force-stop; log có `apps flow retry #1` / `loadApps empty, retry #1` rồi `loadBase emit count=82`.
+
+### Task 8: Docs (sau khi chủ dự án kiểm đạt) ✅
+
+- [x] **Step 1:** Bài học vào `lessons/widgets.md` (Screen Time), `lessons/permissions-and-device-testing.md` (quyền đặc biệt, script chẩn đoán, PowerShell 5.1), `lessons/icons-and-app-list.md` (kết quả chẩn đoán + cách đọc log); `config-schema.md` (`app_list_diag`, `photos`); `plans/README.md`, `BACKLOG.md` (B27); `Figma-Draft.md` đã sửa ở Task 1.
+- [x] **Step 2:** Soạn commit message cho từng Task; chủ dự án commit.

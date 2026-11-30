@@ -12,6 +12,7 @@ import gambi.global.os26launcher.domain.repository.LayoutRepository
 import gambi.global.os26launcher.ui.widget.PhotoBitmapCache
 import gambi.global.os26launcher.ui.widget.PhotoWidgetHub
 import gambi.global.os26launcher.ui.widget.ScreenTimeWidgetHub
+import gambi.global.os26launcher.data.apps.AppListDiag
 import gambi.global.os26launcher.domain.screentime.ScreenTimeRepository
 import gambi.global.os26launcher.domain.weather.WeatherPlacesRepository
 import gambi.global.os26launcher.domain.weather.WeatherPreferencesRepository
@@ -55,6 +56,7 @@ class LauncherApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppListDiag.init(this) // ST Task 6: log chẩn đoán danh sách app (dòng "process start")
         WeatherWidgetHub.init(
             weatherRepository,
             weatherPreferences,

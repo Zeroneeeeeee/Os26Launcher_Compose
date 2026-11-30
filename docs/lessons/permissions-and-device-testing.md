@@ -184,3 +184,12 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
   chỉ tới sau hoạt ảnh tắt, nên phải đánh dấu "đã giao" trong hành động nút, không chờ lúc đóng (đọc code).
 - `dismissDialog()` ở `onDestroy` gỡ listener trước khi đóng, để không gọi lại vào màn đã hủy.
 - Lời nhắn xin quyền: một câu lý do, tối đa thêm một câu về dữ liệu; tên chuỗi `perm_blocked_*` giữ từ PM dù nay dùng cho cả hộp hỏi trước.
+
+## ST — quyền đặc biệt và script chẩn đoán (2026-11-30)
+
+- Quyền "Truy cập dữ liệu sử dụng" (`PACKAGE_USAGE_STATS`) không có hộp hệ thống: `PermissionKind.special` → kiểm bằng `AppOpsManager` (`unsafeCheckOpNoThrow` từ API 29; `MODE_DEFAULT` thì theo `checkSelfPermission`), "Cấp quyền" mở `Settings.ACTION_USAGE_ACCESS_SETTINGS` (thử kèm `package:` rồi không kèm), không bao giờ "bị chặn". Màn gọi đọc lại ở `onResume`.
+- Lỗi giả lập qua `adb shell am broadcast` cho receiver chỉ có ở bản debug (`exported=true` + `android:permission=DUMP`): thêm `-f 32` (FLAG_INCLUDE_STOPPED_PACKAGES) để nhận cả khi app vừa bị force-stop; ghi vào SharedPreferences, dùng một lần.
+- (**đo được**, Live 4) `adb logcat -d` sau khi máy khởi động xong + mở khóa: dòng của app đã bị đẩy khỏi bộ đệm (máy yếu, bộ đệm nhỏ) → gắn `adb logcat` ghi liên tục ra file ngay sau `adb wait-for-device` (`Start-Process … -RedirectStandardOutput`).
+- (**đo được**, Live 4 Android 11) `cmd role get-role-holders` không có → dùng `cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME` để biết màn hình chính mặc định.
+- Script PowerShell phải chạy được ở Windows PowerShell 5.1 (lệnh `powershell` mặc định): không gán `$x = try {…}` (dùng `$x = $(try {…} catch {…})`); trong chuỗi `"…$Var: …"` PowerShell hiểu `$Var:` là biến có phạm vi → viết `${Var}:`; file `.ps1` có chữ Việt lưu UTF-8 **có BOM**. Kiểm cú pháp trước khi chạy: `[System.Management.Automation.Language.Parser]::ParseFile(path,[ref]$null,[ref]$e)`.
+- Chép file từ VM sang máy chủ dự án (`device_commit_files`) ngay sau khi ghi có thể lấy bản cũ: sửa nhỏ thì sửa thẳng trên máy bằng shell của máy, và đọc lại file để xác nhận.

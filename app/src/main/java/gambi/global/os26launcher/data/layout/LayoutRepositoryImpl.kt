@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import gambi.global.os26launcher.core.coroutines.ApplicationScope
 import gambi.global.os26launcher.core.coroutines.IoDispatcher
+import gambi.global.os26launcher.data.apps.AppListDiag
 import gambi.global.os26launcher.data.layout.db.HiddenAppDao
 import gambi.global.os26launcher.data.layout.db.HomePageDao
 import gambi.global.os26launcher.data.layout.db.HomePageEntity
@@ -77,7 +78,9 @@ class LayoutRepositoryImpl @Inject constructor(
     // - `seedIfEmpty` KHÔNG bọc: nếu seed lỗi mà vẫn chạy `catchUp`/`placeNewApps` thì mọi app bị đặt vào DB rỗng theo thứ tự nhãn,
     //   dock trống, và seed không chạy lại nữa (`count() > 0`). Cho lỗi đi lên [retryWithBackoff] bên dưới: cả flow chạy lại từ seed.
     private val layout: SharedFlow<Layout> = flow {
+        AppListDiag.log("layout wait firstApps") // ST Task 6: danh sách app rỗng mãi thì dừng ở đây, Home không có gì để vẽ
         val firstApps = appRepository.apps.first { it.isNotEmpty() }
+        AppListDiag.log("layout got firstApps count=${firstApps.size}")
         reconciler.seedIfEmpty(firstApps)
         // M8a Task 6: lớp bảo hiểm cho ca DataStore và DB lệch cỡ lưới; trước catchUp để dồn/đặt ô theo cỡ đúng.
         runReconcile("ensureFitsGrid") { reconciler.ensureFitsGrid() }
@@ -114,6 +117,7 @@ class LayoutRepositoryImpl @Inject constructor(
             false
         } else {
             Log.e(TAG, "$name failed, retry #${attempt + 1}", cause)
+            AppListDiag.log("$name failed retry=${attempt + 1} cause=${cause.javaClass.name}: ${cause.message}") // ST Task 6
             delay(minOf(RETRY_BASE_MS shl attempt.toInt().coerceAtMost(4), RETRY_MAX_MS))
             true
         }
@@ -163,6 +167,7 @@ class LayoutRepositoryImpl @Inject constructor(
                 .filter { it.type == PackageEvent.Type.REMOVED || it.type == PackageEvent.Type.USER_REMOVED }
                 .collect { event ->
                     try {
+                        AppListDiag.log("remove rows ${event.type} user=${event.userSerial} pkgs=${AppListDiag.pkgs(event.packageNames)}") // ST Task 6
                         // FX5 (C10): hồ sơ bị bỏ thì xóa theo user, không theo danh sách package
                         if (event.type == PackageEvent.Type.USER_REMOVED) reconciler.removeUser(event.userSerial)
                         else reconciler.removePackages(event.packageNames, event.userSerial)
@@ -281,6 +286,14 @@ class LayoutRepositoryImpl @Inject constructor(
         val byKey = apps.associateBy { it.key }
         val folderIds = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_FOLDER }
             .mapTo(HashSet()) { it.id }
+        // ST Task 6: hàng app có trong DB mà không có app sống thì không vẽ (không xóa). Nhiều hàng "missing" = Home vắng icon dù DB còn.
+        val appRows = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_APP && it.container != LauncherItemEntity.CONTAINER_TODAY }
+        val missing = appRows.filter { e ->
+            val pkg = e.packageName
+            val cls = e.className
+            pkg == null || cls == null || ComponentKey(pkg, cls, e.userSerial) !in byKey
+        }
+        val missingInfo = AppListDiag.pkgs(missing.mapNotNullTo(LinkedHashSet()) { it.packageName })
 
         // G2a A1a: app trong từng thư mục theo `rank`. App không còn khả dụng (đã gỡ, tạm khóa) chỉ không được liệt kê,
         // KHÔNG xóa hàng ở đây (cùng nguyên tắc với app ở lưới).
@@ -429,6 +442,11 @@ class LayoutRepositoryImpl @Inject constructor(
         val pageList = pages.sortedBy { it.rank }
             .mapIndexed { index, p -> HomePage(index, p.id, homeByPage[p.id].orEmpty()) }
         val dock = dockItems.sortedBy { it.first }.map { it.second }
+        AppListDiag.logAssemble(
+            "assemble apps=${apps.size} pages=${pages.size} rows=${items.size} appRows=${appRows.size} missing=${missing.size}" +
+                " shownHome=${pageList.sumOf { it.items.size }} shownDock=${dock.size}" +
+                (if (missing.isNotEmpty()) " missingPkgs=$missingInfo" else "")
+        )
         return Layout(pageList, dock)
     }
 
