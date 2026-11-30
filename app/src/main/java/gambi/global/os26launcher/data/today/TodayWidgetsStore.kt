@@ -52,8 +52,29 @@ class TodayWidgetsStore @Inject constructor(
         context.todayWidgetsDataStore.edit { p ->
             val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
             p[NEXT_ID] = id + 1
-            p[WIDGETS] = encode(read(p) + make(id))
+            val list = read(p)
+            val added = make(id)
+            val at = if (added.wide) list.size else firstHalfGap(list)
+            p[WIDGETS] = encode(list.toMutableList().apply { add(at, added) })
         }
+    }
+
+    /**
+     * Chủ dự án 2026-11-30: widget 2 × 2 mới lấp NỬA TRỐNG đầu tiên thay vì luôn thêm vào cuối. Today xếp tự chảy (`todaySlots`): 2 × 2 lấp
+     * nửa trái rồi nửa phải, 4 × 2 gặp hàng đã có nửa trái thì xuống hàng → nửa phải của hàng đó bỏ trống. Trả chỉ số chen ngay sau widget 2 × 2
+     * đứng một mình bên trái của hàng trống đầu tiên; không có thì cuối danh sách.
+     */
+    private fun firstHalfGap(list: List<TodayWidget>): Int {
+        var leftUsed = false
+        list.forEachIndexed { i, w ->
+            if (w.wide) {
+                if (leftUsed) return i // hàng trước chỉ có nửa trái: chen vào nửa phải, ngay trước widget 4 × 2 này
+                leftUsed = false
+            } else {
+                leftUsed = !leftUsed
+            }
+        }
+        return list.size
     }
 
     override suspend fun remove(id: Long): List<TodayWidget> {

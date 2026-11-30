@@ -43,6 +43,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -123,6 +125,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 
 /**
@@ -386,11 +390,21 @@ private fun TodayPage(
         }
         // Widget vừa thêm (sau lần nạp đầu): cuộn cho nó lọt vào khung (đáy widget + một khoảng, sát đáy khung).
         val added = model.lastAdded.value
+        // Chủ dự án 2026-11-30: widget mới có thể chen vào nửa trống ở hàng TRÊN (không còn luôn ở cuối) → cuộn cả lên lẫn xuống. Chờ bảng chọn
+        // trượt xuống xong rồi mới cuộn, cuộn xong mới cho widget phình ra ([TodayGridModel.revealed]).
         LaunchedEffect(added) {
             val id = added ?: return@LaunchedEffect
-            val s = slotById[id] ?: return@LaunchedEffect
-            val target = s[1] + bh + px(GRID_BOTTOM_DP) - viewportH
-            if (target > scroll.value) scroll.animateScrollTo(target)
+            delay(ADD_REVEAL_DELAY_MS)
+            val s = slotById[id]
+            if (s != null) {
+                val below = s[1] + bh + px(GRID_BOTTOM_DP) - viewportH
+                val above = s[1] - scrollTop - px(GRID_TOP_DP)
+                when {
+                    below > scroll.value -> scroll.animateScrollTo(below)
+                    above < scroll.value -> scroll.animateScrollTo(above.coerceAtLeast(0))
+                }
+            }
+            model.revealed.value = id
         }
 
         Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = !dragging)) {
@@ -482,9 +496,12 @@ private fun TodayEntry(
     val dragged = model.dragId.value == widget.id
     // SS vòng sửa 4: vừa thả gộp vào ngăn xếp: co vào thẻ đích rồi mờ (như app co vào ô thư mục), không về ô cũ.
     val into = remember { Animatable(1f) }
+    // Widget vừa thả còn đang bay về ô: vẽ trên các widget khác (trước đây hạ zIndex ngay lúc thả nên bay luồn dưới widget kề).
+    var landing by remember { mutableStateOf(false) }
     LaunchedEffect(target, dragged) {
         if (dragged) return@LaunchedEffect
         if (model.dropId == widget.id) {
+            landing = true
             pos.snapTo(model.dropAt) // vừa thả: từ chỗ ngón tay về đúng ô mới bằng lò xo REORDER
             model.dropId = null
             val targetTopLeft = model.stackDropping.value?.takeIf { it.first == widget.id }?.second?.let(model::slotTopLeft)
@@ -500,11 +517,20 @@ private fun TodayEntry(
             val wait = model.slideDelayUntil - android.os.SystemClock.uptimeMillis()
             if (wait > 0) delay(wait) // widget bị xóa: các widget sau dời lên SAU một nhịp
         }
-        pos.animateTo(target, spring(dampingRatio = REORDER_DAMPING, stiffness = REORDER_STIFFNESS))
+        try {
+            pos.animateTo(target, spring(dampingRatio = REORDER_DAMPING, stiffness = REORDER_STIFFNESS))
+        } finally {
+            landing = false
+        }
     }
     val appear = remember { Animatable(if (model.consumePopIn(widget.id)) 0f else 1f) }
+    // Widget vừa thêm bằng bảng chọn: chờ cuộn tới nó xong mới phình ra (có giới hạn chờ, phòng khi không cuộn được).
+    val waitReveal = remember { model.lastAdded.value == widget.id }
     LaunchedEffect(Unit) {
-        if (appear.value < 1f) appear.animateTo(1f, tween(ENTER_MS, easing = OvershootEasing))
+        if (appear.value < 1f) {
+            if (waitReveal) withTimeoutOrNull(ADD_REVEAL_TIMEOUT_MS) { snapshotFlow { model.revealed.value }.first { it == widget.id } }
+            appear.animateTo(1f, tween(ENTER_MS, easing = OvershootEasing))
+        }
     }
     val lift = remember { Animatable(1f) }
     LaunchedEffect(dragged) { lift.animateTo(if (dragged) DRAG_SCALE else 1f, tween(DRAG_SCALE_MS)) }
@@ -512,15 +538,25 @@ private fun TodayEntry(
     val heightDp = with(density) { blockH.toDp() }
     Box(
         Modifier
-            .zIndex(if (dragged) 1f else 0f)
+            .zIndex(if (dragged || landing || model.dropId == widget.id) 1f else 0f)
             .offset {
-                val p = if (dragged) model.dragTopLeft else pos.value
+                // Sửa lỗi nháy (chủ dự án 2026-11-30): khung vừa thả, effect chưa kịp `snapTo(dropAt)` nên [pos] còn ở ô CŨ (trước lúc kéo) → widget
+                // hiện một khung ở chỗ cũ rồi mới bay từ tay về. Khung đó vẽ luôn ở chỗ thả.
+                // Sửa lỗi đứng (log 2026-11-30: hoạt ảnh bay chạy ngay nhưng widget đứng yên ~750 ms): ĐỌC pos.value TRƯỚC, kể cả khi không dùng.
+                // Lambda này chỉ chạy lại khi State nó đã đọc đổi; nhánh dropId trả dropAt mà không đọc pos → hoạt ảnh bay không làm nó chạy lại.
+                val animated = pos.value
+                val p = when {
+                    dragged -> model.dragTopLeft
+                    model.dropId == widget.id -> model.dropAt
+                    else -> animated
+                }
                 IntOffset(p.x.toInt(), p.y.toInt())
             }
             .requiredSize(widthDp, heightDp)
             .graphicsLayer {
                 // Mờ theo phần widget đã cuộn lên quá đáy thanh trên cùng (không mờ widget đang kéo).
-                val top = (if (dragged) model.dragTopLeft.y else pos.value.y) - scroll.value
+                val animatedY = pos.value.y // đọc trước (xem offset ở trên)
+                val top = (if (dragged) model.dragTopLeft.y else if (model.dropId == widget.id) model.dropAt.y else animatedY) - scroll.value
                 val passed = fadeLine - top
                 alpha = if (dragged || passed <= 0f) 1f else (1f - passed / (size.height * FADE_FRACTION)).coerceIn(0f, 1f)
             }
@@ -843,6 +879,8 @@ private const val DRAG_SCALE_MS = 150
 /** CHỈNH TAY: widget bị xóa thu về [EXIT_SCALE] và mờ trong [EXIT_MS]; các widget sau bắt đầu dời sau `TodayGridModel.EXIT_SLIDE_DELAY_MS`. */
 private const val EXIT_SCALE = 0.3f
 private const val EXIT_MS = 220
+private const val ADD_REVEAL_DELAY_MS = 280L // widget mới: chờ bảng chọn trượt xuống xong rồi mới cuộn tới
+private const val ADD_REVEAL_TIMEOUT_MS = 1500L
 private const val STACK_DROP_MS = 220 // SS vòng sửa 4: ảnh kéo co vào ngăn xếp đích
 private const val STACK_DROP_SCALE = 0.6f
 private const val STACK_DROP_GIVE_UP_MS = 1500L
