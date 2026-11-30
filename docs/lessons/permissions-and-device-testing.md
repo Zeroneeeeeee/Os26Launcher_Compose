@@ -173,3 +173,14 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
   dụng). Cấp quyền thì xóa cờ. Nhờ vậy lần chạm ra ngoài đầu tiên không bị nhầm thành "bị chặn", và lần từ chối thứ hai không bật hộp riêng ngay.
 - Cách cũ (`contactsAsked` ghi TRƯỚC khi hỏi + "rationale trước và sau đều false") nhầm lần chạm ra ngoài đầu tiên thành bị chặn.
 - Mọi chỗ xin Vị trí / Danh bạ phải đi qua `PermissionRequester` (không tự `registerForActivityResult` + mở Cài đặt).
+
+## PA — hộp của app hiện trước hộp hệ thống (2026-11-29, chủ dự án kiểm đạt trên máy)
+
+- Luật xin quyền từ PA: chưa có quyền thì `PermissionRequester.request` LUÔN hiện hộp của app (`showPermissionDialog`) trước; "Cấp quyền" mới
+  gọi hộp hệ thống, hoặc mở Thông tin ứng dụng nếu `isBlocked()`. Ca bị chặn dùng cùng hộp, thêm dòng `perm_blocked_hint`. Mục PM ở trên vẫn
+  đúng cho cách nhận biết "bị chặn"; chỉ chỗ "hộp riêng chỉ hiện khi bị chặn" là cũ.
+- `onResult` gọi đúng một lần: "Đóng"/Back trả false qua `setOnDismissListener`; "Cấp quyền" thì giao lời gọi lại cho launcher hệ thống (gỡ khỏi
+  biến cục bộ trước khi `launch`) để listener đóng hộp không trả false lần nữa. `DsAlertDialog` chạy hành động nút NGAY khi bấm, `onDismiss`
+  chỉ tới sau hoạt ảnh tắt, nên phải đánh dấu "đã giao" trong hành động nút, không chờ lúc đóng (đọc code).
+- `dismissDialog()` ở `onDestroy` gỡ listener trước khi đóng, để không gọi lại vào màn đã hủy.
+- Lời nhắn xin quyền: một câu lý do, tối đa thêm một câu về dữ liệu; tên chuỗi `perm_blocked_*` giữ từ PM dù nay dùng cho cả hộp hỏi trước.

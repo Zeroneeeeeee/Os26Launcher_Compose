@@ -56,6 +56,8 @@ android {
             buildConfigField("String", "OPEN_METEO_API_KEY", openMeteoKeyField)
             // RB: R8 bat (AGP 9.3.3: optimization.enable = code shrinking + resource shrinking + optimize, dung R8).
             // Keep rule nam o src/main/keepRules/rules.keep; baseline profile o src/main/baseline-prof.txt.
+            isMinifyEnabled = true
+            isShrinkResources = true
             optimization {
                 enable = true
             }

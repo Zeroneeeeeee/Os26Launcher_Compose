@@ -108,6 +108,7 @@ import gambi.global.os26launcher.domain.model.DockApp
 import gambi.global.os26launcher.domain.layout.FolderPlanner
 import kotlinx.coroutines.withTimeoutOrNull
 import gambi.global.os26launcher.domain.model.WidgetKind
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -292,11 +293,17 @@ internal fun HomeScreen(
             }
         }
     }
+    // SM (2026-11-27, TECNO KM5n): trang hiện tại / đang cuộn chép ra ngoài bằng snapshotFlow, KHÔNG đọc trong composition của HomeScreen:
+    // đọc ở đây làm cả HomeScreen (và mọi trang đã dựng) dựng lại lúc bắt đầu / dừng mỗi cú vuốt (khung đầu cú vuốt anim 18–25 ms).
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage to pagerState.isScrollInProgress }.collect { (page, scrolling) ->
+            pagerInfo.currentPage = page
+            pagerInfo.scrolling = scrolling
+            HomePerfLog.scrolling = scrolling // SW Task 1: ngữ cảnh cho log khung chậm
+            HomePerfLog.currentPage = page
+        }
+    }
     SideEffect {
-        pagerInfo.currentPage = pagerState.currentPage
-        pagerInfo.scrolling = pagerState.isScrollInProgress
-        HomePerfLog.scrolling = pagerState.isScrollInProgress // SW Task 1: ngữ cảnh cho log khung chậm
-        HomePerfLog.currentPage = pagerState.currentPage
         pagerInfo.realPageCount = state.pages.size
         drag.actions = actions
         drag.pagerState = pagerState
@@ -321,9 +328,30 @@ internal fun HomeScreen(
     LaunchedEffect(homeStackEditor, editorStack?.children?.size) {
         if (homeStackEditor != null && (editorStack == null || editorStack.children.size < 2)) overlays.closeStackEditor()
     }
-    val edit = HomeEditContext(state.editMode, drag, onRemoveApp, onRemoveWidget, badges, onOpenFolder = overlays.openFolder, onWidgetClick = onWidgetClick,
-        hiddenWidgetPackages = hiddenWidgetPackages, stackState = stackState, onStackPageChanged = onStackPageChanged,
-        hiddenStackId = { if (homeStackEditor != null || stackEditorProgress.value > 0f) editorStackId else null }, onStackArrive = onStackArrive)
+    // Merge SM + SS: HomeEditContext được giữ qua các lần dựng (SM), nên các lambda của ngăn xếp đọc giá trị mới nhất qua State, không bắt giá trị
+    // lúc tạo (bắt giá trị lúc tạo thì thoát chế độ Sửa ngăn xếp xong ô vẫn kẹt ẩn, như lỗi Today 2026-11-30).
+    val homeEditorOpen = rememberUpdatedState(homeStackEditor != null)
+    val latestStackState = rememberUpdatedState(stackState)
+    val latestStackPageChanged = rememberUpdatedState(onStackPageChanged)
+    val latestStackArrive = rememberUpdatedState(onStackArrive)
+    // SM: giữ cùng một HomeEditContext khi đầu vào không đổi. Tạo mới mỗi lần HomeScreen dựng lại thì mọi trang đã dựng (HomeGridPage nhận `edit`)
+    // không bỏ qua được và dựng lại cả 24 ô.
+    val newEdit = {
+        HomeEditContext(state.editMode, drag, onRemoveApp, onRemoveWidget, badges, onOpenFolder = overlays.openFolder, onWidgetClick = onWidgetClick,
+            hiddenWidgetPackages = hiddenWidgetPackages,
+            stackState = { latestStackState.value(it) },
+            onStackPageChanged = { stackId, childId, manual -> latestStackPageChanged.value(stackId, childId, manual) },
+            hiddenStackId = {
+                // Đọc cả hai State trước khi so (không dừng sớm ở `||`): lambda chạy trong graphicsLayer, chỉ chạy lại khi State đã đọc đổi.
+                val open = homeEditorOpen.value
+                val progress = stackEditorProgress.value
+                if (open || progress > 0f) editorStackId else null
+            },
+            onStackArrive = { latestStackArrive.value(it) })
+    }
+    val edit = if (PerfSwitches.noScrollFix) newEdit() else {
+        remember(state.editMode, drag, onRemoveApp, onRemoveWidget, badges, overlays.openFolder, onWidgetClick, hiddenWidgetPackages) { newEdit() }
+    }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val menuProgress = remember { Animatable(0f) }
     val stackMenuProgress = remember { Animatable(0f) } // SS Task 4: menu nhấn giữ của ngăn xếp
@@ -432,16 +460,23 @@ internal fun HomeScreen(
     }
     // Pill sang chấm khi lướt, ở edit mode hay đang kéo; về ô tìm kiếm sau 600 ms đứng yên (HomePagerController 338-348).
     // P2-11: ngón tay đang trên pill dạng chấm cũng giữ dạng chấm.
+    // SM: `busy` tính trong snapshotFlow và `pillActive` chỉ HomeSearchPill đọc (truyền lambda), để bắt đầu / dừng cuộn không dựng lại HomeScreen.
     var pillTouching by remember { mutableStateOf(false) }
-    val busy = pillTouching || pagerState.isScrollInProgress || state.editMode || drag.session != null
     var pillActive by remember { mutableStateOf(false) }
-    LaunchedEffect(busy) {
-        if (busy) {
-            pillActive = true
-        } else {
-            delay(PILL_IDLE_MS.milliseconds)
-            pillActive = false
+    LaunchedEffect(pagerState, drag) {
+        snapshotFlow { pillTouching || pagerState.isScrollInProgress || editModeNow || drag.session != null }.collectLatest { busy ->
+            if (busy) {
+                pillActive = true
+            } else {
+                delay(PILL_IDLE_MS.milliseconds)
+                pillActive = false
+            }
         }
+    }
+    // SM: công tắc đo `noScrollFix` (bản `perf`): đọc lại như trước SM để so số đo.
+    if (PerfSwitches.noScrollFix) {
+        pagerState.isScrollInProgress
+        pillActive
     }
 
     Box(
@@ -611,7 +646,7 @@ internal fun HomeScreen(
                     HomeSearchPill(
                         pageCount = pages.size,
                         position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
-                        active = pillActive,
+                        active = { pillActive },
                         showSearch = showSearch,
                         showDots = showDots,
                         onSearchClick = onSearchClick,

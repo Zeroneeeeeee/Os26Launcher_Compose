@@ -1,6 +1,6 @@
 # SS — Ngăn xếp widget (Smart Stack) trên Home và Today — Plan
 
-**Mục backlog:** B24 (chủ dự án 2026-11-27). **Bắt đầu:** 2026-11-27. **Trạng thái:** chờ duyệt plan.
+**Mục backlog:** B25 (chủ dự án 2026-11-27; đổi từ B24 khi merge 2026-11-30 vì PA đã dùng B24). **Bắt đầu:** 2026-11-27. **Trạng thái:** chờ duyệt plan.
 **Đổi schema Room:** có (v3 → v4, bảng mới `widget_stacks`). **Đổi định dạng DataStore:** có (`today_widgets`, thêm phần tử ngăn xếp).
 
 **Goal:** Kéo một widget tự vẽ thả vào GIỮA một widget tự vẽ khác cùng cỡ thì gộp thành một ngăn xếp (như Smart Stack của iOS): một ô chiếm chỗ bằng một widget, vuốt dọc để chuyển giữa các widget (tối đa 10), có chấm chỉ báo dọc, màn "Sửa ngăn xếp", và "Xoay vòng thông minh" tự đưa widget đang đáng xem lên trên. Làm cả Home và Today.

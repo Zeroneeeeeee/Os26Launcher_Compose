@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import gambi.global.os26launcher.domain.layout.StackPlanner
+import gambi.global.os26launcher.domain.model.AppWidgetRef
 import gambi.global.os26launcher.domain.model.WidgetKind
 import gambi.global.os26launcher.domain.today.TodayWidget
 import gambi.global.os26launcher.domain.today.TodayWidgetsRepository
@@ -25,6 +26,9 @@ private val Context.todayWidgetsDataStore: DataStore<Preferences> by preferences
  * TV-3 — lưu danh sách widget của Today View thành một chuỗi `id|kind|w;id|kind|n;...` (w = 4 × 2, n = 2 × 2) và id kế tiếp. SS Task 6: ngăn xếp
  * là `id|s|w|cid:kind,cid:kind` (xem [readStack]); chuỗi cũ không có mục này nên đọc như trước.
  * Mục hỏng hoặc loại lạ bị bỏ khi đọc. Khóa [WIDGETS] chưa có = chưa sửa lần nào: phát bộ mặc định.
+ *
+ * TA: widget app khác ghi 7 trường `id|app|w|appWidgetId|package|class|userSerial` (tên gói / lớp Java không chứa `|` hay `;`). Bản cũ chỉ nhận
+ * mục 3 trường nên bỏ qua các mục này. Ba dạng (3 trường, 4 trường loại `s`, 7 trường loại `app`) không lẫn nhau.
  */
 @Singleton
 class TodayWidgetsStore @Inject constructor(
@@ -36,28 +40,36 @@ class TodayWidgetsStore @Inject constructor(
         .distinctUntilChanged()
 
     override suspend fun add(kindId: String, wide: Boolean) {
-        if (!TodayWidget.isKnownKind(kindId)) return
+        if (!TodayWidget.isKnownKind(kindId) || kindId == TodayWidget.APP) return
+        append { id -> TodayWidget(id, kindId, wide) }
+    }
+
+    override suspend fun addAppWidget(appWidgetId: Int, provider: AppWidgetRef, wide: Boolean) {
+        append { id -> TodayWidget(id, TodayWidget.APP, wide, appWidgetId, provider) }
+    }
+
+    private suspend fun append(make: (Long) -> TodayWidget) {
         context.todayWidgetsDataStore.edit { p ->
             val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
             p[NEXT_ID] = id + 1
-            p[WIDGETS] = encode(read(p) + TodayWidget(id, kindId, wide))
+            p[WIDGETS] = encode(read(p) + make(id))
         }
     }
 
-    override suspend fun remove(id: Long): List<Long> {
-        val removed = ArrayList<Long>()
+    override suspend fun remove(id: Long): List<TodayWidget> {
+        val removed = ArrayList<TodayWidget>()
         context.todayWidgetsDataStore.edit { p ->
             removed.clear()
             p[WIDGETS] = encode(read(p).mapNotNull { w ->
                 when {
                     w.id == id -> {
-                        removed += w.id
-                        w.children.mapTo(removed) { it.id }
+                        removed += w
+                        removed += w.children
                         null
                     }
                     // SS: con của ngăn xếp; còn 1 con thì con thay chỗ ngăn xếp (giải tán như thư mục), hết thì bỏ ngăn xếp.
                     w.isStack && w.children.any { it.id == id } -> {
-                        removed += id
+                        removed += w.children.filter { it.id == id }
                         val rest = w.children.filterNot { it.id == id }
                         when (rest.size) {
                             0 -> null
@@ -88,7 +100,7 @@ class TodayWidgetsStore @Inject constructor(
                 target.builtin != null -> {
                     val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
                     p[NEXT_ID] = id + 1
-                    TodayWidget(id, TodayWidget.STACK, target.wide, listOf(target, dragged))
+                    TodayWidget(id, TodayWidget.STACK, target.wide, children = listOf(target, dragged))
                 }
                 else -> return@edit
             }
@@ -147,7 +159,7 @@ class TodayWidgetsStore @Inject constructor(
         context.todayWidgetsDataStore.edit { p ->
             if (p[WIDGETS] != null) return@edit // đã có dữ liệu của kho này: không ghi đè
             var id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
-            val list = kinds.filter { TodayWidget.isKnownKind(it.first) }.map { (kind, wide) -> TodayWidget(id++, kind, wide) }
+            val list = kinds.filter { TodayWidget.isKnownKind(it.first) && it.first != TodayWidget.APP }.map { (kind, wide) -> TodayWidget(id++, kind, wide) }
             p[NEXT_ID] = id
             p[WIDGETS] = encode(list)
             written = true
@@ -161,10 +173,20 @@ class TodayWidgetsStore @Inject constructor(
         return raw.split(';').mapNotNull { entry ->
             val parts = entry.split('|')
             if (parts.size == 4 && parts[1] == TodayWidget.STACK) return@mapNotNull readStack(parts) // SS Task 6
-            if (parts.size != 3) return@mapNotNull null
+            if (parts.size != 3 && parts.size != APP_PARTS) return@mapNotNull null
             val id = parts[0].toLongOrNull()?.takeIf(TodayWidget::isTodayId) ?: return@mapNotNull null
             val kind = parts[1].takeIf(TodayWidget::isKnownKind) ?: return@mapNotNull null
-            TodayWidget(id, kind, parts[2] == WIDE)
+            val wide = parts[2] == WIDE
+            if (kind == TodayWidget.APP) {
+                if (parts.size != APP_PARTS) return@mapNotNull null
+                val appWidgetId = parts[3].toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+                val pkg = parts[4].takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                val serial = parts[6].toLongOrNull() ?: return@mapNotNull null
+                TodayWidget(id, kind, wide, appWidgetId, AppWidgetRef(pkg, parts[5], serial))
+            } else {
+                if (parts.size != 3) return@mapNotNull null
+                TodayWidget(id, kind, wide)
+            }
         }.distinctBy { it.id }
     }
 
@@ -184,15 +206,22 @@ class TodayWidgetsStore @Inject constructor(
         return when (children.size) {
             0 -> null
             1 -> children[0]
-            else -> TodayWidget(id, TodayWidget.STACK, wide, children)
+            else -> TodayWidget(id, TodayWidget.STACK, wide, children = children)
         }
     }
 
     private fun encode(list: List<TodayWidget>): String =
         list.joinToString(";") { w ->
             val size = if (w.wide) WIDE else NARROW
-            if (w.isStack) "${w.id}|${TodayWidget.STACK}|$size|" + w.children.joinToString(",") { "${it.id}:${it.kindId}" }
-            else "${w.id}|${w.kindId}|$size"
+            when {
+                w.isStack -> "${w.id}|${TodayWidget.STACK}|$size|" + w.children.joinToString(",") { "${it.id}:${it.kindId}" }
+                // TA: widget app khác, 7 trường
+                w.kindId == TodayWidget.APP && w.appWidgetId != null && w.provider != null -> {
+                    val ref: AppWidgetRef = w.provider
+                    "${w.id}|${w.kindId}|$size|${w.appWidgetId}|${ref.packageName}|${ref.className}|${ref.userSerial}"
+                }
+                else -> "${w.id}|${w.kindId}|$size"
+            }
         }
 
     private companion object {
@@ -200,5 +229,6 @@ class TodayWidgetsStore @Inject constructor(
         val NEXT_ID = longPreferencesKey("next_id")
         const val WIDE = "w"
         const val NARROW = "n"
+        const val APP_PARTS = 7 // TA: id|app|w|appWidgetId|package|class|userSerial
     }
 }

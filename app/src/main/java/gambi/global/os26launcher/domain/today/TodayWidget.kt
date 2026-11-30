@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.domain.today
 
+import gambi.global.os26launcher.domain.model.AppWidgetRef
 import gambi.global.os26launcher.domain.model.WidgetKind
 import kotlinx.coroutines.flow.Flow
 
@@ -9,11 +10,16 @@ import kotlinx.coroutines.flow.Flow
  * [id] nằm trong dải riêng >= [ID_BASE] (2^40, xa mọi id tự tăng của Room) để các kho đánh theo `itemId` (địa điểm thời tiết, ảnh của widget Ảnh)
  * dùng được nguyên như widget trên Home mà không bao giờ trùng một hàng thật. [kindId] là `WidgetKind.id` hoặc [RECENTS] (thẻ app gần đây, chỉ có
  * trên Today). Mọi widget cao 2 ô; [wide] = 4 × 2, không thì 2 × 2.
+ *
+ * TA (2026-11-27): [kindId] = [APP] là widget của app khác: [appWidgetId] do `AppWidgetHost` cấp, [provider] là provider đã gắn (cả hai khác null).
+ * Id host của các widget này phải được giữ khi quét id mồ côi (`LayoutReconciler`) và giải phóng khi gỡ (`RemoveTodayWidgetUseCase`).
  */
 data class TodayWidget(
     val id: Long,
     val kindId: String,
     val wide: Boolean,
+    val appWidgetId: Int? = null,
+    val provider: AppWidgetRef? = null,
     /** SS Task 6: con của ngăn xếp ([kindId] = [STACK]); rỗng với widget thường. Con là widget tự vẽ cùng cỡ, giữ id riêng (dải Today). */
     val children: List<TodayWidget> = emptyList()
 ) {
@@ -22,11 +28,17 @@ data class TodayWidget(
     val isRecents: Boolean get() = kindId == RECENTS
     val isStack: Boolean get() = kindId == STACK
 
+    /** TA: widget của app khác (có id host + provider). */
+    val isAppWidget: Boolean get() = kindId == APP && appWidgetId != null && provider != null
+
     /** Loại widget tự vẽ; null với thẻ app gần đây (WF: `WidgetKind.RECENTS` chỉ dùng cho lưới Home, Today vẫn đi nhánh [isRecents]). */
     val builtin: WidgetKind? get() = WidgetKind.fromId(kindId)?.takeIf { it != WidgetKind.RECENTS }
 
     companion object {
         const val RECENTS = "recents"
+
+        /** TA: mã loại của widget app khác (không trùng `WidgetKind.id` nào). */
+        const val APP = "app"
 
         /** SS Task 6: mã loại của ngăn xếp widget (chỉ dùng trong kho và [TodayWidget.isStack], không phải `WidgetKind`). */
         const val STACK = "s"
@@ -48,7 +60,7 @@ data class TodayWidget(
         const val FIRST_FREE_ID = ID_BASE + 100
 
         /** Mã loại [kindId] có hợp lệ không (dữ liệu lạ của bản khác bị bỏ khi đọc). */
-        fun isKnownKind(kindId: String): Boolean = kindId == RECENTS || WidgetKind.fromId(kindId) != null
+        fun isKnownKind(kindId: String): Boolean = kindId == RECENTS || kindId == APP || WidgetKind.fromId(kindId) != null
     }
 }
 
@@ -56,14 +68,17 @@ data class TodayWidget(
 interface TodayWidgetsRepository {
     val widgets: Flow<List<TodayWidget>>
 
-    /** Thêm vào CUỐI danh sách. */
+    /** Thêm widget tự vẽ / "App gần đây" vào CUỐI danh sách ([kindId] = [TodayWidget.APP] bị bỏ qua: dùng [addAppWidget]). */
     suspend fun add(kindId: String, wide: Boolean)
 
+    /** TA: thêm widget app đã gắn (và cấu hình xong) vào CUỐI danh sách. Ném nếu không ghi được (nơi gọi giải phóng id). */
+    suspend fun addAppWidget(appWidgetId: Int, provider: AppWidgetRef, wide: Boolean)
+
     /**
-     * Xóa widget / ngăn xếp [id], hoặc một con của ngăn xếp (SS: còn 1 con thì con về đúng chỗ ngăn xếp, hết con thì xóa ngăn xếp). Trả id các
-     * widget đã xóa (ngăn xếp: mọi con) để dọn cấu hình theo id.
+     * Xóa widget / ngăn xếp [id], hoặc một con của ngăn xếp (SS: còn 1 con thì con về đúng chỗ ngăn xếp, hết con thì xóa ngăn xếp). Trả các
+     * widget đã xóa (ngăn xếp: mọi con) để nơi gọi dọn cấu hình theo id và tài nguyên riêng (TA: id host của widget app).
      */
-    suspend fun remove(id: Long): List<Long>
+    suspend fun remove(id: Long): List<TodayWidget>
 
     /**
      * SS Task 6: thả widget tự vẽ [draggedId] vào giữa widget tự vẽ / ngăn xếp [targetId] cùng cỡ: tạo ngăn xếp tại chỗ đích (id mới) hoặc thêm
