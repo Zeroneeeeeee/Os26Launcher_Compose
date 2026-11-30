@@ -115,7 +115,7 @@
     <dimen name="cc_block_radius">38dp</dimen>
     <dimen name="cc_glass_rim">1dp</dimen>
     <dimen name="cc_icon_size">26dp</dimen>
-    <dimen name="cc_reveal_threshold">40dp</dimen>
+    <dimen name="cc_reveal_threshold">12dp</dimen> <!-- chủ dự án 2026-11-30: 40 → 12 dp, khối hiện sớm hơn khi vuốt -->
     <dimen name="cc_handle_width">36dp</dimen>
     <dimen name="cc_handle_height">4dp</dimen>
     <dimen name="cc_fling_min_distance">50dp</dimen>

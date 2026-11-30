@@ -1,6 +1,7 @@
 package gambi.global.os26launcher.ui.home.compose
 
 import android.graphics.Picture
+import android.os.Build
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
@@ -8,13 +9,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -25,9 +32,12 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import gambi.global.os26launcher.R
+import gambi.global.os26launcher.core.appwidget.OsAppWidgetHostView
 import gambi.global.os26launcher.core.designsystem.DsCorner
 import gambi.global.os26launcher.core.designsystem.DsSurface
 import gambi.global.os26launcher.core.glass.compose.dsGlass
@@ -49,31 +59,60 @@ internal fun HomeAppWidgetCell(widget: PlacedAppWidget) {
     val inset = dimensionResource(R.dimen.aw_card_inset)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val radius = widgetRadius(maxWidth, maxHeight)
-        Box(Modifier.fillMaxSize().dsGlass(DsSurface.CARD, DsCorner.Fixed(radius.value, glass = true)))
         val view = remember(hosted, widget.appWidgetId, widget.provider) { hosted?.obtain(widget) }
-        if (view == null) {
-            BasicText(
-                stringResource(R.string.aw_unavailable),
-                style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
-                modifier = Modifier.align(Alignment.Center).padding(inset)
-            )
+        val osView = view as? OsAppWidgetHostView
+        var ownBackground by remember(osView) { mutableStateOf(osView?.hasOwnBackground == true) }
+        DisposableEffect(osView) {
+            val listener: (Boolean) -> Unit = { ownBackground = it }
+            osView?.onOwnBackgroundChanged = listener
+            onDispose { if (osView?.onOwnBackgroundChanged === listener) osView.onOwnBackgroundChanged = null }
+        }
+        // Widget trong suốt: nội dung nằm TRONG thẻ kính, kính cắt theo bán kính thật (đổi theo thanh "Bo góc"). Widget tự có nền: không kính, cắt theo
+        // bán kính hệ thống mà nền widget dùng.
+        val frame = if (ownBackground) {
+            Modifier.fillMaxSize().clip(RoundedCornerShape(systemWidgetRadius()))
         } else {
-            AndroidView(
-                factory = { ctx -> FrameLayout(ctx) },
-                update = { container ->
-                    if (view.parent !== container) {
-                        (view.parent as? ViewGroup)?.removeView(view) // một view mỗi id: gỡ khỏi ô cũ (trang dựng lại)
-                        container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(inset)
-                    .onSizeChanged { hosted?.onSized(widget.appWidgetId, view, it.width, it.height, density.density) }
-            )
+            Modifier.fillMaxSize().dsGlass(DsSurface.CARD, DsCorner.Fixed(radius.value, glass = true))
+        }
+        Box(frame) {
+            if (view == null) {
+                BasicText(
+                    stringResource(R.string.aw_unavailable),
+                    style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                    modifier = Modifier.align(Alignment.Center).padding(inset)
+                )
+            } else {
+                AndroidView(
+                    factory = { ctx -> FrameLayout(ctx) },
+                    update = { container ->
+                        if (view.parent !== container) {
+                            (view.parent as? ViewGroup)?.removeView(view) // một view mỗi id: gỡ khỏi ô cũ (trang dựng lại)
+                            container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(inset)
+                        .onSizeChanged { hosted?.onSized(widget.appWidgetId, view, it.width, it.height, density.density) }
+                )
+            }
         }
     }
 }
+
+/**
+ * Bán kính góc cho widget tự mang nền: lấy bán kính hệ thống mà chính widget dùng cho nền (`system_app_widget_background_radius`, API 31+), không theo
+ * bán kính thẻ kính (đổi theo cỡ ô): cắt theo bán kính kính thì góc nền widget bị gọt lệch. Dưới API 31: [FALLBACK_WIDGET_RADIUS_DP] (mặc định AOSP).
+ */
+@Composable
+private fun systemWidgetRadius(): Dp =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dimensionResource(android.R.dimen.system_app_widget_background_radius)
+    } else {
+        FALLBACK_WIDGET_RADIUS_DP.dp
+    }
+
+private const val FALLBACK_WIDGET_RADIUS_DP = 16
 
 /**
  * Ảnh nổi lúc kéo của widget app (như `DragView` của Launcher3): thẻ kính + hình chụp `AppWidgetHostView` lúc nhấc lên. KHÔNG gắn chính view vào
@@ -84,34 +123,44 @@ internal fun HomeAppWidgetCell(widget: PlacedAppWidget) {
 internal fun HomeAppWidgetDragPreview(widget: PlacedAppWidget) {
     val hosted = LocalHostedWidgets.current
     val inset = dimensionResource(R.dimen.aw_card_inset)
+    val ownBackground = remember(hosted, widget.appWidgetId) {
+        (hosted?.peek(widget.appWidgetId) as? OsAppWidgetHostView)?.hasOwnBackground == true
+    }
     val picture = remember(hosted, widget.appWidgetId) {
         hosted?.peek(widget.appWidgetId)?.takeIf { it.width > 0 && it.height > 0 }?.let { v ->
             runCatching { Picture().apply { v.draw(beginRecording(v.width, v.height)); endRecording() } }.getOrNull()
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true)))
-        if (picture != null) {
-            Spacer(
-                Modifier
-                    .fillMaxSize()
-                    .padding(inset)
-                    .drawBehind {
-                        drawIntoCanvas { c ->
-                            val nc = c.nativeCanvas
-                            nc.save()
-                            nc.scale(size.width / picture.width, size.height / picture.height)
-                            nc.drawPicture(picture)
-                            nc.restore()
-                        }
-                    }
-            )
+        val radius = widgetRadius(maxWidth, maxHeight)
+        val frame = if (ownBackground && picture != null) {
+            Modifier.fillMaxSize().clip(RoundedCornerShape(systemWidgetRadius()))
         } else {
-            BasicText(
-                stringResource(R.string.aw_unavailable),
-                style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
-                modifier = Modifier.align(Alignment.Center).padding(inset)
-            )
+            Modifier.fillMaxSize().dsGlass(DsSurface.CARD, DsCorner.Fixed(radius.value, glass = true))
+        }
+        Box(frame) {
+            if (picture != null) {
+                Spacer(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(inset)
+                        .drawBehind {
+                            drawIntoCanvas { c ->
+                                val nc = c.nativeCanvas
+                                nc.save()
+                                nc.scale(size.width / picture.width, size.height / picture.height)
+                                nc.drawPicture(picture)
+                                nc.restore()
+                            }
+                        }
+                )
+            } else {
+                BasicText(
+                    stringResource(R.string.aw_unavailable),
+                    style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                    modifier = Modifier.align(Alignment.Center).padding(inset)
+                )
+            }
         }
     }
 }

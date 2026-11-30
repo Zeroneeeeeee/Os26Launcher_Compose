@@ -67,7 +67,8 @@ class ControlCenterMotion(
      */
     fun dragFromEdge(dy: Float, collapsed: Boolean = false) {
         val full = shownDistance()
-        setBackground((dy / full).coerceIn(0f, 1f))
+        // Chủ dự án 2026-11-30 (vuốt thấy trễ): nền và khối theo ease-out thay tuyến tính, đoạn đầu quãng kéo đã hiện rõ.
+        setBackground(easeOut((dy / full).coerceIn(0f, 1f)))
         // REF a38f769: kéo hết cỡ ([collapsed]) thì khối ẩn như khi dưới ngưỡng (một lần, HIDE_MS) để báo trước thả tay sẽ đóng;
         // nền giữ theo tay, [settleClosed] làm mờ khi đóng hẳn.
         if (collapsed) {
@@ -80,7 +81,7 @@ class ControlCenterMotion(
             }
             return
         }
-        val p = ((dy - revealThresholdPx) / (full - revealThresholdPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val p = easeOut(((dy - revealThresholdPx) / (full - revealThresholdPx).coerceAtLeast(1f)).coerceIn(0f, 1f))
         val over = (dy - full).coerceAtLeast(0f)
         val scale = hiddenScale + (1f - hiddenScale) * p
         val leavingCollapse = collapsedHidden
@@ -196,6 +197,9 @@ class ControlCenterMotion(
         get() = TransitionMotion.style.let { it == TransitionStyle.SMOOTH || it == TransitionStyle.SLIDE }
 
     private fun speed(i: Int) = if (i % 2 == 0) SPEED_EVEN else SPEED_ODD
+
+    /** Ease-out bậc hai: 1 − (1 − t)², t ∈ [0, 1]; ở 25% quãng đã ~44%. */
+    private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t)
 
     private fun settleDuration(translationY: Float): Long =
         (abs(translationY) * SETTLE_MS_PER_PX).toLong().coerceIn(MIN_SETTLE_MS, MAX_SETTLE_MS)

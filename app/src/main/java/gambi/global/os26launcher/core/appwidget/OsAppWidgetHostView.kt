@@ -3,15 +3,20 @@ package gambi.global.os26launcher.core.appwidget
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Picture
 import android.graphics.Rect
+import android.os.Build
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.FrameLayout
+import android.widget.RemoteViews
 import android.widget.TextView
+import androidx.annotation.RequiresApi
 import gambi.global.os26launcher.R
 import kotlin.math.max
 import kotlin.math.min
@@ -33,6 +38,19 @@ class OsAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private val box = Rect()
     private val extent = Rect()
     private val placed = Rect()
+
+    /**
+     * Widget tự vẽ nền (view gốc có `background`, hoặc có view `@android:id/background` theo chuẩn Android 12+): ô bỏ thẻ kính, chỉ cắt góc. Hai lớp nền
+     * khác bán kính thì góc kính lòi ra ngoài nền widget. Tính lại mỗi lần layout (provider đổi `RemoteViews` thì gốc đổi).
+     */
+    var hasOwnBackground: Boolean = false
+        private set
+
+    /** Báo cho ô Compose khi [hasOwnBackground] đổi. Một view mỗi id, nên chỉ ô đang giữ view đặt hàm này. */
+    var onOwnBackgroundChanged: ((Boolean) -> Unit)? = null
+
+    /** Gốc tự mang nền: ép gốc phủ kín hộp để nền phủ cả ô (vd Facebook ít tin: gốc `wrap_content`, nền đen chỉ cao bằng nội dung). */
+    private var fillRoot = false
 
     override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
         super.setAppWidget(appWidgetId, info)
@@ -57,6 +75,7 @@ class OsAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
         val w = right - left - paddingLeft - paddingRight
         val h = bottom - top - paddingTop - paddingBottom
         if (w <= 0 || h <= 0) return
+        detectBackground()
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             if (child.visibility == View.GONE) continue
@@ -70,6 +89,123 @@ class OsAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 return
             }
         }
+    }
+
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        super.updateAppWidget(remoteViews)
+        pixelsDirty = true
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        pixelsDirty = true
+    }
+
+    private fun detectBackground() {
+        val root = if (childCount == 1) getChildAt(0) else null
+        val chain = root?.let { backgroundChain(it) }
+        val declared = chain != null || root?.findViewById<View>(android.R.id.background)?.background != null
+        fillRoot = chain != null
+        if (chain != null) stretch(chain)
+        if (declared) {
+            pixelOpaque = false
+            setOwnBackground(true)
+            return
+        }
+        setOwnBackground(pixelOpaque)
+        // Nền là ẢNH (ImageView `src`: QR ShopeePay, Lazada...) không lộ qua `background`: đo pixel thật sau khi vẽ xong.
+        if (pixelsDirty && !samplePosted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            samplePosted = true
+            post(sampleRunnable)
+        }
+    }
+
+    /**
+     * Chuỗi view từ [root] đi xuống qua các vỏ chỉ có MỘT con đang hiện, dừng ở view đầu tiên có `background`; null nếu không có. Vd Facebook: gốc
+     * `FrameLayout` phủ ô không nền, con `LinearLayout` `wrap_content` mang nền đen.
+     */
+    private fun backgroundChain(root: View): List<View>? {
+        val chain = ArrayList<View>(MAX_CHAIN)
+        var v: View = root
+        while (chain.size < MAX_CHAIN) {
+            if (v.visibility != View.VISIBLE) return null
+            chain.add(v)
+            if (v.background != null) return chain
+            if (v !is ViewGroup || v is AdapterView<*>) return null
+            var only: View? = null
+            for (i in 0 until v.childCount) {
+                val c = v.getChildAt(i)
+                if (c.visibility == View.GONE) continue
+                // Vỏ rỗng cao/rộng 0 (Facebook có một FrameLayout trống cạnh nền) không tính là con thứ hai.
+                if (v.width > 0 && v.height > 0 && (c.width == 0 || c.height == 0)) continue
+                if (only != null) return null
+                only = c
+            }
+            v = only ?: return null
+        }
+        return null
+    }
+
+    /** Ép các view dưới gốc trong [chain] phủ kín cha, để nền phủ cả ô thay vì chỉ cao bằng nội dung. Gốc đã được [layoutInBox] đo `EXACTLY`. */
+    private fun stretch(chain: List<View>) {
+        for (i in 1 until chain.size) {
+            val lp = chain[i].layoutParams ?: continue
+            if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                chain[i].layoutParams = lp
+            }
+        }
+    }
+
+    private fun setOwnBackground(own: Boolean) {
+        if (own != hasOwnBackground) {
+            hasOwnBackground = own
+            onOwnBackgroundChanged?.invoke(own)
+        }
+    }
+
+    private var pixelsDirty = true
+    private var samplePosted = false
+    private var pixelOpaque = false
+    private val sampleRunnable = Runnable {
+        samplePosted = false
+        if (width <= 0 || height <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return@Runnable
+        pixelsDirty = false
+        pixelOpaque = try {
+            opaqueCoverage() >= OPAQUE_COVERAGE
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "sample failed ${e.javaClass.name}")
+            false
+        }
+        val root = if (childCount == 1) getChildAt(0) else null
+        if (root?.let { backgroundChain(it) } == null && root?.findViewById<View>(android.R.id.background)?.background == null) setOwnBackground(pixelOpaque)
+    }
+
+    /**
+     * Tỉ lệ pixel gần đục ở vùng giữa (bỏ [SAMPLE_MARGIN] mỗi cạnh để bỏ qua góc bo của chính widget). Vẽ view vào [Picture] rồi dựng bitmap phần cứng
+     * nhỏ (widget có hardware bitmap thì canvas phần mềm ném lỗi), sao về bộ nhớ để đọc pixel.
+     */
+    @RequiresApi(Build.VERSION_CODES.P)
+    private fun opaqueCoverage(): Float {
+        val picture = Picture()
+        draw(picture.beginRecording(width, height))
+        picture.endRecording()
+        val hw = Bitmap.createBitmap(picture, SAMPLE_PX, SAMPLE_PX, Bitmap.Config.HARDWARE)
+        val bmp = hw.copy(Bitmap.Config.ARGB_8888, false)
+        hw.recycle()
+        val from = (SAMPLE_PX * SAMPLE_MARGIN).toInt()
+        val to = SAMPLE_PX - from
+        var opaque = 0
+        var total = 0
+        for (y in from until to) {
+            for (x in from until to) {
+                if (Color.alpha(bmp.getPixel(x, y)) >= OPAQUE_ALPHA) opaque++
+                total++
+            }
+        }
+        bmp.recycle()
+        return if (total == 0) 0f else opaque.toFloat() / total
     }
 
     private fun fit(child: View, w: Int, h: Int) {
@@ -96,9 +232,15 @@ class OsAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private fun layoutInBox(child: View, bw: Int, bh: Int) {
         box.set(paddingLeft, paddingTop, paddingLeft + bw, paddingTop + bh)
         val spec = { size: Int -> View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY) }
-        // Padding của ta là 0 (setAppWidget), nên đo theo hộp chính là đo theo hộp + padding.
-        measureChildWithMargins(child, spec(bw + paddingLeft + paddingRight), 0, spec(bh + paddingTop + paddingBottom), 0)
         val lp = child.layoutParams as? FrameLayout.LayoutParams
+        if (fillRoot) {
+            val mw = (lp?.leftMargin ?: 0) + (lp?.rightMargin ?: 0)
+            val mh = (lp?.topMargin ?: 0) + (lp?.bottomMargin ?: 0)
+            child.measure(spec(max(0, bw - mw)), spec(max(0, bh - mh)))
+        } else {
+            // Padding của ta là 0 (setAppWidget), nên đo theo hộp chính là đo theo hộp + padding.
+            measureChildWithMargins(child, spec(bw + paddingLeft + paddingRight), 0, spec(bh + paddingTop + paddingBottom), 0)
+        }
         // -1 = FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY (hằng có từ API 24); FrameLayout coi như TOP | START.
         val gravity = if (lp == null || lp.gravity == -1) Gravity.TOP or Gravity.START else lp.gravity
         val container = Rect(
@@ -143,5 +285,12 @@ class OsAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
         /** Số lần thu tối đa mỗi lần layout (hộp lớn hơn có thể làm view `match_parent` lớn theo và tràn tiếp). */
         const val MAX_PASSES = 3
+
+        const val MAX_CHAIN = 4
+        const val SAMPLE_PX = 48
+        const val SAMPLE_MARGIN = 0.12f
+        const val OPAQUE_ALPHA = 0xE0
+        /** Vùng giữa đục ít nhất chừng này thì coi widget tự có nền (chữ trên nền trong suốt chỉ phủ vài phần trăm). */
+        const val OPAQUE_COVERAGE = 0.9f
     }
 }

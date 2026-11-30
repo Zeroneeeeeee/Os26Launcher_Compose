@@ -22,6 +22,15 @@ class EdgeGestureTracker(
     private val listener: Listener
 ) {
     interface Listener {
+        /**
+         * Ngón tay vừa chạm dải (ACTION_DOWN), chưa biết có kéo không: chuẩn bị panel trước để khung đầu kịp vẽ lúc vượt slop
+         * (chủ dự án 2026-11-30: vuốt xuống thấy trễ). Sau lệnh này luôn có đúng một [onPullStart] hoặc [onTouchAbort].
+         */
+        fun onTouchDown() {}
+
+        /** Chuỗi chạm kết thúc mà không thành kéo (chạm rồi nhả, hoặc sai hướng): bỏ phần đã chuẩn bị ở [onTouchDown]. */
+        fun onTouchAbort() {}
+
         fun onPullStart()
 
         /** [distance] ≥ 0 px tính từ lúc vượt slop (panel không giật một đoạn bằng slop); [atEnd]: đã kéo hết cỡ. */
@@ -56,6 +65,7 @@ class EdgeGestureTracker(
                 phase = Phase.DOWN
                 downX = ev.rawX
                 downY = ev.rawY
+                listener.onTouchDown()
             }
 
             MotionEvent.ACTION_MOVE -> when (phase) {
@@ -77,6 +87,7 @@ class EdgeGestureTracker(
                             listener.onPull(0f, atEnd(ev))
                         } else {
                             phase = Phase.IGNORED
+                            listener.onTouchAbort()
                         }
                     }
                 }
@@ -95,6 +106,8 @@ class EdgeGestureTracker(
                         Axis.LEFT -> -(vt?.xVelocity ?: 0f)
                     }
                     listener.onPullEnd(distance(ev), v, atEnd(ev))
+                } else if (phase == Phase.DOWN) {
+                    listener.onTouchAbort()
                 }
                 phase = Phase.IDLE
                 recycle()
@@ -102,6 +115,7 @@ class EdgeGestureTracker(
 
             MotionEvent.ACTION_CANCEL -> {
                 if (phase == Phase.PULLING) listener.onPullCancel()
+                else if (phase == Phase.DOWN) listener.onTouchAbort()
                 phase = Phase.IDLE
                 recycle()
             }

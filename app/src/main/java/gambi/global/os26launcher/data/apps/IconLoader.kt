@@ -5,6 +5,7 @@ import android.util.Log
 import gambi.global.os26launcher.core.bitmap.IconShape
 import gambi.global.os26launcher.domain.model.ComponentKey
 import gambi.global.os26launcher.domain.model.GlassLook
+import gambi.global.os26launcher.domain.model.IconStyle
 import gambi.global.os26launcher.domain.model.IconStyleKey
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -193,8 +194,11 @@ class IconLoader @Inject constructor(
         // 2026-11-23: bo góc icon chỉ nối khi khác hình gốc (NEUTRAL_CORNER, không phải DEFAULT: mặc định đổi thì file cũ phải tách), nên file
         // cache đĩa cũ vẫn dùng được
         val cornerPart = if (style.corner == GlassLook.NEUTRAL_CORNER) "" else "|corner=${style.corner}"
+        // GC 2026-11-30: phiên bản cách vẽ kiểu Kính, CHỈ nối khi kiểu là Kính (tên file các kiểu khác không đổi, cache của chúng còn
+        // dùng được). Tăng GLASS_RENDER_VERSION (IconRenderer.kt) mỗi lần đổi cách vẽ kiểu Kính, nếu không file cũ trên đĩa bị dùng lại.
+        val glassPart = if (style.style == IconStyle.GLASS) "|glass=$GLASS_RENDER_VERSION" else ""
         val raw =
-            "${key.className}|${key.userSerial}|$sizePx|${style.style.name}|${style.tint.name}|$sourceDir$packPart$badgePart$cornerPart"
+            "${key.className}|${key.userSerial}|$sizePx|${style.style.name}|${style.tint.name}|$sourceDir$packPart$badgePart$cornerPart$glassPart"
         return "${key.packageName}__${IconDiskCache.shortHash(raw)}.png"
     }
 

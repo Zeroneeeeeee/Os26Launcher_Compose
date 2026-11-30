@@ -59,7 +59,6 @@ internal class PhotoWidgetRenderer(
     private var itemId = 0L
     private var w = 0f
     private var h = 0f
-    private var radius = 0f
 
     private var shownBitmap: Bitmap? = null
     private var shownMediaId: Long? = null
@@ -99,7 +98,6 @@ internal class PhotoWidgetRenderer(
     ) {
         w = width.toFloat()
         h = height.toFloat()
-        radius = min(w, h) * CORNER_RATIO
         rect.set(0f, 0f, w, h)
         PhotoWidgetHub.reportSize(itemId, width, height)
 
@@ -208,14 +206,15 @@ internal class PhotoWidgetRenderer(
         if (showingPhoto) {
             // Crossfade: ảnh cũ phủ kín bên dưới, ảnh mới đè lên với alpha tăng dần (ảnh JPEG đục nên kết quả là trộn đúng giữa hai ảnh).
             val t = fadeProgress()
+            // Vẽ phủ kín hình chữ nhật, KHÔNG tự bo: thẻ kính của ô cắt theo bán kính thật (đổi theo thanh "Bo góc"), tự bo thì lệch góc.
             if (t < 1f && fromPaint.shader != null) {
-                canvas.drawRoundRect(rect, radius, radius, fromPaint)
+                canvas.drawRect(rect, fromPaint)
                 photoPaint.alpha = (255f * t * t * (3f - 2f * t)).toInt() // smoothstep
             } else {
                 fromPaint.shader = null // hết hiệu ứng: nhả bitmap cũ
                 photoPaint.alpha = 255
             }
-            if (photoPaint.shader != null) canvas.drawRoundRect(rect, radius, radius, photoPaint)
+            if (photoPaint.shader != null) canvas.drawRect(rect, photoPaint)
             return
         }
         val r = frame.width() * 0.12f
@@ -234,9 +233,6 @@ internal class PhotoWidgetRenderer(
     )
 
     private companion object {
-        /** Cùng tỉ lệ `IconCellView.WIDGET_CORNER_RATIO` (0.12): ảnh phủ kín nền kính nên phải bo đúng góc của nó. */
-        const val CORNER_RATIO = 0.12f
-
         /** CHỈNH TAY: thời lượng crossfade khi đổi ảnh (ms). */
         const val FADE_MS = 800f
 

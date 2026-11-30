@@ -16,12 +16,24 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.util.Log
+import gambi.global.os26launcher.BuildConfig
 import gambi.global.os26launcher.core.bitmap.IconShape
 import gambi.global.os26launcher.domain.model.IconStyle
 import gambi.global.os26launcher.domain.model.IconStyleKey
 import gambi.global.os26launcher.domain.model.IconTint
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * GC 2026-11-30: phiên bản cách vẽ kiểu Kính, nối vào tên file cache đĩa của kiểu Kính ([IconLoader] `diskName`). Tăng số này mỗi lần
+ * đổi hằng số hay cách vẽ của [IconRenderer] `glassContent` (kể cả hằng của [GlyphToneMapper]), để bitmap cũ trên đĩa không bị dùng
+ * lại. Kiểu khác không đọc số này. Đặt ở cấp file vì companion của [IconRenderer] là private.
+ * 2 = GC Task 1 (glyph gần trắng, đặc); 3 = GC Task 2 (phân cụm màu); 4, 5, 6 = GC Task 3 (glyph hơi trong, [IconRenderer]
+ * GLASS_GLYPH_ALPHA 0.85f, 0.75f, 0.8f); 7 = GC Task 3 (bỏ trong suốt, bậc xám của [GlyphToneMapper] sáng hơn); 8, 9 = GC Task 3 (GLASS_GLYPH_ALPHA 0.9f, 0.8f).
+ */
+internal const val GLASS_RENDER_VERSION = 9
 
 /**
  * Biến một [Drawable] icon thành bitmap vuông [IconShape.DEFAULT] đã cắt, hai giai đoạn tách bạch:
@@ -382,20 +394,23 @@ class IconRenderer @Inject constructor() {
      * `IconCellView` vẽ phía sau (kính tại chỗ, chỉ ở lưới + dock trên máy đủ khả năng); bitmap này mang phần còn lại:
      *  1. lòng ô trắng nhạt [GLASS_FILL_COLOR] (máy / nơi không có kính phía sau vẫn đọc được là một ô kính);
      *  2. bóng đổ rất nhẹ của hình;
-     *  3. hình đơn sắc trắng-xám theo độ sáng (giữ chi tiết bên trong), hơi trong ([GLASS_GLYPH_ALPHA]), phủ gradient sáng trên / tối
-     *     dưới cho cảm giác nổi;
+     *  3. hình tông xám trắng ([drawGlassGlyph]: adaptive phân cụm màu thành 1–3 mảng, legacy duotone xám), hơi trong
+     *     ([GLASS_GLYPH_ALPHA], GC 2026-11-30), phủ gradient sáng trên / tối dưới cho cảm giác nổi;
      *  4. viền sáng mảnh SweepGradient: sáng mạnh ở góc trên-trái và dưới-phải, mờ ở hai góc còn lại.
      * Adaptive có hình tách được: dùng foreground. Còn lại (legacy, phủ kín): [flatten], đơn sắc, cắt thành ô bo góc nhỏ ở giữa.
      * [mask] cắt sau cùng nên nửa ngoài của nét viền bị cắt: vẽ nét dày gấp đôi.
      */
     private fun glassContent(drawable: Drawable, content: Bitmap, sizePx: Int, shape: IconShape) {
+        // GC: log đo tạm, gỡ trước khi chốt (plan GC Task 2 Step 5 / Task 4 Step 1)
+        val stats = if (BuildConfig.DEBUG) longArrayOf(-1L, 0L) else null
+        val glassStart = if (stats != null) System.nanoTime() else 0L
         val canvas = Canvas(content)
         val size = sizePx.toFloat()
         canvas.drawColor(GLASS_FILL_COLOR)
 
         val glyph = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         try {
-            drawGlassGlyph(drawable, glyph, sizePx)
+            drawGlassGlyph(drawable, glyph, sizePx, stats)
             // Gradient nổi: chỉ phủ lên điểm ảnh của hình (SRC_ATOP).
             val shade = Paint(Paint.ANTI_ALIAS_FLAG)
             shade.shader = LinearGradient(
@@ -423,27 +438,43 @@ class IconRenderer @Inject constructor() {
             glyph.recycle()
         }
         drawGlassRim(canvas, sizePx, shape)
+        if (stats != null) { // GC: log đo tạm, gỡ trước khi chốt
+            val glassMs = (System.nanoTime() - glassStart) / 1e6
+            val line = if (stats[0] < 0) String.format(Locale.US, "legacy size=%d glassMs=%.2f", sizePx, glassMs)
+            else String.format(Locale.US, "clusters=%d size=%d toneMs=%.2f glassMs=%.2f", stats[0], sizePx, stats[1] / 1e6, glassMs)
+            Log.d(GC_TONE_TAG, line)
+        }
     }
 
-    /** Hình của icon vào [out] (trong suốt quanh hình), đơn sắc trắng-xám: độ sáng gốc ánh xạ vào [GLASS_GLYPH_LO]..[GLASS_GLYPH_HI]. */
-    private fun drawGlassGlyph(drawable: Drawable, out: Bitmap, sizePx: Int) {
+    /**
+     * Hình của icon vào [out] (trong suốt quanh hình), tông xám trắng:
+     *  - adaptive có hình tách được: vẽ foreground gốc rồi [GlyphToneMapper] phân cụm màu thành 1–3 mảng trắng / xám (GC Task 2);
+     *    hình đơn sắc (1 cụm) dùng duotone [GLASS_GLYPH_LO]..[GLASS_GLYPH_HI] như GC Task 1;
+     *  - legacy / phủ kín: duotone [GLASS_FALLBACK_GLYPH_LO]..[GLASS_GLYPH_HI] (GC 2026-11-30: giữ dải xám cũ cho ảnh đầy kín, Q7).
+     * [stats] (chỉ log đo tạm GC): nhánh adaptive ghi [0] = số cụm, [1] = ns của phần phân cụm; nhánh legacy không ghi.
+     */
+    private fun drawGlassGlyph(drawable: Drawable, out: Bitmap, sizePx: Int, stats: LongArray?) {
         val canvas = Canvas(out)
         val size = sizePx.toFloat()
-        val mono = duotoneFilter(GLASS_GLYPH_LO, GLASS_GLYPH_HI)
         val foreground = (drawable as? AdaptiveIconDrawable)?.foreground
         if (foreground != null && foregroundIsGlyph(foreground, requireMainArt = true)) {
-            foreground.colorFilter = mono
             val q = sizePx / 4 // như flattenAdaptive: phóng lớp 108dp để vùng nhìn thấy 72dp lấp đầy hộp
             canvas.save()
             canvas.scale(GLASS_GLYPH_SCALE, GLASS_GLYPH_SCALE, size / 2f, size / 2f)
             foreground.setBounds(-q, -q, sizePx + q, sizePx + q)
-            // GI review: bộ lọc có thể nằm trong ConstantState dùng chung -> luôn gỡ sau khi vẽ để kiểu khác không bị dính màu.
-            try {
-                foreground.draw(canvas)
-            } finally {
-                foreground.colorFilter = null
-            }
+            // GC Task 2: vẽ màu gốc, không gán colorFilter (nên không có gì để gỡ: GI review từng gặp bộ lọc nằm trong ConstantState
+            // dùng chung làm kiểu khác dính màu). Tông xám làm trên điểm ảnh ngay sau đây.
+            foreground.draw(canvas)
             canvas.restore()
+            val t0 = if (stats != null) System.nanoTime() else 0L
+            val px = IntArray(sizePx * sizePx)
+            out.getPixels(px, 0, sizePx, 0, 0, sizePx, sizePx)
+            val clusters = GlyphToneMapper.map(px, sizePx, sizePx, GLASS_GLYPH_LO, GLASS_GLYPH_HI)
+            out.setPixels(px, 0, sizePx, 0, 0, sizePx, sizePx)
+            if (stats != null) {
+                stats[0] = clusters.toLong()
+                stats[1] = System.nanoTime() - t0
+            }
             return
         }
         // Legacy / phủ kín: ảnh đầy kín đơn sắc, cắt thành ô bo góc nhỏ ở giữa để vẫn đọc như một "hình" trên kính.
@@ -451,7 +482,7 @@ class IconRenderer @Inject constructor() {
         try {
             flatten(drawable, Canvas(flat), sizePx)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            paint.colorFilter = mono
+            paint.colorFilter = duotoneFilter(GLASS_FALLBACK_GLYPH_LO, GLASS_GLYPH_HI)
             paint.shader = BitmapShader(flat, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             canvas.save()
             canvas.scale(GLASS_FALLBACK_SCALE, GLASS_FALLBACK_SCALE, size / 2f, size / 2f)
@@ -747,21 +778,28 @@ class IconRenderer @Inject constructor() {
         const val GLYPH_MAX_CENTER_OFFSET = 0.15f // GI: trọng tâm foreground lệch tâm quá mức này (tỉ lệ cạnh) -> logo góc
 
         // CHỈNH TAY (kiểu Kính, GI, theo icon "Clear" của iOS 26; độ dày là tỉ lệ cạnh icon):
+        // GC: đổi bất kỳ số nào dưới đây thì tăng [GLASS_RENDER_VERSION] (đầu file), nếu không cache đĩa giữ bitmap cũ.
         const val GLASS_FILL_COLOR = 0x14FFFFFF        // lòng ô: trắng ~8%; tông chính đến từ kính mờ phía sau (tự đổi theo nền)
         const val GLASS_GLYPH_HI = 0xFFFFFFFF.toInt()  // phần sáng của hình: trắng
-        const val GLASS_GLYPH_LO = 0xFF8A9099.toInt()  // phần tối của hình: xám (giữ nét chi tiết)
-        const val GLASS_GLYPH_ALPHA = 0.92f            // hình hơi trong
+        // GC 2026-11-30: cũ 0xFF8A9099; glyph màu đậm ra xám vừa, chìm vào tấm kính. Gần trắng, dải hẹp vẫn giữ chút chi tiết bên trong hình.
+        // Từ GC Task 2 chỉ dùng cho hình đơn sắc (1 cụm màu, xem GlyphToneMapper); hình nhiều màu dùng bảng tông của GlyphToneMapper.
+        const val GLASS_GLYPH_LO = 0xFFE4E7EC.toInt()
+        // GC 2026-11-30: dải xám cũ, chỉ cho icon legacy / phủ kín (ảnh, game): dùng dải gần trắng thì cả ô thành khối trắng, mất chi tiết
+        const val GLASS_FALLBACK_GLYPH_LO = 0xFF8A9099.toInt()
+        // GC 2026-11-30: cũ 0.92f, Task 1 đặt 1.0f (đặc). Task 3 chỉnh bằng mắt: thử 0.85f, 0.75f, 0.8f, về 1.0f, 0.9f, rồi 0.8f
+        const val GLASS_GLYPH_ALPHA = 0.8f
         const val GLASS_GLYPH_SCALE = 0.86f
         const val GLASS_FALLBACK_SCALE = 0.62f         // ô hình của icon legacy / phủ kín
         const val GLASS_GLYPH_LIGHT_ALPHA = 0.10f      // gradient nổi: sáng ở trên
-        const val GLASS_GLYPH_SHADE_ALPHA = 0.14f      // ... tối ở dưới
-        const val GLASS_SHADOW_ALPHA = 0.35f         // GI chống chìm: bóng đậm hơn để hình tách khỏi kính
-        const val GLASS_SHADOW_BLUR = 0.035f
+        const val GLASS_GLYPH_SHADE_ALPHA = 0.05f      // ... tối ở dưới. GC 2026-11-30: cũ 0.14f; nửa dưới hình tối quá, giảm tương phản
+        const val GLASS_SHADOW_ALPHA = 0.45f           // GC 2026-11-30: cũ 0.35f (GI); bóng đậm hơn để hình tách khỏi tấm sáng
+        const val GLASS_SHADOW_BLUR = 0.05f            // GC 2026-11-30: cũ 0.035f; bóng rộng hơn giữ đường viền hình ở nền sáng
         const val GLASS_SHADOW_DY = 0.012f
         const val GLASS_RIM_WIDTH = 0.014f
         const val GLASS_RIM_BASE_ALPHA = 0.22f         // viền ở hai góc mờ
         const val GLASS_RIM_PEAK_ALPHA = 0.95f         // đỉnh sáng góc trên-trái
         const val GLASS_RIM_MINOR_ALPHA = 0.65f        // đỉnh phụ góc dưới-phải
+        const val GC_TONE_TAG = "GcTone"               // GC: log đo tạm, gỡ trước khi chốt
 
         const val LUMA_R = 0.299f
         const val LUMA_G = 0.587f

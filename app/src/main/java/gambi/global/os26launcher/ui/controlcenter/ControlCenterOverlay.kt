@@ -42,7 +42,8 @@ internal class ControlCenterOverlay(
         fun onPanelClosed()
     }
 
-    private enum class Phase { CLOSED, PULLING, OPEN, CLOSING }
+    /** PREPARED: cửa sổ panel đã gắn từ lúc chạm dải (trong suốt, không nhận chạm/focus), chờ biết có kéo không. */
+    private enum class Phase { CLOSED, PREPARED, PULLING, OPEN, CLOSING }
 
     private val wm: WindowManager = context.getSystemService(WindowManager::class.java)
     private val density = context.resources.displayMetrics.density
@@ -201,8 +202,16 @@ internal class ControlCenterOverlay(
         then?.invoke()
     }
 
-    private fun attachPanel(): Boolean {
+    /**
+     * [passive]: gắn sớm lúc ngón tay chạm dải (chưa biết có kéo không). Cửa sổ thêm với `NOT_FOCUSABLE | NOT_TOUCHABLE` để không
+     * lấy focus của app bên dưới và không chặn chạm nếu người dùng chỉ chạm rồi nhả; [makePanelInteractive] bỏ hai cờ này khi
+     * thật sự kéo. Gắn sớm cho cửa sổ, surface và cây Compose (dựng lại mỗi lần gắn, xem `attachGeneration`) thời gian vượt slop
+     * để chuẩn bị, nên khung đầu không trễ sau ngón tay.
+     */
+    private fun attachPanel(passive: Boolean = false): Boolean {
         if (panelAttached) return true
+        panelLayoutParams.flags = if (passive) panelLayoutParams.flags or PASSIVE_FLAGS
+        else panelLayoutParams.flags and PASSIVE_FLAGS.inv()
         panel.topInset = statusBarHeight()
         panel.bottomInset = navigationBarHeight()
         panel.resetForOpen()
@@ -234,6 +243,17 @@ internal class ControlCenterOverlay(
         return true
     }
 
+    /** Panel gắn bị động ([attachPanel] passive) chuyển sang nhận chạm và focus như cửa sổ panel bình thường. */
+    private fun makePanelInteractive() {
+        if (!panelAttached || panelLayoutParams.flags and PASSIVE_FLAGS == 0) return
+        panelLayoutParams.flags = panelLayoutParams.flags and PASSIVE_FLAGS.inv()
+        try {
+            wm.updateViewLayout(panel.view, panelLayoutParams)
+        } catch (e: RuntimeException) {
+            // cửa sổ đã bị hệ thống gỡ
+        }
+    }
+
     private fun detachPanel() {
         if (receiverRegistered) {
             try {
@@ -261,9 +281,24 @@ internal class ControlCenterOverlay(
     private inner class EdgeListener : EdgeGestureTracker.Listener {
         private var wasAtEnd = false
 
+        override fun onTouchDown() {
+            // Đang đóng dở thì để onPullStart xử lý như cũ (đóng ngay rồi gắn lại).
+            if (phase != Phase.CLOSED) return
+            if (attachPanel(passive = true)) phase = Phase.PREPARED
+        }
+
+        override fun onTouchAbort() {
+            if (phase == Phase.PREPARED) detachPanel()
+        }
+
         override fun onPullStart() {
             if (phase == Phase.CLOSING) closeNow()
             wasAtEnd = false
+            if (phase == Phase.PREPARED) {
+                makePanelInteractive()
+                phase = Phase.PULLING
+                return
+            }
             phase = if (attachPanel()) Phase.PULLING else Phase.CLOSED
         }
 
@@ -304,8 +339,9 @@ internal class ControlCenterOverlay(
         val (sw, sh) = screenSize()
         val thick = (edgeConfig.thicknessDp * density).toInt()
         val vertical = edgeConfig.position == EdgePosition.LEFT_SIDE || edgeConfig.position == EdgePosition.RIGHT_SIDE
-        val w = if (vertical) thick else (sw * edgeConfig.lengthFraction).toInt()
-        val h = if (vertical) (sh * edgeConfig.lengthFraction).toInt() else thick
+        // Chủ dự án 2026-11-30: độ dài dải cố định bằng nửa cạnh màn hình, bỏ qua lengthFraction người dùng đã lưu.
+        val w = if (vertical) thick else (sw * EdgeConfig.FIXED_LENGTH).toInt()
+        val h = if (vertical) (sh * EdgeConfig.FIXED_LENGTH).toInt() else thick
         return WindowManager.LayoutParams(
             w, h,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -394,6 +430,9 @@ internal class ControlCenterOverlay(
     private companion object {
         const val OPEN_SHOWN_PART = 0.5f
 
+        /** Cờ của cửa sổ panel lúc gắn sớm (PREPARED): không lấy focus, chạm xuyên qua. */
+        const val PASSIVE_FLAGS = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+
         /** Hất ngược nhanh hơn mức này (dp/s) mới huỷ mở; hằng chỉnh tay (REF a38f769). */
         const val CANCEL_FLING_DP_PER_S = 1000f
 
@@ -405,6 +444,6 @@ internal class ControlCenterOverlay(
         const val BLUR_STEP_PX = 3
 
         /** TF: khe giữa đáy thanh trạng thái và dải mép, tránh vùng kéo bảng thông báo của hệ thống (đo ~11 dp trên Samsung One UI). */
-        const val STATUS_BAR_GESTURE_GAP_DP = 16f
+        const val STATUS_BAR_GESTURE_GAP_DP = 8f // chủ dự án 2026-11-30: 16 → 8 dp để dải lên cao hơn; thử lại trên SM-A176B
     }
 }
