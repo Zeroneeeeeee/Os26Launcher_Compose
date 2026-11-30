@@ -616,7 +616,7 @@
     <string name="onboarding_continue">Tiếp tục</string>
     <string name="onboarding_set_default">Đặt làm mặc định</string>
     <string name="onboarding_later">Để sau</string>
-    <string name="onboarding_go_settings">Vào Cài đặt</string>
+    <string name="onboarding_go_home">Về màn hình chính</string>
     <string name="onboarding_welcome_title">Giao diện kính lỏng cho điện thoại của bạn</string>
     <string name="onboarding_welcome_subtitle">Biểu tượng trong suốt, hình nền sống động và hiệu ứng mượt mà — chỉ vài bước để bắt đầu.</string>
     <string name="onboarding_icon_style_title">Chọn kiểu icon</string>

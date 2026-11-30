@@ -625,7 +625,7 @@
     <string name="onboarding_continue">Continuar</string>
     <string name="onboarding_set_default">Establecer como predeterminado</string>
     <string name="onboarding_later">Más tarde</string>
-    <string name="onboarding_go_settings">Ir a Ajustes</string>
+    <string name="onboarding_go_home">Ir a la pantalla de inicio</string>
     <string name="onboarding_welcome_title">Un aspecto de cristal líquido para tu teléfono</string>
     <string name="onboarding_welcome_subtitle">Iconos transparentes, fondos vivos y efectos fluidos: solo unos pasos para empezar.</string>
     <string name="onboarding_icon_style_title">Elige un estilo de iconos</string>

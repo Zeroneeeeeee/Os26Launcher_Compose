@@ -20,7 +20,7 @@ enum class OnboardingStep(
     DEFAULT_LAUNCHER(R.string.onboarding_set_default, R.string.onboarding_later, showBack = true, showSkip = true),
 
     /** Bước cuối: không có "Bỏ qua" (plan OB Q2). */
-    DONE(R.string.onboarding_go_settings, null, showBack = true, showSkip = false);
+    DONE(R.string.onboarding_go_home, null, showBack = true, showSkip = false);
 
     /** 0..4, cho `DsStepIndicatorView.currentStep`. */
     val index: Int get() = ordinal

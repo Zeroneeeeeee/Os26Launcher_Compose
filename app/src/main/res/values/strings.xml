@@ -661,7 +661,7 @@
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_set_default">Set as default</string>
     <string name="onboarding_later">Later</string>
-    <string name="onboarding_go_settings">Go to Settings</string>
+    <string name="onboarding_go_home">Go to Home Screen</string>
     <string name="onboarding_welcome_title">A liquid glass look for your phone</string>
     <string name="onboarding_welcome_subtitle">Clear icons, vivid wallpapers and smooth effects — just a few steps to get started.</string>
     <string name="onboarding_icon_style_title">Choose an icon style</string>

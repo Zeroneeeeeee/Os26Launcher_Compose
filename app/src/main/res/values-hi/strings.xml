@@ -621,7 +621,7 @@
     <string name="onboarding_continue">जारी रखें</string>
     <string name="onboarding_set_default">डिफ़ॉल्ट बनाएं</string>
     <string name="onboarding_later">बाद में</string>
-    <string name="onboarding_go_settings">सेटिंग में जाएं</string>
+    <string name="onboarding_go_home">होम स्क्रीन पर जाएं</string>
     <string name="onboarding_welcome_title">आपके फ़ोन के लिए लिक्विड ग्लास का रूप</string>
     <string name="onboarding_welcome_subtitle">पारदर्शी आइकॉन, जीवंत वॉलपेपर और स्मूद इफ़ेक्ट — शुरू करने के लिए बस कुछ कदम।</string>
     <string name="onboarding_icon_style_title">आइकन शैली चुनें</string>

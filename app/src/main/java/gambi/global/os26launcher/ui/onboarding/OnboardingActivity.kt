@@ -20,6 +20,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import gambi.global.os26launcher.core.ui.reassertEdgeToEdge
 import gambi.global.os26launcher.domain.repository.DefaultLauncherRepository
+import gambi.global.os26launcher.ui.home.HomeEntry
+import gambi.global.os26launcher.ui.home.HomeWarmup
 import gambi.global.os26launcher.ui.language.AppLanguages
 import gambi.global.os26launcher.ui.onboarding.compose.OnboardingActions
 import gambi.global.os26launcher.ui.onboarding.compose.OnboardingScreen
@@ -46,6 +48,10 @@ class OnboardingActivity : AppCompatActivity() {
 
     @Inject
     lateinit var defaultLauncherRepository: DefaultLauncherRepository
+
+    /** ST: làm nóng Home ở bước 0.5 (đường icon app không qua `onResume` của trang chủ Cài đặt, nơi Hero Card được làm nóng). */
+    @Inject
+    lateinit var homeWarmup: HomeWarmup
 
     private lateinit var defaultLauncher: DefaultLauncherAction
     private var stepChangedAt = 0L
@@ -105,18 +111,19 @@ class OnboardingActivity : AppCompatActivity() {
                     viewModel.step.collect {
                         if (!first) stepChangedAt = SystemClock.uptimeMillis()
                         first = false
+                        // ST (2026-11-30): "Về màn hình chính" mở Home dựng mới + màn "Xin chào". Mở app từ icon thì Cài đặt bị Onboarding che ngay,
+                        // trang chủ Cài đặt không resume nên không làm nóng (HW): Home phải tự giải mã ảnh nền, màn chào và lưới nằm trên nền tối
+                        // tới sau khi viết xong "hello". Tới 0.5 ảnh nền đã chọn xong (0.3): giải mã sẵn ảnh nền + bản mờ (kính, màn chào) + icon.
+                        if (it == OnboardingStep.DONE) homeWarmup.warmAfterNextFrame(this@OnboardingActivity)
                     }
                 }
                 launch {
                     viewModel.events.collect { event ->
                         when (event) {
                             OnboardingEvent.Close -> {
-                                // WI (chủ dự án 2026-11-18, thay HC Q3): xong Onboarding thì vào Cài đặt. CLEAR_TOP + SINGLE_TOP: mở từ Cài đặt
-                                // (icon app) thì đưa đúng màn Cài đặt bên dưới lên, không tạo bản thứ hai; mở từ Home thì Cài đặt mở trên Home.
-                                startActivity(
-                                    Intent(this@OnboardingActivity, SettingsActivity::class.java)
-                                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                )
+                                // ST (chủ dự án 2026-11-30, quay lại thiết kế gốc OB; thay WI "vào Cài đặt"): xong Onboarding thì về lưới Home, CÓ
+                                // màn "Xin chào" (lần đầu mở app) như Hero Card. Mở từ Home: đưa Home (singleTask) lên lại.
+                                HomeEntry.open(this@OnboardingActivity)
                                 finish()
                             }
                             OnboardingEvent.RequestDefaultLauncher -> {

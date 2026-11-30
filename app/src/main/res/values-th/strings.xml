@@ -617,7 +617,7 @@
     <string name="onboarding_continue">ต่อไป</string>
     <string name="onboarding_set_default">ตั้งเป็นค่าเริ่มต้น</string>
     <string name="onboarding_later">ไว้ทีหลัง</string>
-    <string name="onboarding_go_settings">ไปที่การตั้งค่า</string>
+    <string name="onboarding_go_home">ไปที่หน้าจอหลัก</string>
     <string name="onboarding_welcome_title">ดีไซน์กระจกเหลวสำหรับโทรศัพท์ของคุณ</string>
     <string name="onboarding_welcome_subtitle">ไอคอนโปร่งใส วอลเปเปอร์มีชีวิตชีวา และเอฟเฟกต์ลื่นไหล — แค่ไม่กี่ขั้นตอนก็เริ่มได้</string>
     <string name="onboarding_icon_style_title">เลือกสไตล์ไอคอน</string>
