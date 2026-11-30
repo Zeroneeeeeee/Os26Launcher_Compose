@@ -96,12 +96,14 @@ internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null,
 @Composable
 internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
     val t by animateFloatAsState(if (hover) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 900f), label = "stackHover")
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Chỉ tấm kính căn giữa; nội dung giữ căn trên-trái: ở Today, dấu "−" của widget nằm TRONG [content] (căn giữa thì dấu lệch vào giữa thẻ).
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         if (t > 0f) {
             val w = maxWidth * STACK_HOVER_PLATE_SCALE
             val h = maxHeight * STACK_HOVER_PLATE_SCALE
             Box(
                 Modifier
+                    .align(Alignment.Center)
                     .requiredSize(w, h)
                     .graphicsLayer {
                         val s = 0.6f + 0.4f * t

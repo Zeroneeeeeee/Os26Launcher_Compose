@@ -214,6 +214,9 @@ class HomeActivity : AppCompatActivity() {
     private val todayStackEditorProgress = androidx.compose.animation.core.Animatable(0f)
     private val todayEditorStackId = androidx.compose.runtime.mutableStateOf<Long?>(null)
 
+    /** Sửa lỗi: chế độ Sửa ngăn xếp của Today đang mở, dạng State (đọc được trong graphicsLayer); gán trong [TodayStackOverlays]. */
+    private val todayEditorOpen = androidx.compose.runtime.mutableStateOf(false)
+
     /** SS R3: menu / chế độ Sửa ngăn xếp của Today đang hiện hoặc đang thu (đổi giá trị chỉ khi qua 0: không dựng lại gốc mỗi khung). */
     private val todayStackOverlayOn = androidx.compose.runtime.derivedStateOf {
         todayStackEditorProgress.value > 0f || todayStackMenuProgress.value > 0f
@@ -737,8 +740,11 @@ class HomeActivity : AppCompatActivity() {
             onStackPageChanged = viewModel::onStackPageChanged,
             onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
             hiddenStackId = {
-                val open = viewModel.uiState.value.stackEditor?.stackId?.let(TodayWidget::isTodayId) == true
-                if (open || todayStackEditorProgress.value > 0f) todayEditorStackId.value else null
+                // Đọc CẢ HAI State, không dừng sớm: lambda này tạo một lần (todayActions lazy) và chạy trong graphicsLayer, chỉ chạy lại khi State
+                // đã đọc đổi. Trước đây đọc `uiState.value` (không theo dõi được) và `||` bỏ qua tiến độ → thoát xong ô ngăn xếp kẹt ở alpha 0.
+                val progress = todayStackEditorProgress.value
+                val open = todayEditorOpen.value
+                if (open || progress > 0f) todayEditorStackId.value else null
             }
         )
     }
@@ -760,6 +766,7 @@ class HomeActivity : AppCompatActivity() {
         val stack = shownId?.let { id -> todayModel.entries.firstOrNull { it.id == id }?.asPlacedStack() }
         val states = stackStatesRef?.value.orEmpty()
         androidx.compose.runtime.LaunchedEffect(editor) { editor?.let { todayEditorStackId.value = it.stackId } }
+        androidx.compose.runtime.SideEffect { todayEditorOpen.value = editor != null }
         androidx.compose.runtime.LaunchedEffect(editor, stack?.children?.size) {
             if (editor != null && (stack == null || stack.children.size < 2)) viewModel.closeStackEditor() // còn 1 widget: ngăn xếp đã giải tán
         }
