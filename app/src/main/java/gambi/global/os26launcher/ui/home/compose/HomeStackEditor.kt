@@ -42,6 +42,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.SideEffect
+import gambi.global.os26launcher.domain.model.PlacedWidget
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -167,6 +171,16 @@ private fun StackEditorContent(
     var pickedId by remember { mutableStateOf<Long?>(null) }
     var pickedY by remember { mutableFloatStateOf(0f) }
     val ids: List<Long> = if (reordering) order.toList() else childIds
+    // Vòng sửa 2: id đã thấy (widget mới phình ra) và widget đang rời (vừa xóa).
+    val known = remember { HashSet(childIds) }
+    val leaving = remember { mutableStateListOf<LeavingItem>() }
+    val lastChildren = remember { arrayListOf<PlacedWidget>().apply { addAll(s.children) } }
+    LaunchedEffect(childIds) {
+        val now = childIds.toHashSet()
+        lastChildren.forEachIndexed { index, c -> if (c.itemId !in now) leaving.add(LeavingItem(c, index.toFloat())) }
+        lastChildren.clear()
+        lastChildren.addAll(s.children)
+    }
 
     // Số con đổi: thêm (về widget mới ở cuối), bớt (kẹp lại trong danh sách).
     val lastSize = remember { intArrayOf(childIds.size) }
@@ -318,57 +332,47 @@ private fun StackEditorContent(
                 }
         ) {
             val r = iconSizePx * MINUS_BADGE_RATIO / 2f
+            val removeLabel = stringResource(R.string.widget_remove_title)
             ids.forEachIndexed { i, id ->
                 // Không `return@key` trong `key {}` (composable inline): trình biên dịch để sót dấu `$$$$$NON_LOCAL_RETURN$$$$$`, D8 từ chối class.
                 key(id) {
                     val child = byId[id]
                     val slot by animateFloatAsState(i.toFloat(), spring(dampingRatio = 0.85f, stiffness = SLOT_STIFFNESS), label = "stackSlot")
+                    // Vòng sửa 2: widget vừa thêm (không có lúc mở chế độ) phình ra tại chỗ.
+                    val isNew = remember { id !in known }
+                    SideEffect { known.add(id) }
+                    val appear = remember { Animatable(if (isNew) 0f else 1f) }
+                    LaunchedEffect(Unit) { if (appear.value < 1f) appear.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = APPEAR_STIFFNESS)) }
                     val picked = id == pickedId
                     val dist = abs(slot - scroll.value)
                     if (child != null && (picked || dist <= RENDER_RANGE)) {
                         val y = if (picked) pickedY else peek + (slot - scroll.value) * step
                         val itemAlpha = if (picked) 1f else (1f - NEIGHBOR_DIM * minOf(1f, dist)) * (if (dist < 0.5f) 1f else p)
-                        Box(
-                            Modifier
-                                .zIndex(if (picked) 1f else 0f)
-                                .offset { IntOffset(padX.roundToInt(), y.roundToInt()) }
-                                .size(dpOf(cardW), dpOf(cardH + labelH))
-                                .graphicsLayer {
-                                    alpha = itemAlpha.coerceIn(0f, 1f)
-                                    val k = if (picked) PICKED_SCALE else 1f
-                                    scaleX = k
-                                    scaleY = k
-                                }
-                                .homeJiggle(jiggling && !picked, WIDGET_JIGGLE_SCALE)
-                        ) {
-                            // Vẽ widget ở cỡ THẬT rồi thu theo [fit] quanh góc trên trái (renderer bố cục theo cỡ ô, không vẽ lại theo cỡ nhỏ).
-                            Box(Modifier.size(dpOf(cardW), dpOf(cardH))) {
-                                Box(
-                                    Modifier
-                                        .wrapContentSize(Alignment.TopStart, unbounded = true)
-                                        .requiredSize(dpOf(baseW), dpOf(baseH))
-                                        .graphicsLayer {
-                                            scaleX = fit
-                                            scaleY = fit
-                                            transformOrigin = TransformOrigin(0f, 0f)
-                                        }
-                                ) { WidgetCardContent(child, onClick = null) }
-                            }
-                            BasicText(
-                                stringResource(widgetKindNameRes(child.kind)),
-                                style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .offset { IntOffset(0, (cardH + LABEL_GAP_DP * d).roundToInt()) }
-                                    .width(dpOf(cardW))
-                            )
-                            HomeRemoveBadge(
-                                iconSizePx, r / 2f, r / 2f, stringResource(R.string.widget_remove_title),
-                                visible = active && p > JIGGLE_FROM && !picked
-                            ) { onRemoveChild(id) }
-                        }
+                        val a0 = appear.value
+                        StackEditorItem(
+                            child = child, x = padX, y = y, cardW = cardW, cardH = cardH, labelH = labelH, baseW = baseW, baseH = baseH, fit = fit,
+                            alpha = itemAlpha * a0.coerceIn(0f, 1f),
+                            scale = (if (picked) PICKED_SCALE else 1f) * (ENTER_SCALE + (1f - ENTER_SCALE) * a0),
+                            front = picked, jiggle = jiggling && !picked, iconSizePx = iconSizePx, badgeR = r, removeLabel = removeLabel,
+                            badgeVisible = active && p > JIGGLE_FROM && !picked
+                        ) { onRemoveChild(id) }
                     }
+                }
+            }
+            // Vòng sửa 2: widget vừa xóa thu nhỏ + mờ tại chỗ cũ, widget sau trượt lên lấp chỗ (lò xo của slot).
+            leaving.forEach { l ->
+                key("leaving", l.child.itemId) {
+                    val exit = remember { Animatable(1f) }
+                    LaunchedEffect(Unit) {
+                        exit.animateTo(0f, tween(EXIT_MS))
+                        leaving.remove(l)
+                    }
+                    val e = exit.value
+                    StackEditorItem(
+                        child = l.child, x = padX, y = peek + (l.slot - scroll.value) * step, cardW = cardW, cardH = cardH, labelH = labelH,
+                        baseW = baseW, baseH = baseH, fit = fit, alpha = e.coerceIn(0f, 1f), scale = EXIT_SCALE + (1f - EXIT_SCALE) * e,
+                        front = false, jiggle = false, iconSizePx = iconSizePx, badgeR = r, removeLabel = removeLabel, badgeVisible = false
+                    ) {}
                 }
             }
             StackDots(
@@ -433,6 +437,85 @@ private fun StackEditorContent(
     }
 }
 
+/** Vòng sửa 2: widget vừa xóa khỏi chế độ Sửa ngăn xếp, vẽ ở chỗ cũ ([slot]) trong lúc thu về. */
+private class LeavingItem(val child: PlacedWidget, val slot: Float)
+
+/**
+ * Một widget trong chế độ Sửa ngăn xếp: thẻ (vẽ cỡ thật rồi thu theo [fit]), tên loại, dấu "−". Vòng sửa 2 (chủ dự án 2026-11-30, dấu "−" bị cắt
+ * ở widget kề / khi đang vuốt): lớp của item có alpha < 1 (widget kề, đang vuốt) vẽ qua bộ đệm riêng CỠ BẰNG item, nên phần dấu "−" nhô ra
+ * ngoài góc bị cắt. Item nới khung [BADGE_MARGIN_DP] về trên / trái để dấu nằm trọn trong lớp.
+ */
+@Composable
+private fun StackEditorItem(
+    child: PlacedWidget,
+    x: Float,
+    y: Float,
+    cardW: Float,
+    cardH: Float,
+    labelH: Float,
+    baseW: Float,
+    baseH: Float,
+    fit: Float,
+    alpha: Float,
+    scale: Float,
+    front: Boolean,
+    jiggle: Boolean,
+    iconSizePx: Int,
+    badgeR: Float,
+    removeLabel: String,
+    badgeVisible: Boolean,
+    onRemove: () -> Unit
+) {
+    val density = LocalDensity.current
+    val m = BADGE_MARGIN_DP * density.density
+    val dpOf = { px: Float -> with(density) { px.toDp() } }
+    Box(
+        Modifier
+            .zIndex(if (front) 1f else 0f)
+            .offset { IntOffset((x - m).roundToInt(), (y - m).roundToInt()) }
+            .size(dpOf(cardW + m), dpOf(cardH + labelH + m))
+            .graphicsLayer {
+                this.alpha = alpha.coerceIn(0f, 1f)
+                scaleX = scale
+                scaleY = scale
+                // Phóng / thu quanh tâm thẻ (không quanh tâm khung đã nới).
+                transformOrigin = TransformOrigin((m + cardW / 2f) / (cardW + m), (m + cardH / 2f) / (cardH + labelH + m))
+            }
+            .homeJiggle(jiggle, WIDGET_JIGGLE_SCALE)
+    ) {
+        Box(Modifier.padding(start = dpOf(m), top = dpOf(m))) {
+            // Vẽ widget ở cỡ THẬT rồi thu theo [fit] quanh góc trên trái (renderer bố cục theo cỡ ô, không vẽ lại theo cỡ nhỏ).
+            Box(Modifier.size(dpOf(cardW), dpOf(cardH))) {
+                Box(
+                    Modifier
+                        .wrapContentSize(Alignment.TopStart, unbounded = true)
+                        .requiredSize(dpOf(baseW), dpOf(baseH))
+                        .graphicsLayer {
+                            scaleX = fit
+                            scaleY = fit
+                            transformOrigin = TransformOrigin(0f, 0f)
+                        }
+                ) { WidgetCardContent(child, onClick = null) }
+            }
+            BasicText(
+                stringResource(widgetKindNameRes(child.kind)),
+                style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .offset { IntOffset(0, (cardH + LABEL_GAP_DP * density.density).roundToInt()) }
+                    .width(dpOf(cardW))
+            )
+        }
+        HomeRemoveBadge(iconSizePx, m + badgeR / 2f, m + badgeR / 2f, removeLabel, visible = badgeVisible, onClick = onRemove)
+    }
+}
+
+private const val BADGE_MARGIN_DP = 16f
+private const val APPEAR_STIFFNESS = 500f
+private const val ENTER_SCALE = 0.6f
+private const val EXIT_SCALE = 0.6f
+private const val EXIT_MS = 200
 private const val OPEN_DAMPING = 0.8f
 private const val OPEN_STIFFNESS = 380f
 private const val CLOSE_STIFFNESS = 500f
