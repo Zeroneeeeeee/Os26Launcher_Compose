@@ -177,7 +177,7 @@ internal fun HomeStackMenu(
         }
         MenuPlacer(a, p) { above ->
             val rows = listOf<@Composable () -> Unit>(
-                { MenuRow(stringResource(R.string.stack_menu_edit), iconRes = R.drawable.ic_shortcut_menu_edit_home) { onAction(StackMenuAction.EditStack) } },
+                { MenuRow(stringResource(R.string.stack_menu_edit), iconRes = R.drawable.ic_shortcut_menu_edit_stack) { onAction(StackMenuAction.EditStack) } },
                 { MenuRow(stringResource(R.string.menu_edit_home), iconRes = R.drawable.ic_shortcut_menu_edit_home) { onAction(StackMenuAction.EditHome) } },
                 {
                     MenuRow(stringResource(R.string.stack_menu_remove), iconRes = R.drawable.ic_shortcut_menu_uninstall, destructive = true) {
