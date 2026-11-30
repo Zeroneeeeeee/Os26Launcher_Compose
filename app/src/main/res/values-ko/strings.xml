@@ -554,9 +554,11 @@
     <string name="wn_toast_blocked">앱 알림이 꺼져 있거나 차단되어 있습니다. 앱 알림 설정에서 켜세요.</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">사진</string>
-    <string name="ph_empty_title">탭하여 사진 선택</string>
-    <string name="ph_desc_empty">사진, 아직 사진 없음, 탭하여 선택</string>
+    <string name="ph_empty_title">탭하여 내 사진 표시</string>
+    <string name="ph_desc_empty">사진, 사진 접근 권한 없음, 탭하여 허용</string>
     <string name="ph_desc_photos">사진, %1$d장</string>
+    <string name="ph_empty_library">라이브러리에 사진이 없습니다</string>
+    <string name="ph_desc_photo">라이브러리의 사진, 탭하여 갤러리에서 열기</string>
     <string name="ph_activity_title">위젯 사진</string>
     <string name="ph_add_photo">+ 사진 추가</string>
     <string name="ph_choose_photo">사진 선택</string>
@@ -694,9 +696,9 @@
     <string name="wp_weather_wide_title">시간별 예보</string>
     <string name="wp_weather_wide_desc">현재 날씨와 앞으로 몇 시간.</string>
     <string name="wp_photo_small_title">사진</string>
-    <string name="wp_photo_small_desc">사진 또는 매시간 바뀌는 앨범을 표시합니다.</string>
+    <string name="wp_photo_small_desc">라이브러리의 사진을 무작위로 표시하며 10초마다 바뀝니다.</string>
     <string name="wp_photo_wide_title">와이드 사진</string>
-    <string name="wp_photo_wide_desc">매시간 바뀌는 넓은 사진 또는 앨범.</string>
+    <string name="wp_photo_wide_desc">라이브러리의 넓은 사진을 무작위로 표시하며 10초마다 바뀝니다.</string>
     <string name="today_recents_empty">최근에 연 앱이 여기에 표시됩니다</string>
     <string name="today_recents_name">최근 앱</string>
     <string name="today_recents_small_title">앱 4개</string>
@@ -751,6 +753,8 @@
     <string name="perm_blocked_contacts_message">검색에서 연락처를 찾고 바로 전화할 수 있습니다. 데이터는 이 휴대전화에만 있습니다.</string>
     <string name="perm_blocked_notifications_title">알림 권한 필요</string>
     <string name="perm_blocked_notifications_message">아침 날씨 예보와 내일 날씨 알림에 사용됩니다.</string>
+    <string name="perm_blocked_photos_title">사진 권한 필요</string>
+    <string name="perm_blocked_photos_message">사진 위젯에 사진 라이브러리의 무작위 사진을 보여 줍니다. 사진은 이 휴대전화에만 있습니다.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">새로고침</string>
     <string name="wx_refresh_interval">새로고침 간격</string>

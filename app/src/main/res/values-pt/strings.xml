@@ -560,9 +560,11 @@
     <string name="wn_toast_blocked">As notificações do app estão desativadas ou bloqueadas. Ative nas configurações de notificação do app.</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">Fotos</string>
-    <string name="ph_empty_title">Toque para escolher fotos</string>
-    <string name="ph_desc_empty">Fotos, nenhuma foto ainda, toque para escolher</string>
+    <string name="ph_empty_title">Toque para mostrar suas fotos</string>
+    <string name="ph_desc_empty">Fotos, sem acesso às fotos, toque para permitir</string>
     <string name="ph_desc_photos">Fotos, %1$d fotos</string>
+    <string name="ph_empty_library">Nenhuma foto na sua galeria</string>
+    <string name="ph_desc_photo">Foto da sua galeria, toque para abrir na Galeria</string>
     <string name="ph_activity_title">Fotos do widget</string>
     <string name="ph_add_photo">+ Adicionar fotos</string>
     <string name="ph_choose_photo">Escolher fotos</string>
@@ -702,9 +704,9 @@
     <string name="wp_weather_wide_title">Previsão por hora</string>
     <string name="wp_weather_wide_desc">O tempo atual e as próximas horas.</string>
     <string name="wp_photo_small_title">Foto</string>
-    <string name="wp_photo_small_desc">Mostra uma foto ou um álbum que muda a cada hora.</string>
+    <string name="wp_photo_small_desc">Mostra fotos aleatórias da sua galeria que mudam a cada 10 segundos.</string>
     <string name="wp_photo_wide_title">Foto larga</string>
-    <string name="wp_photo_wide_desc">Uma foto ou álbum mais largo que muda a cada hora.</string>
+    <string name="wp_photo_wide_desc">Fotos aleatórias mais largas da sua galeria que mudam a cada 10 segundos.</string>
     <string name="today_recents_empty">Os apps que você abriu recentemente aparecerão aqui</string>
     <string name="today_recents_name">Apps recentes</string>
     <string name="today_recents_small_title">4 apps</string>
@@ -761,6 +763,8 @@
     <string name="perm_blocked_contacts_message">Para buscar e ligar para seus contatos. Eles ficam só neste celular.</string>
     <string name="perm_blocked_notifications_title">Permissão de notificações necessária</string>
     <string name="perm_blocked_notifications_message">Para a previsão da manhã e o aviso do clima de amanhã.</string>
+    <string name="perm_blocked_photos_title">Permissão de fotos necessária</string>
+    <string name="perm_blocked_photos_message">Para mostrar uma foto aleatória da sua galeria no widget Fotos. Elas ficam só neste celular.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Atualização</string>
     <string name="wx_refresh_interval">Atualizar a cada</string>

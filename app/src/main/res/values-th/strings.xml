@@ -554,9 +554,11 @@
     <string name="wn_toast_blocked">การแจ้งเตือนของแอปถูกปิดหรือบล็อก เปิดได้ในการตั้งค่าการแจ้งเตือนของแอป</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">รูปภาพ</string>
-    <string name="ph_empty_title">แตะเพื่อเลือกรูป</string>
-    <string name="ph_desc_empty">รูปภาพ ยังไม่มีรูป แตะเพื่อเลือก</string>
+    <string name="ph_empty_title">แตะเพื่อแสดงรูปของคุณ</string>
+    <string name="ph_desc_empty">รูปภาพ ยังไม่มีสิทธิ์เข้าถึงรูป แตะเพื่ออนุญาต</string>
     <string name="ph_desc_photos">รูปภาพ %1$d รูป</string>
+    <string name="ph_empty_library">ไม่มีรูปในคลังภาพ</string>
+    <string name="ph_desc_photo">รูปจากคลังภาพ แตะเพื่อเปิดในแกลเลอรี</string>
     <string name="ph_activity_title">รูปของวิดเจ็ต</string>
     <string name="ph_add_photo">+ เพิ่มรูป</string>
     <string name="ph_choose_photo">เลือกรูป</string>
@@ -694,9 +696,9 @@
     <string name="wp_weather_wide_title">พยากรณ์รายชั่วโมง</string>
     <string name="wp_weather_wide_desc">สภาพอากาศปัจจุบันและอีกไม่กี่ชั่วโมงข้างหน้า</string>
     <string name="wp_photo_small_title">รูปภาพ</string>
-    <string name="wp_photo_small_desc">แสดงรูปภาพหรืออัลบั้มที่เปลี่ยนทุกชั่วโมง</string>
+    <string name="wp_photo_small_desc">แสดงรูปแบบสุ่มจากคลังภาพ เปลี่ยนทุก 10 วินาที</string>
     <string name="wp_photo_wide_title">รูปภาพแบบกว้าง</string>
-    <string name="wp_photo_wide_desc">รูปภาพหรืออัลบั้มแบบกว้างที่เปลี่ยนทุกชั่วโมง</string>
+    <string name="wp_photo_wide_desc">รูปแบบสุ่มขนาดกว้างจากคลังภาพ เปลี่ยนทุก 10 วินาที</string>
     <string name="today_recents_empty">แอปที่คุณเปิดล่าสุดจะแสดงที่นี่</string>
     <string name="today_recents_name">แอปล่าสุด</string>
     <string name="today_recents_small_title">4 แอป</string>
@@ -751,6 +753,8 @@
     <string name="perm_blocked_contacts_message">เพื่อค้นหาและโทรหารายชื่อได้เร็ว ข้อมูลอยู่ในเครื่องนี้เท่านั้น</string>
     <string name="perm_blocked_notifications_title">ต้องใช้สิทธิ์การแจ้งเตือน</string>
     <string name="perm_blocked_notifications_message">สำหรับพยากรณ์อากาศตอนเช้าและแจ้งเตือนอากาศของวันพรุ่งนี้</string>
+    <string name="perm_blocked_photos_title">ต้องใช้สิทธิ์รูปภาพ</string>
+    <string name="perm_blocked_photos_message">เพื่อแสดงรูปแบบสุ่มจากคลังภาพในวิดเจ็ตรูปภาพ รูปอยู่ในเครื่องนี้เท่านั้น</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">รีเฟรช</string>
     <string name="wx_refresh_interval">รีเฟรชทุก</string>

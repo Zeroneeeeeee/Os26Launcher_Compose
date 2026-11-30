@@ -597,9 +597,11 @@
     <string name="wn_toast_blocked">The app\'s notifications are off or blocked. Turn them on in the app\'s notification settings.</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">Photos</string>
-    <string name="ph_empty_title">Tap to choose photos</string>
-    <string name="ph_desc_empty">Photos, no photos yet, tap to choose</string>
+    <string name="ph_empty_title">Tap to show your photos</string>
+    <string name="ph_desc_empty">Photos, no photo access, tap to allow</string>
     <string name="ph_desc_photos">Photos, %1$d photos</string>
+    <string name="ph_empty_library">No photos in your library</string>
+    <string name="ph_desc_photo">Photo from your library, tap to open in Gallery</string>
     <string name="ph_activity_title">Widget photos</string>
     <string name="ph_add_photo">+ Add photos</string>
     <string name="ph_choose_photo">Choose photos</string>
@@ -767,9 +769,9 @@
     <string name="wp_weather_wide_title">Hourly forecast</string>
     <string name="wp_weather_wide_desc">Current weather and the next few hours.</string>
     <string name="wp_photo_small_title">Photo</string>
-    <string name="wp_photo_small_desc">Shows a photo or an album that changes every hour.</string>
+    <string name="wp_photo_small_desc">Shows random photos from your library, changing every 10 seconds.</string>
     <string name="wp_photo_wide_title">Wide photo</string>
-    <string name="wp_photo_wide_desc">A wider photo or album that changes every hour.</string>
+    <string name="wp_photo_wide_desc">Wider random photos from your library, changing every 10 seconds.</string>
     <string name="today_recents_empty">Apps you opened recently will appear here</string>
     <string name="today_recents_name">Recent apps</string>
     <string name="today_recents_small_title">4 apps</string>
@@ -786,6 +788,8 @@
     <string name="perm_blocked_contacts_message">Lets Search find and call your contacts. They stay on this phone.</string>
     <string name="perm_blocked_notifications_title">Notification permission needed</string>
     <string name="perm_blocked_notifications_message">Used for the morning forecast and tomorrow\'s weather heads-up.</string>
+    <string name="perm_blocked_photos_title">Photos permission needed</string>
+    <string name="perm_blocked_photos_message">Shows a random photo from your library in the Photos widget. Photos stay on this phone.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Refresh</string>
     <string name="wx_refresh_interval">Refresh every</string>

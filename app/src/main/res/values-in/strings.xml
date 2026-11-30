@@ -554,9 +554,11 @@
     <string name="wn_toast_blocked">Notifikasi aplikasi dinonaktifkan atau diblokir. Aktifkan di setelan notifikasi aplikasi.</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">Foto</string>
-    <string name="ph_empty_title">Ketuk untuk memilih foto</string>
-    <string name="ph_desc_empty">Foto, belum ada foto, ketuk untuk memilih</string>
+    <string name="ph_empty_title">Ketuk untuk menampilkan foto Anda</string>
+    <string name="ph_desc_empty">Foto, tidak ada akses foto, ketuk untuk mengizinkan</string>
     <string name="ph_desc_photos">Foto, %1$d foto</string>
+    <string name="ph_empty_library">Tidak ada foto di galeri Anda</string>
+    <string name="ph_desc_photo">Foto dari galeri Anda, ketuk untuk membuka di Galeri</string>
     <string name="ph_activity_title">Foto widget</string>
     <string name="ph_add_photo">+ Tambahkan foto</string>
     <string name="ph_choose_photo">Pilih foto</string>
@@ -694,9 +696,9 @@
     <string name="wp_weather_wide_title">Prakiraan per jam</string>
     <string name="wp_weather_wide_desc">Cuaca saat ini dan beberapa jam ke depan.</string>
     <string name="wp_photo_small_title">Foto</string>
-    <string name="wp_photo_small_desc">Menampilkan foto atau album yang berganti setiap jam.</string>
+    <string name="wp_photo_small_desc">Menampilkan foto acak dari galeri Anda yang berganti setiap 10 detik.</string>
     <string name="wp_photo_wide_title">Foto lebar</string>
-    <string name="wp_photo_wide_desc">Foto atau album lebar yang berganti setiap jam.</string>
+    <string name="wp_photo_wide_desc">Foto acak lebar dari galeri Anda yang berganti setiap 10 detik.</string>
     <string name="today_recents_empty">Aplikasi yang baru Anda buka akan muncul di sini</string>
     <string name="today_recents_name">Aplikasi terbaru</string>
     <string name="today_recents_small_title">4 aplikasi</string>
@@ -751,6 +753,8 @@
     <string name="perm_blocked_contacts_message">Agar Penelusuran bisa mencari dan menelepon kontak. Data tetap di ponsel ini.</string>
     <string name="perm_blocked_notifications_title">Izin notifikasi diperlukan</string>
     <string name="perm_blocked_notifications_message">Untuk prakiraan cuaca pagi dan pengingat cuaca besok.</string>
+    <string name="perm_blocked_photos_title">Izin foto diperlukan</string>
+    <string name="perm_blocked_photos_message">Untuk menampilkan foto acak dari galeri Anda di widget Foto. Foto tetap di ponsel ini.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Muat ulang</string>
     <string name="wx_refresh_interval">Muat ulang setiap</string>

@@ -29,6 +29,7 @@ import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
+import android.net.Uri
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -80,7 +81,8 @@ import gambi.global.os26launcher.ui.widget.host.AppWidgetFlowState
 import gambi.global.os26launcher.ui.weather.WeatherSheetController
 import gambi.global.os26launcher.ui.home.compose.HomeWidgetPicker
 import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
-import gambi.global.os26launcher.ui.photo.PhotoWidgetActivity
+import gambi.global.os26launcher.data.photo.GalleryPhotos
+import gambi.global.os26launcher.ui.widget.PhotoWidgetHub
 import kotlinx.coroutines.flow.MutableSharedFlow
 import gambi.global.os26launcher.ui.home.compose.HomeDragActions
 import gambi.global.os26launcher.ui.home.compose.HomeIcons
@@ -187,6 +189,7 @@ class HomeActivity : AppCompatActivity() {
     // B21: mở hộp quyền / trang ứng dụng là rời Home; lần resume ngay sau đó không hỏi "Đặt làm màn hình chính".
     private val locationPermission = PermissionRequester(this, PermissionKind.LOCATION) { defaultPrompt.skipNextResume() }
     private val contactsPermission = PermissionRequester(this, PermissionKind.CONTACTS) { defaultPrompt.skipNextResume() }
+    private val photosPermission = PermissionRequester(this, PermissionKind.PHOTOS) { defaultPrompt.skipNextResume() } // widget Ảnh
 
     private lateinit var hostedWidgets: HostedWidgetViews
     private lateinit var appWidgetFlow: AppWidgetFlowController
@@ -729,6 +732,7 @@ class HomeActivity : AppCompatActivity() {
         if (WeatherWidgetHub.onRefreshTapped == onWeatherRefresh) WeatherWidgetHub.onRefreshTapped = null // WR: Home mới có thể đã gán của nó
         locationPermission.dismissDialog() // PM
         contactsPermission.dismissDialog()
+        photosPermission.dismissDialog()
         defaultPrompt.onDestroy()
         dismissRemoveDialog()
         super.onDestroy()
@@ -1012,9 +1016,43 @@ class HomeActivity : AppCompatActivity() {
                     weatherSheet.show()
                 }
             }
-            WidgetKind.PHOTO -> startActivity(PhotoWidgetActivity.intent(this, itemId))
+            WidgetKind.PHOTO -> onPhotoWidgetClick(itemId)
             WidgetKind.BATTERY -> if (!openBatteryUsage()) Toast.makeText(this, R.string.menu_action_failed, Toast.LENGTH_SHORT).show()
             else -> viewModel.onWidgetTapped(kind)
+        }
+    }
+
+    /**
+     * Widget Ảnh: chưa có quyền đọc ảnh thì xin (được cấp thì đọc lại thư viện ngay); có rồi thì mở ảnh đang hiện trong app Thư viện. Widget còn trống
+     * (thư viện không có ảnh, ảnh chưa giải mã xong) thì không làm gì.
+     */
+    private fun onPhotoWidgetClick(itemId: Long) {
+        if (!PhotoWidgetHub.hasAccess()) {
+            photosPermission.request { granted -> if (granted) PhotoWidgetHub.refresh() }
+            return
+        }
+        val mediaId = PhotoWidgetHub.shownPhoto(itemId) ?: return
+        if (!openInGallery(GalleryPhotos.uriOf(mediaId))) Toast.makeText(this, R.string.menu_action_failed, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Mở [uri] bằng `ACTION_VIEW`; ưu tiên app Thư viện mặc định (`CATEGORY_APP_GALLERY`) nếu nó mở được ảnh, không thì để hệ thống chọn. */
+    private fun openInGallery(uri: Uri): Boolean {
+        val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "image/*")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val gallery = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY)
+            .resolveActivity(packageManager)?.packageName
+        val preferred = gallery?.let { pkg -> Intent(view).setPackage(pkg).takeIf { it.resolveActivity(packageManager) != null } }
+        return listOfNotNull(preferred, view).any { intent ->
+            try {
+                startActivity(intent)
+                true
+            } catch (e: ActivityNotFoundException) {
+                false
+            } catch (e: SecurityException) {
+                false
+            }
         }
     }
 
