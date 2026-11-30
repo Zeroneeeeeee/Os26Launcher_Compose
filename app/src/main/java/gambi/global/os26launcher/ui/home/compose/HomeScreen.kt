@@ -767,7 +767,8 @@ internal fun HomeScreen(
                 onRemoveChild = overlays.onStackEditorRemoveChild,
                 onReorder = overlays.onReorderStack,
                 onSmartRotate = overlays.onStackSmartRotate,
-                frosted = if (PerfSwitches.noFrosted) null else folderFrosted.backdropOrNull // R4: kính mờ tĩnh dưới API 31 như bảng thư mục
+                frosted = if (PerfSwitches.noFrosted) null else folderFrosted.backdropOrNull, // R4: kính mờ tĩnh dưới API 31 như bảng thư mục
+                holdEnter = overlays.stackEditorHoldEnter
             )
             // RA2 → PD (2026-11-25): thẻ xác nhận xóa (dấu "−") chuyển lên HomeActivity, lớp trên cùng: ở đây nó nằm dưới `homeGestures` (pass
             // Initial) của Box gốc nên chạm ngoài thẻ vẫn tới lưới (thoát edit mode, nhấn giữ icon).
@@ -872,7 +873,9 @@ internal class HomeOverlayActions(
     val closeStackEditor: () -> Unit = {},
     val onStackEditorRemoveChild: (Long) -> Unit = {},
     val onReorderStack: (Long, List<Long>) -> Unit = { _, _ -> },
-    val onStackSmartRotate: (Long, Boolean) -> Unit = { _, _ -> }
+    val onStackSmartRotate: (Long, Boolean) -> Unit = { _, _ -> },
+    /** Vòng sửa 3: bảng chọn widget còn hiện (widget mới của chế độ Sửa ngăn xếp chờ bảng đóng rồi mới phình ra). */
+    val stackEditorHoldEnter: () -> Boolean = { false }
 )
 
 /** App có [key] ở đâu đó trên Home (trang, dock, trong thư mục). */

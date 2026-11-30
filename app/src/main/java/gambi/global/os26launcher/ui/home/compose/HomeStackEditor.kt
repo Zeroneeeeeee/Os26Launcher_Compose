@@ -77,6 +77,9 @@ import gambi.global.os26launcher.domain.model.StackState
 import gambi.global.os26launcher.ui.home.StackMenuState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import androidx.compose.animation.core.FastOutSlowInEasing
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -111,7 +114,9 @@ internal fun HomeStackEditor(
     onReorder: (stackId: Long, orderedChildIds: List<Long>) -> Unit,
     onSmartRotate: (stackId: Long, enabled: Boolean) -> Unit,
     /** SS R4: nền của kính mờ tĩnh dưới API 31 (ảnh chụp mờ của lớp phía sau); null = nền đang có. */
-    frosted: Backdrop? = null
+    frosted: Backdrop? = null,
+    /** Vòng sửa 3: bảng chọn widget (mở từ "+") còn hiện: widget mới chờ bảng đóng hẳn rồi mới phình ra. */
+    holdEnter: () -> Boolean = { false }
 ) {
     var shown by remember { mutableStateOf(editor) }
     // Ngăn xếp cuối cùng còn thấy: vẽ tiếp trong lúc thu về (ngăn xếp vừa giải tán thì [stack] đã null).
@@ -134,7 +139,12 @@ internal fun HomeStackEditor(
         LocalDsBackdrop provides (backdrop ?: LocalDsBackdrop.current),
         LocalDsFrostedBackdrop provides (frosted ?: LocalDsFrostedBackdrop.current)
     ) {
-        key(m.stackId) { StackEditorContent(m, s, state, progress.value, editor != null, iconSizePx, backdrop, onAdd, onExit, onCenterChanged, onRemoveChild, onReorder, onSmartRotate) }
+        key(m.stackId) {
+            StackEditorContent(
+                m, s, state, progress.value, editor != null, iconSizePx, backdrop, onAdd, onExit, onCenterChanged, onRemoveChild, onReorder, onSmartRotate,
+                holdEnter = holdEnter
+            )
+        }
     }
 }
 
@@ -152,7 +162,8 @@ private fun StackEditorContent(
     onCenterChanged: (Long, Long) -> Unit,
     onRemoveChild: (Long) -> Unit,
     onReorder: (Long, List<Long>) -> Unit,
-    onSmartRotate: (Long, Boolean) -> Unit
+    onSmartRotate: (Long, Boolean) -> Unit,
+    holdEnter: () -> Boolean = { false }
 ) {
     val density = LocalDensity.current
     val d = density.density
@@ -175,20 +186,37 @@ private fun StackEditorContent(
     val known = remember { HashSet(childIds) }
     val leaving = remember { mutableStateListOf<LeavingItem>() }
     val lastChildren = remember { arrayListOf<PlacedWidget>().apply { addAll(s.children) } }
-    LaunchedEffect(childIds) {
-        val now = childIds.toHashSet()
-        lastChildren.forEachIndexed { index, c -> if (c.itemId !in now) leaving.add(LeavingItem(c, index.toFloat())) }
+    // Vòng sửa 3: phát hiện widget vừa mất NGAY trong lần dựng này (không đợi effect một khung sau), để cùng lần dựng đó các widget còn lại
+    // chọn lò xo có trễ ([removedNow]) thay vì trượt ngay lúc hộp thoại xác nhận còn đang đóng.
+    val nowIds = childIds.toHashSet()
+    val removedNow = lastChildren.any { it.itemId !in nowIds }
+    if (removedNow) {
+        lastChildren.forEachIndexed { index, c ->
+            if (c.itemId !in nowIds && leaving.none { it.child.itemId == c.itemId }) leaving.add(LeavingItem(c, index.toFloat()))
+        }
+    }
+    SideEffect {
         lastChildren.clear()
         lastChildren.addAll(s.children)
     }
 
     // Số con đổi: thêm (về widget mới ở cuối), bớt (kẹp lại trong danh sách).
     val lastSize = remember { intArrayOf(childIds.size) }
+    val latestHoldEnter by rememberUpdatedState(holdEnter)
     LaunchedEffect(childIds.size) {
         val last = (childIds.size - 1).coerceAtLeast(0)
-        if (childIds.size > lastSize[0]) scroll.animateTo(last.toFloat(), spring(dampingRatio = 0.85f, stiffness = SCROLL_STIFFNESS))
-        else if (scroll.value > last) scroll.snapTo(last.toFloat())
+        val grew = childIds.size > lastSize[0]
         lastSize[0] = childIds.size
+        // Vòng sửa 3 (chủ dự án 2026-11-30: hoạt ảnh xong trước khi hộp thoại / bảng chọn kịp đóng): chờ lớp phủ đóng hẳn rồi mới cuộn.
+        if (grew) {
+            snapshotFlow { latestHoldEnter() }.first { !it }
+            delay(ENTER_DELAY_MS.toLong())
+            scroll.animateTo(last.toFloat(), spring(dampingRatio = 0.85f, stiffness = SCROLL_STIFFNESS))
+        } else if (scroll.value > last) {
+            snapshotFlow { isRemoveDialogShown }.first { !it }
+            delay(REMOVE_SLIDE_DELAY_MS.toLong())
+            scroll.animateTo(last.toFloat(), tween(REMOVE_SLIDE_MS, easing = FastOutSlowInEasing))
+        }
     }
     // Widget ở giữa dừng hẳn: báo (bỏ lần đầu, lúc mở chưa phải người dùng chọn).
     LaunchedEffect(Unit) {
@@ -337,12 +365,24 @@ private fun StackEditorContent(
                 // Không `return@key` trong `key {}` (composable inline): trình biên dịch để sót dấu `$$$$$NON_LOCAL_RETURN$$$$$`, D8 từ chối class.
                 key(id) {
                     val child = byId[id]
-                    val slot by animateFloatAsState(i.toFloat(), spring(dampingRatio = 0.85f, stiffness = SLOT_STIFFNESS), label = "stackSlot")
+                    // Vừa xóa một widget: chờ hộp thoại đóng + widget rời thu một nhịp rồi mới trượt lên (như Today, EXIT_SLIDE_DELAY_MS).
+                    val slot by animateFloatAsState(
+                        i.toFloat(),
+                        if (removedNow) tween(REMOVE_SLIDE_MS, delayMillis = REMOVE_SLIDE_DELAY_MS, easing = FastOutSlowInEasing)
+                        else spring(dampingRatio = 0.85f, stiffness = SLOT_STIFFNESS),
+                        label = "stackSlot"
+                    )
                     // Vòng sửa 2: widget vừa thêm (không có lúc mở chế độ) phình ra tại chỗ.
                     val isNew = remember { id !in known }
                     SideEffect { known.add(id) }
                     val appear = remember { Animatable(if (isNew) 0f else 1f) }
-                    LaunchedEffect(Unit) { if (appear.value < 1f) appear.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = APPEAR_STIFFNESS)) }
+                    LaunchedEffect(Unit) {
+                        if (appear.value < 1f) {
+                            snapshotFlow { latestHoldEnter() }.first { !it } // chờ bảng chọn widget đóng
+                            delay(ENTER_DELAY_MS.toLong()) // bảng còn trượt xuống một lúc sau khi đóng
+                            appear.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = APPEAR_STIFFNESS))
+                        }
+                    }
                     val picked = id == pickedId
                     val dist = abs(slot - scroll.value)
                     if (child != null && (picked || dist <= RENDER_RANGE)) {
@@ -364,7 +404,8 @@ private fun StackEditorContent(
                 key("leaving", l.child.itemId) {
                     val exit = remember { Animatable(1f) }
                     LaunchedEffect(Unit) {
-                        exit.animateTo(0f, tween(EXIT_MS))
+                        snapshotFlow { isRemoveDialogShown }.first { !it } // chờ hộp thoại xác nhận đóng hẳn
+                        exit.animateTo(0f, tween(EXIT_MS, easing = FastOutSlowInEasing))
                         leaving.remove(l)
                     }
                     val e = exit.value
@@ -512,10 +553,13 @@ private fun StackEditorItem(
 }
 
 private const val BADGE_MARGIN_DP = 16f
-private const val APPEAR_STIFFNESS = 500f
-private const val ENTER_SCALE = 0.6f
-private const val EXIT_SCALE = 0.6f
-private const val EXIT_MS = 200
+private const val APPEAR_STIFFNESS = 250f // vòng sửa 3: chậm lại cho kịp thấy
+private const val ENTER_SCALE = 0.4f
+private const val EXIT_SCALE = 0.3f // như widget rời của Today
+private const val EXIT_MS = 320
+private const val REMOVE_SLIDE_DELAY_MS = 380 // ~hộp thoại đóng (~200 ms) + widget rời thu một nhịp (như EXIT_SLIDE_DELAY_MS của Today)
+private const val REMOVE_SLIDE_MS = 360
+private const val ENTER_DELAY_MS = 280 // widget mới: chờ bảng chọn trượt xuống xong
 private const val OPEN_DAMPING = 0.8f
 private const val OPEN_STIFFNESS = 380f
 private const val CLOSE_STIFFNESS = 500f

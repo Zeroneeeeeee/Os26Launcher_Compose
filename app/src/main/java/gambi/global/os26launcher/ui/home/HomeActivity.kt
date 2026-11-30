@@ -577,7 +577,8 @@ class HomeActivity : AppCompatActivity() {
             closeStackEditor = viewModel::closeStackEditor,
             onStackEditorRemoveChild = { id -> showRemoveWidgetDialog(this) { viewModel.removeStackChild(id) } },
             onReorderStack = viewModel::reorderStack,
-            onStackSmartRotate = viewModel::setStackSmartRotate
+            onStackSmartRotate = viewModel::setStackSmartRotate,
+            stackEditorHoldEnter = { widgetPicker.isOpen } // vòng sửa 3
         )
     }
 
@@ -810,7 +811,8 @@ class HomeActivity : AppCompatActivity() {
             onRemoveChild = overlays.onStackEditorRemoveChild,
             onReorder = overlays.onReorderStack,
             onSmartRotate = overlays.onStackSmartRotate,
-            frosted = shotFrosted.backdropOrNull // R4: kính mờ tĩnh dưới API 31 lấy mẫu ảnh chụp mờ của Today
+            frosted = shotFrosted.backdropOrNull, // R4: kính mờ tĩnh dưới API 31 lấy mẫu ảnh chụp mờ của Today
+            holdEnter = { widgetPicker.isOpen } // vòng sửa 3
         )
     }
 
