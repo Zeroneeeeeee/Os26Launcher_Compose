@@ -2,7 +2,23 @@ package gambi.global.os26launcher.ui.home.compose
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.MutatePriority
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -25,10 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -44,8 +56,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * SS Task 4 — ngăn xếp widget trên lưới Home: pager DỌC trong khung thẻ ([widgetCardFrame]), cắt theo bo góc của thẻ; mỗi trang là nội dung
  * của một widget con (renderer sẵn có). Chỉ giữ trang đang hiện và một trang kề mỗi phía (pin, đồng hồ có nhịp cập nhật).
  *
- * - Kéo dọc trong thẻ là vuốt ngăn xếp (cử chỉ gốc của Home không giành: tìm kiếm bỏ qua chạm bắt đầu trên ngăn xếp,
- *   [HomeDragState.stackClaims]); kéo ngang vẫn lật trang Home. Hết đầu / cuối thì dừng (hiệu ứng tràn của hệ thống), không vòng (D10).
+ * - Kéo dọc trong thẻ là vuốt ngăn xếp, kéo ngang vẫn lật trang Home (D10). Vòng sửa R2 (chủ dự án 2026-11-30, vuốt bị khựng): ngăn xếp tự
+ *   bắt cử chỉ ở pass Initial ([stackSwipe]) — trước pager Home, khung cuộn Today và ô widget — thay cho cử chỉ có sẵn của pager dọc (pager
+ *   ngang của Home dò slop trên cùng chuỗi chạm và hay thắng trước khi ngón lệch ngang). Tìm kiếm cũng bỏ qua chạm bắt đầu trên ngăn xếp
+ *   ([HomeDragState.stackClaims]). Hết đầu / cuối thì dừng, không vòng.
  * - Chạm = chạm widget con đang hiện ([onChildClick]; null ở edit mode và ảnh kéo: chạm không làm gì, D11).
  * - Chấm dọc mép phải (D2, D8): ngoài thẻ (giữa khe ô), thẻ 4 × 2 thì sát mép trong; cỡ chấm cố định, khoảng cách co lại để cột chấm không
  *   cao hơn thẻ. Hiện thường trực khi [editMode]; ngoài đó hiện khi vuốt và khi trang có ngăn xếp vừa dừng trên màn ([isPageSettled]),
@@ -79,14 +93,13 @@ internal fun HomeStackCell(
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
     val dragged = remember { BooleanArray(1) }
     var flash by remember { mutableIntStateOf(0) }
+    var swiping by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     // Widget đang hiện đổi từ ngoài (gộp, xoay vòng, đổi thứ tự): nhảy tới (không hoạt ảnh, không báo lại vì id trùng [latestCurrent]).
     LaunchedEffect(current, childIds) {
         val index = childIds.indexOf(current)
         if (index >= 0 && index != pagerState.currentPage && !pagerState.isScrollInProgress) pagerState.scrollToPage(index)
-    }
-    LaunchedEffect(pagerState) {
-        pagerState.interactionSource.interactions.collect { if (it is DragInteraction.Start) dragged[0] = true }
     }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
@@ -114,7 +127,7 @@ internal fun HomeStackCell(
         flashing = false
     }
     val dotsAlpha by animateFloatAsState(
-        if (children.size > 1 && (editMode || flashing || pagerState.isScrollInProgress)) 1f else 0f,
+        if (children.size > 1 && (editMode || flashing || swiping || pagerState.isScrollInProgress)) 1f else 0f,
         tween(DOTS_FADE_MS),
         label = "stackDots"
     )
@@ -129,13 +142,17 @@ internal fun HomeStackCell(
             Modifier
                 .offset { IntOffset(frame.left, frame.top) }
                 .size(wDp, hDp)
-                .nestedScroll(ConsumeVerticalLeftovers) // D10: kéo dọc trong thẻ là của ngăn xếp, hết trang cũng không cuộn Today
+                .stackSwipe(pagerState, scope) { on ->
+                    swiping = on
+                    if (on) dragged[0] = true
+                }
         ) {
             StackHoverCard(stackHover) {
                 VerticalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(widgetRadius(wDp, hDp))),
                     beyondViewportPageCount = 1,
+                    userScrollEnabled = false, // R2: cuộn do [stackSwipe]
                     key = { latestChildren.getOrNull(it)?.itemId ?: it.toLong() }
                 ) { page ->
                     val child = children.getOrNull(page) ?: return@VerticalPager
@@ -156,11 +173,71 @@ internal fun HomeStackCell(
     }
 }
 
-/** SS (D10): nuốt phần cuộn / vuốt mạnh pager dọc của ngăn xếp không dùng hết (ở trang đầu / cuối), để khung cuộn cha (Today) không nhận. */
-private object ConsumeVerticalLeftovers : NestedScrollConnection {
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = Offset(0f, available.y)
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = Velocity(0f, available.y)
+/**
+ * SS R2 — cử chỉ vuốt của ngăn xếp, xét ở pass Initial nên nhận chạm TRƯỚC pager ngang của Home, khung cuộn Today và ô widget bên trong:
+ * - đi quá touch slop mà trục dọc trội: ngăn xếp nhận cả chuỗi (tiêu thụ mọi sự kiện, ô widget không nhận bấm), cuộn [pager] theo ngón tay rồi
+ *   dừng ở trang theo vận tốc ([FLING_VELOCITY_DP]) hoặc trang gần nhất;
+ * - trục ngang trội: nhả, Home lật trang như thường;
+ * - sự kiện đã bị cử chỉ cha (nhấn giữ vào edit mode / kéo ngăn xếp, ở pass Initial chạy trước) tiêu thụ: nhả.
+ * [onSwipe] true lúc nhận, false lúc thả.
+ */
+private fun Modifier.stackSwipe(pager: PagerState, scope: CoroutineScope, onSwipe: (Boolean) -> Unit): Modifier = pointerInput(pager) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val slop = viewConfiguration.touchSlop
+        val velocity = VelocityTracker()
+        velocity.addPosition(down.uptimeMillis, down.position)
+        var claimed = false
+        // Một phiên cuộn duy nhất (mutex cuộn của pager, ưu tiên UserInput: cắt hoạt ảnh dừng trang của cú vuốt trước) nhận độ dời qua kênh,
+        // không launch một lần cuộn cho mỗi sự kiện (lần sau cắt lần trước đang chờ → mất độ dời, khựng).
+        val deltas = Channel<Float>(Channel.UNLIMITED)
+        var session: Job? = null
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed) break
+                if (!claimed) {
+                    if (c.isConsumed) return@awaitEachGesture
+                    val d = c.position - down.position
+                    if (abs(d.x) > slop && abs(d.x) >= abs(d.y)) return@awaitEachGesture
+                    if (abs(d.y) > slop) {
+                        claimed = true
+                        onSwipe(true)
+                        session = scope.launch { pager.scroll(MutatePriority.UserInput) { for (px in deltas) scrollBy(px) } }
+                    }
+                }
+                velocity.addPosition(c.uptimeMillis, c.position)
+                if (claimed) {
+                    event.changes.forEach { it.consume() }
+                    deltas.trySend(-(c.position.y - c.previousPosition.y))
+                }
+            }
+        } finally {
+            deltas.close() // cả khi cử chỉ bị huỷ: phiên cuộn không được treo giữ mutex của pager
+            if (claimed) onSwipe(false)
+        }
+        if (claimed) {
+            onSwipe(false)
+            val v = velocity.calculateVelocity().y
+            val fling = FLING_VELOCITY_DP * density
+            val running = session
+            scope.launch {
+                running?.join() // cuộn hết độ dời còn trong kênh rồi mới tính trang đích
+                val pos = pager.currentPage + pager.currentPageOffsetFraction
+                val target = when {
+                    v < -fling -> floor(pos).toInt() + 1 // ngón đi lên: widget sau
+                    v > fling -> ceil(pos).toInt() - 1
+                    else -> pos.roundToInt()
+                }.coerceIn(0, (pager.pageCount - 1).coerceAtLeast(0))
+                pager.animateScrollToPage(target, animationSpec = spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow))
+            }
+        }
+    }
 }
+
+/** SS R2: vận tốc (dp/s) từ đây trở lên là vuốt nhanh: sang widget kề theo chiều vuốt dù chưa quá nửa trang. */
+private const val FLING_VELOCITY_DP = 400f
 
 /** SS: widget con đang hiện của [stack] theo [state] (chưa có trạng thái / con đã mất: con đầu). */
 internal fun shownChildOf(stack: PlacedStack, state: StackState?): PlacedWidget? {
