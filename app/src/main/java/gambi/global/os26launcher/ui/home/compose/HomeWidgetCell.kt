@@ -40,6 +40,10 @@ import java.util.Locale
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import gambi.global.os26launcher.core.glass.GlassRole
+import gambi.global.os26launcher.core.glass.compose.dsFrosted
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -85,33 +89,35 @@ internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null,
 }
 
 /**
- * SS (D1): widget / ngăn xếp đang là đích gộp ngăn xếp: nội dung mờ đi, chỉ còn lớp kính của thẻ (kính thật hoặc kính mờ tự vẽ tùy máy,
- * `dsGlass(CARD)`) phóng to bằng lò xo, như ô thư mục phóng khi kéo app đè app. Hết hover thì ngược lại.
+ * SS (D1) + vòng sửa R1 (chủ dự án 2026-11-30): widget / ngăn xếp đang là đích gộp ngăn xếp: widget vẫn hiện nguyên, một tấm kính lớn hơn thẻ
+ * ([STACK_HOVER_PLATE_SCALE]) hiện SAU nó, phóng 0,6 → 1 bằng lò xo HOVER (900 / 0.6), cùng kiểu kính với tấm sau app đích khi sắp tạo thư mục
+ * (`dsFrosted(GlassRole.FOLDER_CELL)`, `HomeAppCell`). Hết hover thì thu về. Tấm kính tràn ra ngoài ô (không bị cắt).
  */
 @Composable
 internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
     val t by animateFloatAsState(if (hover) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 900f), label = "stackHover")
-    Box(Modifier.fillMaxSize()) {
-        if (t < 1f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - t).coerceIn(0f, 1f) }) { content() }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (t > 0f) {
-            BoxWithConstraints(
+            val w = maxWidth * STACK_HOVER_PLATE_SCALE
+            val h = maxHeight * STACK_HOVER_PLATE_SCALE
+            Box(
                 Modifier
-                    .fillMaxSize()
+                    .requiredSize(w, h)
                     .graphicsLayer {
-                        val zoom = 1f + STACK_HOVER_ZOOM * t
-                        scaleX = zoom
-                        scaleY = zoom
+                        val s = 0.6f + 0.4f * t
+                        scaleX = s
+                        scaleY = s
                         alpha = t.coerceIn(0f, 1f)
                     }
-            ) {
-                Spacer(Modifier.fillMaxSize().dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true)))
-            }
+                    .dsFrosted(GlassRole.FOLDER_CELL, RoundedCornerShape(widgetRadius(w, h)))
+            )
         }
+        content()
     }
 }
 
-/** SS: độ phóng thêm của lớp kính khi hover gộp ngăn xếp (thẻ widget lớn hơn icon nên phóng ít hơn 1,12 của thư mục). */
-private const val STACK_HOVER_ZOOM = 0.06f
+/** SS R1: tấm kính hover gộp lớn hơn thẻ chừng này (tấm của thư mục là 1,25 × icon; thẻ widget lớn nên ít hơn). */
+private const val STACK_HOVER_PLATE_SCALE = 1.1f
 
 @Composable
 internal fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
