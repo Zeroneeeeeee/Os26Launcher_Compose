@@ -560,9 +560,11 @@
     <string name="wn_toast_blocked">アプリの通知がオフまたはブロックされています。アプリの通知設定でオンにしてください。</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">写真</string>
-    <string name="ph_empty_title">タップして写真を選択</string>
-    <string name="ph_desc_empty">写真、写真なし、タップして選択</string>
+    <string name="ph_empty_title">タップして写真を表示</string>
+    <string name="ph_desc_empty">写真、写真へのアクセスなし、タップして許可</string>
     <string name="ph_desc_photos">写真、%1$d 枚</string>
+    <string name="ph_empty_library">ライブラリに写真がありません</string>
+    <string name="ph_desc_photo">ライブラリの写真、タップしてギャラリーで開く</string>
     <string name="ph_activity_title">ウィジェットの写真</string>
     <string name="ph_add_photo">+ 写真を追加</string>
     <string name="ph_choose_photo">写真を選択</string>
@@ -700,9 +702,9 @@
     <string name="wp_weather_wide_title">1時間ごとの予報</string>
     <string name="wp_weather_wide_desc">現在の天気とこの先数時間。</string>
     <string name="wp_photo_small_title">写真</string>
-    <string name="wp_photo_small_desc">写真または1時間ごとに変わるアルバムを表示します。</string>
+    <string name="wp_photo_small_desc">ライブラリからランダムな写真を表示し、10秒ごとに変わります。</string>
     <string name="wp_photo_wide_title">ワイド写真</string>
-    <string name="wp_photo_wide_desc">1時間ごとに変わる横長の写真またはアルバム。</string>
+    <string name="wp_photo_wide_desc">ライブラリからランダムな横長の写真を表示し、10秒ごとに変わります。</string>
     <string name="today_recents_empty">最近開いたアプリがここに表示されます</string>
     <string name="today_recents_name">最近使ったアプリ</string>
     <string name="today_recents_small_title">4個のアプリ</string>
@@ -757,6 +759,8 @@
     <string name="perm_blocked_contacts_message">検索で連絡先を探してすぐに電話できます。データはこの端末内だけで使われます。</string>
     <string name="perm_blocked_notifications_title">通知の許可が必要です</string>
     <string name="perm_blocked_notifications_message">朝の天気予報と明日の天気のお知らせに使います。</string>
+    <string name="perm_blocked_photos_title">写真の許可が必要です</string>
+    <string name="perm_blocked_photos_message">写真ウィジェットにライブラリからランダムな写真を表示します。写真はこの端末内だけで使われます。</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">更新</string>
     <string name="wx_refresh_interval">更新間隔</string>

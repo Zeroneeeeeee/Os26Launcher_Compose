@@ -563,9 +563,11 @@
     <string name="wn_toast_blocked">ऐप की सूचनाएं बंद या ब्लॉक हैं। ऐप की सूचना सेटिंग में इन्हें चालू करें।</string>
     <!-- G3b: widget Ảnh (khối ph_) -->
     <string name="ph_name">फ़ोटो</string>
-    <string name="ph_empty_title">फ़ोटो चुनने के लिए टैप करें</string>
-    <string name="ph_desc_empty">फ़ोटो, अभी कोई फ़ोटो नहीं, चुनने के लिए टैप करें</string>
+    <string name="ph_empty_title">अपनी फ़ोटो दिखाने के लिए टैप करें</string>
+    <string name="ph_desc_empty">फ़ोटो, फ़ोटो की अनुमति नहीं, अनुमति देने के लिए टैप करें</string>
     <string name="ph_desc_photos">फ़ोटो, %1$d फ़ोटो</string>
+    <string name="ph_empty_library">आपकी गैलरी में कोई फ़ोटो नहीं है</string>
+    <string name="ph_desc_photo">आपकी गैलरी की फ़ोटो, गैलरी में खोलने के लिए टैप करें</string>
     <string name="ph_activity_title">विजेट की फ़ोटो</string>
     <string name="ph_add_photo">+ फ़ोटो जोड़ें</string>
     <string name="ph_choose_photo">फ़ोटो चुनें</string>
@@ -704,9 +706,9 @@
     <string name="wp_weather_wide_title">घंटेवार पूर्वानुमान</string>
     <string name="wp_weather_wide_desc">मौजूदा मौसम और अगले कुछ घंटे।</string>
     <string name="wp_photo_small_title">फ़ोटो</string>
-    <string name="wp_photo_small_desc">एक फ़ोटो या एल्बम दिखाता है जो हर घंटे बदलता है।</string>
+    <string name="wp_photo_small_desc">आपकी गैलरी से रैंडम फ़ोटो दिखाता है जो हर 10 सेकंड में बदलती हैं।</string>
     <string name="wp_photo_wide_title">चौड़ी फ़ोटो</string>
-    <string name="wp_photo_wide_desc">चौड़ी फ़ोटो या एल्बम जो हर घंटे बदलता है।</string>
+    <string name="wp_photo_wide_desc">आपकी गैलरी से चौड़ी रैंडम फ़ोटो जो हर 10 सेकंड में बदलती हैं।</string>
     <string name="today_recents_empty">हाल में खोले गए ऐप्स यहाँ दिखेंगे</string>
     <string name="today_recents_name">हाल के ऐप्स</string>
     <string name="today_recents_small_title">4 ऐप्स</string>
@@ -762,6 +764,8 @@
     <string name="perm_blocked_contacts_message">खोज में संपर्क ढूँढने और तुरंत कॉल करने के लिए। संपर्क इसी फ़ोन पर रहते हैं।</string>
     <string name="perm_blocked_notifications_title">सूचना की अनुमति चाहिए</string>
     <string name="perm_blocked_notifications_message">सुबह का मौसम और कल के मौसम की सूचना भेजने के लिए।</string>
+    <string name="perm_blocked_photos_title">फ़ोटो की अनुमति चाहिए</string>
+    <string name="perm_blocked_photos_message">फ़ोटो विजेट में आपकी गैलरी से रैंडम फ़ोटो दिखाने के लिए। फ़ोटो इसी फ़ोन पर रहती हैं।</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">रीफ़्रेश</string>
     <string name="wx_refresh_interval">रीफ़्रेश अंतराल</string>

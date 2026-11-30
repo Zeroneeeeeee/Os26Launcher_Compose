@@ -62,6 +62,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Widget Ảnh: hiện ảnh ngẫu nhiên của thư viện ảnh (xin lúc người dùng bấm widget lần đầu). API 33+ READ_MEDIA_IMAGES; Android 14+ người dùng
+         có thể chỉ cho đọc vài ảnh đã chọn (READ_MEDIA_VISUAL_USER_SELECTED, widget chỉ hiện các ảnh đó); API ≤ 32 READ_EXTERNAL_STORAGE. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+
     <!-- Android 11+ lọc package theo tầm nhìn: khai 3 intent này để resolveActivity() thấy được màn chọn launcher
          mặc định của hệ thống. Không phải QUERY_ALL_PACKAGES. -->
     <queries>
@@ -137,6 +145,15 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.APP_CALCULATOR" />
+        </intent>
+        <!-- Widget Ảnh: bấm ảnh mở đúng ảnh đó trong app Thư viện (ưu tiên app nhận CATEGORY_APP_GALLERY nếu nó mở được ảnh). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_GALLERY" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="image/*" />
         </intent>
     </queries>
 

@@ -32,7 +32,13 @@ import gambi.global.os26launcher.core.designsystem.DsSurface
 import gambi.global.os26launcher.core.glass.compose.dsGlass
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.WidgetKind
+import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import gambi.global.os26launcher.ui.widget.BatteryWidgetHub
+import gambi.global.os26launcher.ui.widget.PHOTO_SWAP_SECONDS
+import kotlinx.coroutines.delay
 import gambi.global.os26launcher.ui.widget.WidgetRenderers
 import gambi.global.os26launcher.ui.widget.WidgetTicker
 import java.time.ZonedDateTime
@@ -167,6 +173,20 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
             if (battery) BatteryWidgetHub.release()
         }
     }
+    // Widget Ảnh: đổi ảnh mỗi PHOTO_SWAP_SECONDS giây (nhịp phút của WidgetTicker quá thưa), chỉ khi màn đang hiện (STARTED); canh đúng ranh giới
+    // khung giờ treo tường để mọi widget Ảnh đổi cùng lúc và khớp chỉ số ảnh renderer tính.
+    if (widget.kind == WidgetKind.PHOTO) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                val periodMs = PHOTO_SWAP_SECONDS * 1000L
+                while (true) {
+                    delay(periodMs - System.currentTimeMillis() % periodMs + SWAP_EDGE_MS)
+                    tick++
+                }
+            }
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
@@ -177,6 +197,13 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
             renderer.prepare(widthPx, heightPx, density.density, ZonedDateTime.now(), locale, is24h)
             renderer.contentDescription()
         }
+        // Hiệu ứng của renderer (crossfade widget Ảnh): sau mỗi lần prepare, vẽ lại từng frame tới khi renderer báo xong. Không hiệu ứng = 1 frame rồi dừng.
+        var frame by remember { mutableIntStateOf(0) }
+        LaunchedEffect(renderer, tick) {
+            do {
+                withFrameNanos { frame++ }
+            } while (renderer.isAnimating())
+        }
         Spacer(
             Modifier
                 .fillMaxSize()
@@ -185,6 +212,7 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
                 .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, onClick = onClick) else Modifier) // JH3d D4
                 .drawBehind {
                     tick // đọc để vẽ lại theo nhịp (prepare đã chạy ở composition)
+                    frame // đọc để vẽ lại từng frame khi renderer đang chạy hiệu ứng
                     drawIntoCanvas { renderer.draw(it.nativeCanvas) }
                 }
         )
@@ -237,6 +265,9 @@ private fun WeatherRefreshButton(itemId: Long, modifier: Modifier) {
 private const val REFRESH_ICON_DP = 12
 private const val REFRESH_TOUCH_DP = 32
 private const val REFRESH_SPIN_MS = 700
+
+/** Trễ nhỏ sau ranh giới khung đổi ảnh để giờ treo tường chắc chắn đã sang khung mới (như `WidgetTicker.EDGE_MS`). */
+private const val SWAP_EDGE_MS = 40L
 
 /** Bán kính thẻ widget: `min(rộng, cao) × 0.12` (`IconCellView.WIDGET_CORNER_RATIO`, companion private). */
 internal fun widgetRadius(width: Dp, height: Dp): Dp = min(width, height) * WIDGET_CORNER_RATIO

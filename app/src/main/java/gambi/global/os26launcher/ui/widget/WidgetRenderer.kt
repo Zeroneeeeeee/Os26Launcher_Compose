@@ -34,6 +34,9 @@ internal interface WidgetRenderer {
 
     /** Câu đọc cho TalkBack, đã có giờ / ngày hiện tại. */
     fun contentDescription(): String
+
+    /** Đang chạy hiệu ứng (vd widget Ảnh chuyển ảnh): ô widget phải vẽ lại mỗi frame tới khi trả false. Mặc định không có hiệu ứng. */
+    fun isAnimating(): Boolean = false
 }
 
 internal object WidgetRenderers {
