@@ -40,6 +40,7 @@
 
 | Việc | Plan |
 |---|---|
+| B24: Bấm xin quyền (Vị trí / Danh bạ / Thông báo) thì luôn hiện hộp của app trước, "Cấp quyền" mới mở hộp hệ thống; đã từ chối 2 lần thì "Cấp quyền" mở thẳng Cài đặt như cũ; lời nhắn xin quyền ngắn lại (chủ dự án kiểm 2026-11-29) | `PA-permission-ask-first.md` |
 | B13: Widget của app khác phủ sát thẻ kính (bỏ padding mặc định 8dp của `AppWidgetHostView`, bù cỡ báo cho provider) và thu nhỏ đều khi nội dung tràn ô (chủ dự án kiểm 2026-11-27) | `B13-appwidget-fit.md` |
 | B23: Thời tiết: Open-Meteo (bản miễn phí) làm nguồn dự phòng khi OWM lỗi; giữ bộ icon, không ghi nguồn trên giao diện (chủ dự án kiểm 2026-11-27) | `WM-weather-fallback.md` |
 | B22: Widget thời tiết: nút làm mới (icon xoay vòng siêu nhỏ, góc dưới phải); Cài đặt → Thời tiết thêm "Làm mới sau" 1h / 3h / 6h / 9h / 12h / 1 ngày, mặc định 1 ngày (chủ dự án kiểm 2026-11-27) | `WR-weather-refresh.md` |

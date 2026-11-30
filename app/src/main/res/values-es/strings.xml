@@ -756,14 +756,15 @@
     <string name="settings_search_suggestions_description">Búsquedas populares cuando el campo de búsqueda está vacío</string>
     <!-- PM (2026-11-26): hộp "quyền bị chặn" (core/permission/PermissionRequester). -->
     <string name="perm_blocked_grant">Dar permiso</string>
+    <string name="perm_blocked_hint">Este permiso está desactivado. Toca Dar permiso para activarlo en Ajustes.</string>
     <string name="perm_blocked_location_title">Se necesita el permiso de ubicación</string>
-    <string name="perm_blocked_location_message">El tiempo usa tu ubicación aproximada para mostrar el tiempo donde estás. Solo se usa para el tiempo y no se sigue de forma continua. Has rechazado este permiso, así que Android no volverá a preguntar. Toca Dar permiso y luego Permisos → Ubicación → Permitir.</string>
+    <string name="perm_blocked_location_message">Usa tu ubicación aproximada para mostrar el tiempo donde estás.</string>
     <string name="perm_blocked_contacts_title">Se necesita el permiso de contactos</string>
-    <string name="perm_blocked_contacts_message">La búsqueda lee tus contactos para que encuentres personas por nombre y las llames o les escribas rápido. Los contactos solo se leen en este teléfono y nunca se envían a ningún sitio. Has rechazado este permiso, así que Android no volverá a preguntar. Toca Dar permiso y luego Permisos → Contactos → Permitir.</string>
+    <string name="perm_blocked_contacts_message">Para buscar y llamar a tus contactos. No salen de este teléfono.</string>
     <string name="perm_blocked_notifications_title">Se necesita permiso de notificaciones</string>
-    <string name="perm_blocked_notifications_message">El tiempo te envía el pronóstico de la mañana y un aviso del tiempo de mañana. Has rechazado este permiso, así que Android no volverá a preguntar. Toca Dar permiso y luego Notificaciones → Permitir.</string>
+    <string name="perm_blocked_notifications_message">Para el pronóstico de la mañana y el aviso del tiempo de mañana.</string>
     <string name="perm_blocked_photos_title">Se necesita permiso de fotos</string>
-    <string name="perm_blocked_photos_message">El widget Fotos lee tu galería para mostrar una foto aleatoria en la pantalla de inicio. Las fotos se leen solo en este teléfono y nunca se envían. Has rechazado este permiso, así que Android no volverá a preguntar. Toca Dar permiso y luego Permisos → Fotos y videos → Permitir.</string>
+    <string name="perm_blocked_photos_message">Para mostrar una foto aleatoria de tu galería en el widget Fotos. No salen de este teléfono.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Actualización</string>
     <string name="wx_refresh_interval">Actualizar cada</string>
