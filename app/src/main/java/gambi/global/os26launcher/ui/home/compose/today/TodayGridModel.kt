@@ -33,6 +33,9 @@ internal class TodayGridModel {
     /** Widget vừa thêm gần nhất (sau lần nạp đầu): `HomeToday` cuộn cho nó lọt vào khung. */
     val lastAdded = mutableStateOf<Long?>(null)
 
+    /** Chủ dự án 2026-11-30: widget vừa thêm đã được cuộn tới (hoặc vốn đã trong khung): lúc này nó mới phình ra. */
+    val revealed = mutableStateOf<Long?>(null)
+
     /** Các widget sau một widget bị xóa chỉ bắt đầu dời lên từ thời điểm này (uptime ms). */
     var slideDelayUntil = 0L
         private set
@@ -77,6 +80,12 @@ internal class TodayGridModel {
     private var pushTarget: Long? = null
     private var pushSince = 0L
     private var pushAnchor = Offset.Zero
+
+    /**
+     * Sửa lỗi kéo thả (chủ dự án 2026-11-30): sau mỗi lần đổi chỗ, bố cục chảy lại (widget 4 × 2 đẩy hàng) nên dưới ngón tay có thể là một widget
+     * khác ngay khung sau → đổi qua đổi lại liên tục. Nghỉ đổi chỗ tới mốc này (uptime ms).
+     */
+    private var reorderQuietUntil = 0L
 
     /** Ngón tay lệch quá chừng này (px) thì coi là chưa dừng (HomeScreen / HomeToday gán theo mật độ: [PUSH_SETTLE_DP]). */
     var settlePx = PUSH_SETTLE_DP
@@ -204,13 +213,26 @@ internal class TodayGridModel {
             l.ids[i] != id && pos.x >= s[0] && pos.x < s[0] + s[2] && pos.y >= s[1] && pos.y < s[1] + l.blockH
         }
         val target = slot?.let { i -> entries.firstOrNull { it.id == l.ids[i] } }
+        if (now < reorderQuietUntil) return
         if (target == null) {
             pushTarget = null
+            // Sửa lỗi (chủ dự án 2026-11-30): nửa hàng TRỐNG cạnh một widget 2 × 2 (hàng sau là 4 × 2) và vùng dưới widget cuối không phải khung
+            // của widget nào, nên trước đây thả vào đó là widget bật về chỗ cũ. Ô trống / đáy danh sách giờ là đích: chen ngay sau widget bên trái
+            // nửa trống, hoặc về cuối danh sách.
+            // Widget 4 × 2 vào nửa trống của một hàng (hàng chỉ có một 2 × 2): như vào khung widget của hàng đó, đẩy cả hàng (chủ dự án
+            // 2026-11-30: trước đây không làm gì, thả ra bật về).
+            val rowSlot = if (dragged.wide) {
+                l.slots.indices.firstOrNull { i -> l.ids[i] != id && pos.y >= l.slots[i][1] && pos.y < l.slots[i][1] + l.blockH }
+            } else null
+            val index = if (rowSlot != null) rowInsertIndex(id, rowSlot, l) else emptyTargetIndex(dragged, pos, l)
+            index?.let { moveTo(id, it, now) }
             return
         }
         if (!StackPlanner.canStack(dragged.asParticipant(), target.asParticipant())) {
             pushTarget = null
-            reorder(id, target.id)
+            // Sửa lỗi (chủ dự án 2026-11-30): widget 4 × 2 chiếm cả hàng, nên đi vào một hàng là đẩy CẢ hàng đó (hai widget 2 × 2 cùng dời),
+            // không chỉ widget dưới ngón tay (trước: chỉ widget đó dời, widget kia ở lại, thả ra 4 × 2 rơi xuống hàng dưới).
+            if (dragged.wide && slot != null) rowInsertIndex(id, slot, l)?.let { moveTo(id, it, now) } else reorder(id, target.id, now)
             return
         }
         if (pushTarget != target.id || (pos - pushAnchor).getDistance() > settlePx) {
@@ -221,16 +243,72 @@ internal class TodayGridModel {
         }
         if (now - pushSince >= PUSH_ARM_MS) {
             pushTarget = null
-            reorder(id, target.id)
+            reorder(id, target.id, now)
         }
     }
 
-    private fun reorder(id: Long, targetId: Long) {
+    private fun reorder(id: Long, targetId: Long, now: Long) {
         val from = entries.indexOfFirst { it.id == id }
         val to = entries.indexOfFirst { it.id == targetId }
         if (from < 0 || to < 0 || from == to) return
         val w = entries.removeAt(from)
         entries.add(to, w)
+        reorderQuietUntil = now + REORDER_QUIET_MS
+    }
+
+    /**
+     * Chỗ chen cho widget 4 × 2 [id] khi ngón tay vào hàng chứa khung [slot]: đi lên (hàng ở trước widget) → chen TRƯỚC widget đầu hàng; đi xuống →
+     * chen SAU widget cuối hàng. Chỉ số tính khi widget kéo còn trong danh sách.
+     */
+    private fun rowInsertIndex(id: Long, slot: Int, l: Layout): Int? {
+        val rowTop = l.slots[slot][1]
+        val rowIdx = l.slots.indices.filter { l.slots[it][1] == rowTop && l.ids[it] != id }
+        if (rowIdx.isEmpty()) return null
+        val first = rowIdx.minOf { i -> entries.indexOfFirst { it.id == l.ids[i] } }
+        val last = rowIdx.maxOf { i -> entries.indexOfFirst { it.id == l.ids[i] } }
+        val from = entries.indexOfFirst { it.id == id }
+        if (first < 0 || last < 0 || from < 0) return null
+        return if (from < first) last + 1 else first
+    }
+
+    /** Đưa widget [id] tới chỉ số [index] của danh sách TRƯỚC khi gỡ nó ra (chỉ số của chỗ chen). */
+    private fun moveTo(id: Long, index: Int, now: Long) {
+        val from = entries.indexOfFirst { it.id == id }
+        if (from < 0) return
+        val to = (if (index > from) index - 1 else index).coerceIn(0, entries.size - 1)
+        if (to == from) return
+        val w = entries.removeAt(from)
+        entries.add(to, w)
+        reorderQuietUntil = now + REORDER_QUIET_MS
+    }
+
+    /**
+     * Chỗ chen (chỉ số trong [entries], tính khi widget kéo còn trong danh sách) khi ngón tay [pos] ở vùng không thuộc khung widget nào:
+     * - nửa phải TRỐNG của một hàng có widget 2 × 2 bên trái (chỉ cho widget 2 × 2): ngay sau widget đó;
+     * - dưới hàng cuối: cuối danh sách.
+     * null = không phải ô trống (khe giữa các khung, vùng trên hàng đầu).
+     */
+    private fun emptyTargetIndex(dragged: TodayWidget, pos: Offset, l: Layout): Int? {
+        if (l.slots.isEmpty()) return null
+        val left = l.slots.minOf { it[0] }
+        val right = l.slots.maxOf { it[0] + it[2] }
+        val lastBottom = l.slots.maxOf { it[1] } + l.blockH
+        if (pos.y >= lastBottom && pos.x >= left && pos.x < right) return entries.size
+        if (dragged.wide) return null
+        for (i in l.slots.indices) {
+            val s = l.slots[i]
+            val narrowLeft = s[0] == left && s[0] + s[2] < right
+            if (!narrowLeft) continue
+            // Hàng này có widget nào bên phải không (khung cùng đỉnh, khác chính nó)?
+            val rowHasRight = l.slots.indices.any { j -> j != i && l.slots[j][1] == s[1] && l.ids[j] != dragged.id }
+            if (rowHasRight) continue
+            val emptyLeft = right - s[2]
+            if (pos.x >= emptyLeft && pos.x < right && pos.y >= s[1] && pos.y < s[1] + l.blockH) {
+                val after = entries.indexOfFirst { it.id == l.ids[i] }
+                return if (after < 0) null else after + 1
+            }
+        }
+        return null
     }
 
     /** SS Task 6: đích gộp được mà tâm ảnh kéo ([dragged]) đang ở vùng giữa của nó (60 % vào / 70 % ra); null = không có. */
@@ -295,6 +373,9 @@ internal class TodayGridModel {
         const val HOVER_ARM_MS = 100L
         const val PUSH_ARM_MS = 500L
         const val PUSH_SETTLE_DP = 8f
+
+        /** Sửa lỗi kéo thả 2026-11-30: nghỉ đổi chỗ sau mỗi lần đổi (bố cục kịp chảy lại, không đổi qua đổi lại). */
+        const val REORDER_QUIET_MS = 180L
     }
 }
 

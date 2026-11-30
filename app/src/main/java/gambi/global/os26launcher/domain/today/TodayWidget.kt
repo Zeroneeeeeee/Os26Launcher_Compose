@@ -68,10 +68,13 @@ data class TodayWidget(
 interface TodayWidgetsRepository {
     val widgets: Flow<List<TodayWidget>>
 
-    /** Thêm widget tự vẽ / "App gần đây" vào CUỐI danh sách ([kindId] = [TodayWidget.APP] bị bỏ qua: dùng [addAppWidget]). */
+    /**
+     * Thêm widget tự vẽ / "App gần đây" ([kindId] = [TodayWidget.APP] bị bỏ qua: dùng [addAppWidget]). 4 × 2 vào CUỐI danh sách; 2 × 2 lấp nửa
+     * trống đầu tiên (hàng chỉ có một 2 × 2 bên trái), không có thì vào cuối (chủ dự án 2026-11-30). [addAppWidget] cùng luật.
+     */
     suspend fun add(kindId: String, wide: Boolean)
 
-    /** TA: thêm widget app đã gắn (và cấu hình xong) vào CUỐI danh sách. Ném nếu không ghi được (nơi gọi giải phóng id). */
+    /** TA: thêm widget app đã gắn (và cấu hình xong), cùng luật chỗ thêm với [add]. Ném nếu không ghi được (nơi gọi giải phóng id). */
     suspend fun addAppWidget(appWidgetId: Int, provider: AppWidgetRef, wide: Boolean)
 
     /**
