@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.derivedStateOf
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -212,6 +213,11 @@ class HomeActivity : AppCompatActivity() {
     private val todayStackMenuProgress = androidx.compose.animation.core.Animatable(0f)
     private val todayStackEditorProgress = androidx.compose.animation.core.Animatable(0f)
     private val todayEditorStackId = androidx.compose.runtime.mutableStateOf<Long?>(null)
+
+    /** SS R3: menu / chế độ Sửa ngăn xếp của Today đang hiện hoặc đang thu (đổi giá trị chỉ khi qua 0: không dựng lại gốc mỗi khung). */
+    private val todayStackOverlayOn = androidx.compose.runtime.derivedStateOf {
+        todayStackEditorProgress.value > 0f || todayStackMenuProgress.value > 0f
+    }
 
     /** SS Task 7: Xoay vòng thông minh (ghi widget đang hiện qua ViewModel, không tính là tự vuốt). */
     private val stackRotator by lazy {
@@ -460,6 +466,11 @@ class HomeActivity : AppCompatActivity() {
                     modifier = Modifier.onSizeChanged { onRootSize(it.width, it.height) }
                 )
                 // TV Task 3: màn Today phía trên Home (trong LocalHostedWidgets để widget app vẽ được), trượt vào từ trái.
+                // SS R3: lớp Today ghi thành [todayLayer] khi menu / chế độ Sửa ngăn xếp của Today mở (kính của khung lấy mẫu, ảnh chụp mờ dưới
+                // API 31); từ API 31 làm mờ cả trang Today theo tiến độ chế độ Sửa (đọc trong graphicsLayer: không dựng lại mỗi khung).
+                val todayLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+                val todayStackLayerOn = todayStackOverlayOn.value ||
+                    (state.stackMenu ?: state.stackEditor)?.stackId?.let(TodayWidget::isTodayId) == true
                 HomeToday(
                     state = today,
                     model = todayModel,
@@ -470,9 +481,20 @@ class HomeActivity : AppCompatActivity() {
                     // today.swipeProgress ở đây — đọc ở scope gốc này làm cả HomeScreen recompose mỗi khung khi vuốt Today.
                     cells = todayCells(state),
                     icons = icons,
-                    actions = todayActions
+                    actions = todayActions,
+                    modifier = if (!todayStackLayerOn) Modifier else Modifier
+                        .graphicsLayer {
+                            val r = TODAY_STACK_BLUR_DP * density * todayStackEditorProgress.value
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && r > 0f) {
+                                renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+                                clip = true
+                            } else {
+                                renderEffect = null
+                            }
+                        }
+                        .layerBackdrop(todayLayer)
                 )
-                TodayStackOverlays(state, todayCells(state)?.iconSize ?: 0) // SS Task 6
+                TodayStackOverlays(state, todayCells(state)?.iconSize ?: 0, todayLayer, todayStackLayerOn) // SS Task 6
                 }
                 // JS4: App Library Compose phía trên Home (trước đây là View thêm bằng addContentView, JH3c).
                 HomeLibrary(library, icons, state.backdrop)
@@ -725,7 +747,12 @@ class HomeActivity : AppCompatActivity() {
      * vẽ trên Today (HomeScreen nằm dưới Today). Nền chỉ tối (Today đã là nền mờ).
      */
     @androidx.compose.runtime.Composable
-    private fun TodayStackOverlays(state: HomeUiState, iconSizePx: Int) {
+    private fun TodayStackOverlays(
+        state: HomeUiState,
+        iconSizePx: Int,
+        todayLayer: com.kyant.backdrop.backdrops.LayerBackdrop,
+        layerOn: Boolean
+    ) {
         val menu = state.stackMenu?.takeIf { TodayWidget.isTodayId(it.stackId) }
         val editor = state.stackEditor?.takeIf { TodayWidget.isTodayId(it.stackId) }
         val shownId = (editor ?: menu)?.stackId
@@ -734,6 +761,25 @@ class HomeActivity : AppCompatActivity() {
         androidx.compose.runtime.LaunchedEffect(editor) { editor?.let { todayEditorStackId.value = it.stackId } }
         androidx.compose.runtime.LaunchedEffect(editor, stack?.children?.size) {
             if (editor != null && (stack == null || stack.children.size < 2)) viewModel.closeStackEditor() // còn 1 widget: ngăn xếp đã giải tán
+        }
+        // SS R3: dưới API 31 không có renderEffect: như thư mục, chụp lớp Today một lần lúc mở chế độ Sửa, làm mờ ngoài luồng chính, hiện dần đè lên.
+        val legacy = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        val look by gambi.global.os26launcher.core.glass.compose.rememberGlassLook()
+        val shot = gambi.global.os26launcher.core.glass.compose.rememberBlurredLayerSnapshot(
+            todayLayer,
+            capture = legacy && editor != null,
+            keep = legacy && layerOn,
+            radiusPx = maxOf(gambi.global.os26launcher.core.glass.GlassTuning.blurRadiusPx(look), TODAY_STACK_SNAPSHOT_MIN_BLUR_PX)
+        )
+        val shotFrosted = gambi.global.os26launcher.core.glass.compose.rememberFrostedBackdrop(shot)
+        if (legacy) gambi.global.os26launcher.core.glass.compose.FrostedSnapshotLayer(shotFrosted, shot, Modifier.fillMaxSize())
+        shotFrosted.backdropOrNull?.let { b ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = todayStackEditorProgress.value }
+                    .drawPlainBackdrop(backdrop = b, shape = { androidx.compose.ui.graphics.RectangleShape }, effects = gambi.global.os26launcher.core.glass.compose.FrostedNoEffects)
+            )
         }
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val a = maxOf(TODAY_STACK_MENU_DIM * todayStackMenuProgress.value, TODAY_STACK_EDITOR_DIM * todayStackEditorProgress.value)
@@ -1178,7 +1224,9 @@ class HomeActivity : AppCompatActivity() {
         private const val SEARCH_BLUR_DP = 24f // JS2: bán kính nhoè Home khi lớp tìm kiếm mở hẳn
         private const val TODAY_COLUMNS = 4 // TV-1: lưới Today luôn 4 cột
         private const val TODAY_STACK_MENU_DIM = 0.5f // SS Task 6: nền tối dưới menu / chế độ Sửa ngăn xếp của Today
-        private const val TODAY_STACK_EDITOR_DIM = 0.55f
+        private const val TODAY_STACK_EDITOR_DIM = 0.3f // R3: nền đã mờ (như thư mục), tối nhẹ hơn
+        private const val TODAY_STACK_BLUR_DP = 18f // R3: như FOLDER_BLUR_DP của HomeScreen
+        private const val TODAY_STACK_SNAPSHOT_MIN_BLUR_PX = 4 // R3: như FOLDER_SNAPSHOT_MIN_BLUR_PX
 
         /** OB: che nội dung Home (khung tối) tối đa chừng này (ms) khi chờ đọc cờ / mở Onboarding. */
         private const val ONBOARDING_HOLD_MAX_MS = 1500L

@@ -359,7 +359,7 @@ internal fun HomeScreen(
     val folderLook by rememberGlassLook()
     val folderShot = rememberBlurredLayerSnapshot(
         homeBackdrop,
-        capture = legacyGlass && state.openFolderId != null,
+        capture = legacyGlass && (state.openFolderId != null || homeStackEditor != null), // SS R3: chế độ Sửa ngăn xếp cũng mờ như thư mục
         keep = legacyGlass && folderLayerOn,
         radiusPx = maxOf(GlassTuning.blurRadiusPx(folderLook), FOLDER_SNAPSHOT_MIN_BLUR_PX)
     )
@@ -693,9 +693,10 @@ internal fun HomeScreen(
             // hiện dần trong FOLDER_SHOT_FADE_MS đè lên, không đổi phắt.
             // FX hướng A (chủ dự án 2026-11-27): BỎ lớp ảnh nền mờ đục: nó che mất icon / widget thật tới khi ảnh chụp tới (lúc bảng đã phóng xong).
             // Chưa có ảnh chụp thì Home thật vẫn hiện (chỉ tối); ảnh chụp đã mờ (giờ tới nhanh hơn) hiện dần đè lên.
-            if (legacyGlass && folderProgress.value > 0f) {
+            // SS R3 (chủ dự án 2026-11-30): chế độ Sửa ngăn xếp dùng cùng lớp phủ này (blurP = max(thư mục, chế độ Sửa ngăn xếp)).
+            if (legacyGlass && blurP > 0f) {
                 val shot = folderFrosted.backdropOrNull
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = folderProgress.value }) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = blurP }) {
                     if (shot != null) {
                         Box(
                             Modifier
