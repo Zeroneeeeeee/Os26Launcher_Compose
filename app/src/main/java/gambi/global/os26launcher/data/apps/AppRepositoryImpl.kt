@@ -26,9 +26,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Collator
@@ -70,7 +73,23 @@ class AppRepositoryImpl @Inject constructor(
         .let { merge(it, dataSource.observeReloadTriggers()) }
         .debounce(RELOAD_DEBOUNCE_MS) // cài một app bắn nhiều callback liền nhau, chỉ cần nạp lại một lần
         .onStart { emit(Unit) }
-        .map { loadBase() }
+        .map { loadNonEmpty() }
+        // ST Task 6: thấy luồng danh sách app bắt đầu / kết thúc (kết thúc vì lỗi = danh sách đứng ở giá trị cũ tới khi process chết).
+        .onStart { AppListDiag.log("apps flow start") }
+        .onCompletion { cause -> AppListDiag.log("apps flow end cause=${cause?.javaClass?.name}: ${cause?.message}") }
+        // ST Task 6b (ca A, chủ dự án 2026-11-30): lỗi lạ khi đọc danh sách (vd hệ thống chưa sẵn sàng ngay sau khi khởi động) trước đây làm
+        // luồng chết hẳn: `apps` đứng ở danh sách rỗng, Home + Thư viện trống tới khi process chết (WhileSubscribed không chạy lại sau lỗi).
+        // Giờ chạy lại cả luồng (đăng ký lại callback, nạp lại ngay) với độ trễ tăng dần; hủy coroutine và Error (hết bộ nhớ) thì không.
+        .retryWhen { cause, attempt ->
+            if (cause is CancellationException || cause is Error) {
+                false
+            } else {
+                val wait = retryDelayMs(attempt.toInt())
+                AppListDiag.log("apps flow retry #${attempt + 1} in ${wait}ms after ${cause.javaClass.name}")
+                delay(wait)
+                true
+            }
+        }
         .flowOn(io)
 
     override val apps: Flow<List<AppItem>> = combine(loaded, labelRepository.customLabels, customIcons.stamps) { base, labels, icons ->
@@ -119,13 +138,37 @@ class AppRepositoryImpl @Inject constructor(
 
     override fun openCalendar(): Boolean = dataSource.openCalendar()
 
+    /**
+     * ST Task 6b (ca B, chủ dự án 2026-11-30): danh sách rỗng không bao giờ là kết quả thật (chính launcher luôn có biểu tượng Cài đặt), nên coi
+     * là lỗi tạm thời (hệ thống chưa sẵn sàng, bị từ chối) và đọc lại với độ trễ tăng dần, tối đa [EMPTY_RETRIES] lần (~30 giây). Trước đây phát
+     * luôn danh sách rỗng và chờ một sự kiện package mới nạp lại: Home + Thư viện trống tới lúc đó. Hết lượt vẫn rỗng thì phát rỗng như cũ.
+     */
+    private suspend fun loadNonEmpty(): List<AppItem> {
+        var attempt = 0
+        while (true) {
+            val apps = loadBase()
+            if (apps.isNotEmpty() || attempt >= EMPTY_RETRIES) return apps
+            val wait = retryDelayMs(attempt)
+            attempt++
+            AppListDiag.log("loadApps empty, retry #$attempt in ${wait}ms")
+            delay(wait)
+        }
+    }
+
+    /** 500 ms, 1 s, 2 s, 4 s rồi giữ 5 s (như `LayoutRepositoryImpl.retryWithBackoff`). */
+    private fun retryDelayMs(attempt: Int): Long = minOf(RETRY_BASE_MS shl attempt.coerceIn(0, 4), RETRY_MAX_MS)
+
     private companion object {
         const val RELOAD_DEBOUNCE_MS = 200L
+        const val RETRY_BASE_MS = 500L
+        const val RETRY_MAX_MS = 5_000L
+        const val EMPTY_RETRIES = 8
     }
 
     /** RN: nạp từ hệ thống, nhãn GỐC, CHƯA sắp (phép sắp nằm ở [overlayAndSort], sau khi phủ tên riêng). */
     private suspend fun loadBase(): List<AppItem> {
         val apps = dataSource.loadApps()
+        AppListDiag.log("loadBase emit count=${apps.size}") // ST Task 6
         // A4/B7: package có stamp đổi (cập nhật APK) thì bỏ icon RAM của nó, kể cả bản cũ mà một lượt nạp trong khoảng giữa sự kiện
         // và lần nạp lại này đã cất dưới stamp cũ. Chạy TRƯỚC khi danh sách mới phát. Lần nạp đầu của process không có gì để so.
         val previous = lastStamps.getAndSet(apps.associate { it.key to it.versionStamp })

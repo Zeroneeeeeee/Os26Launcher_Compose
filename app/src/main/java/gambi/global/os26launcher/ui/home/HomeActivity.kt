@@ -86,6 +86,7 @@ import gambi.global.os26launcher.ui.home.compose.HomeWidgetPicker
 import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
 import gambi.global.os26launcher.data.photo.GalleryPhotos
 import gambi.global.os26launcher.ui.widget.PhotoWidgetHub
+import gambi.global.os26launcher.ui.widget.ScreenTimeWidgetHub
 import kotlinx.coroutines.flow.MutableSharedFlow
 import gambi.global.os26launcher.ui.home.compose.HomeDragActions
 import gambi.global.os26launcher.ui.home.compose.HomeIcons
@@ -193,6 +194,7 @@ class HomeActivity : AppCompatActivity() {
     private val locationPermission = PermissionRequester(this, PermissionKind.LOCATION) { defaultPrompt.skipNextResume() }
     private val contactsPermission = PermissionRequester(this, PermissionKind.CONTACTS) { defaultPrompt.skipNextResume() }
     private val photosPermission = PermissionRequester(this, PermissionKind.PHOTOS) { defaultPrompt.skipNextResume() } // widget Ảnh
+    private val usagePermission = PermissionRequester(this, PermissionKind.USAGE_ACCESS) { defaultPrompt.skipNextResume() } // ST: widget Screen Time
 
     private lateinit var hostedWidgets: HostedWidgetViews
     private lateinit var appWidgetFlow: AppWidgetFlowController
@@ -872,6 +874,7 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         viewModel.refreshDefaultLauncher()
         defaultPrompt.onResume() // PB Task 3: chưa là launcher mặc định → hỏi
+        ScreenTimeWidgetHub.refresh(force = true) // ST: vừa cấp quyền về / qua ngày mới thì widget Screen Time đọc lại ngay
         appWidgetFlow.onResume() // G3c D9: mở activity cấu hình đang chờ từ RESUMED
         recreateGuard.onResume() // JH4 D4
         applyBarStyling() // icon thanh hệ thống trắng: áp lại khi quay về (hệ thống/Activity khác có thể đã đổi)
@@ -920,6 +923,7 @@ class HomeActivity : AppCompatActivity() {
         locationPermission.dismissDialog() // PM
         contactsPermission.dismissDialog()
         photosPermission.dismissDialog()
+        usagePermission.dismissDialog()
         defaultPrompt.onDestroy()
         dismissRemoveDialog()
         super.onDestroy()
@@ -1207,7 +1211,25 @@ class HomeActivity : AppCompatActivity() {
             }
             WidgetKind.PHOTO -> onPhotoWidgetClick(itemId)
             WidgetKind.BATTERY -> if (!openBatteryUsage()) Toast.makeText(this, R.string.menu_action_failed, Toast.LENGTH_SHORT).show()
+            WidgetKind.SCREEN_TIME -> onScreenTimeWidgetClick()
             else -> viewModel.onWidgetTapped(kind)
+        }
+    }
+
+    /**
+     * ST (R8): widget Screen Time: chưa có quyền "Truy cập dữ liệu sử dụng" thì xin (hộp của app → màn Cài đặt của quyền; về Home thì `onResume`
+     * đọc lại); có rồi thì mở Digital Wellbeing của Google nếu máy có, không thì không làm gì (gói tương ứng của ColorOS chưa rõ, không đoán).
+     */
+    private fun onScreenTimeWidgetClick() {
+        if (!usagePermission.isGranted()) {
+            usagePermission.request()
+            return
+        }
+        val intent = packageManager.getLaunchIntentForPackage(DIGITAL_WELLBEING_PACKAGE) ?: return
+        try {
+            startActivity(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            // gói có mà không mở được: bỏ qua
         }
     }
 
@@ -1273,6 +1295,9 @@ class HomeActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** ST (R8): Digital Wellbeing của Google (Pixel, nhiều máy Android One). */
+        private const val DIGITAL_WELLBEING_PACKAGE = "com.google.android.apps.wellbeing"
+
         private const val SEARCH_BLUR_DP = 24f // JS2: bán kính nhoè Home khi lớp tìm kiếm mở hẳn
         private const val TODAY_COLUMNS = 4 // TV-1: lưới Today luôn 4 cột
         private const val TODAY_STACK_MENU_DIM = 0.5f // SS Task 6: nền tối dưới menu / chế độ Sửa ngăn xếp của Today

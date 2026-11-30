@@ -1055,6 +1055,7 @@ class HomeViewModel @Inject constructor(
             WidgetKind.PHOTO -> true // HomeActivity.onPhotoWidgetClick xử lý (xin quyền ảnh / mở ảnh trong Thư viện) trước khi tới đây
             WidgetKind.RECENTS -> true // WF: bấm ô app trong widget tự mở app; thẻ không có hành động riêng
             WidgetKind.BATTERY -> true // BW: HomeActivity mở màn dùng pin trước khi tới đây
+            WidgetKind.SCREEN_TIME -> true // ST: HomeActivity xin quyền / mở Digital Wellbeing trước khi tới đây
         }
         if (!opened) _events.trySend(HomeEvent.MenuActionFailed)
     }

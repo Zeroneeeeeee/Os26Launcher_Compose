@@ -149,6 +149,17 @@
     <string name="widget_battery_name">Pin</string>
     <string name="wp_battery_small_title">Pin</string>
     <string name="wp_battery_small_desc">Hiển thị mức pin và trạng thái sạc của máy.</string>
+    <string name="widget_screen_time_name">Thời gian sử dụng</string>
+    <string name="wp_screen_time_small_title">Thời gian sử dụng</string>
+    <string name="wp_screen_time_wide_title">Thời gian sử dụng</string>
+    <string name="wp_screen_time_small_desc">Thời gian dùng máy hôm nay kèm biểu đồ theo giờ.</string>
+    <string name="wp_screen_time_wide_desc">Thời gian dùng máy hôm nay theo giờ và 3 nhóm ứng dụng dùng nhiều nhất.</string>
+    <string name="widget_screen_time_description">Thời gian sử dụng, %1$s</string>
+    <string name="st_no_access">Chạm để cho phép truy cập dữ liệu sử dụng</string>
+    <string name="st_dur_hm">%1$dg %2$dph</string>
+    <string name="st_dur_m">%1$dph</string>
+    <string name="st_dur_s">%1$dgi</string>
+    <string name="st_axis_hour">%1$02d giờ</string>
     <string name="widget_battery_description">Pin, %1$d%%</string>
     <string name="widget_battery_description_charging">Pin, %1$d%%, đang sạc</string>
     <string name="widget_name_calendar">Lịch</string>
@@ -616,7 +627,7 @@
     <string name="onboarding_continue">Tiếp tục</string>
     <string name="onboarding_set_default">Đặt làm mặc định</string>
     <string name="onboarding_later">Để sau</string>
-    <string name="onboarding_go_settings">Vào Cài đặt</string>
+    <string name="onboarding_go_home">Về màn hình chính</string>
     <string name="onboarding_welcome_title">Giao diện kính lỏng cho điện thoại của bạn</string>
     <string name="onboarding_welcome_subtitle">Biểu tượng trong suốt, hình nền sống động và hiệu ứng mượt mà — chỉ vài bước để bắt đầu.</string>
     <string name="onboarding_icon_style_title">Chọn kiểu icon</string>
@@ -760,6 +771,8 @@
     <string name="perm_blocked_notifications_message">Để gửi bản tin thời tiết buổi sáng và nhắc thời tiết ngày mai.</string>
     <string name="perm_blocked_photos_title">Cần quyền ảnh</string>
     <string name="perm_blocked_photos_message">Để hiện ngẫu nhiên một ảnh trong thư viện ở tiện ích Ảnh. Ảnh chỉ ở trên máy.</string>
+    <string name="perm_blocked_usage_title">Cần quyền truy cập dữ liệu sử dụng</string>
+    <string name="perm_blocked_usage_message">Để hiện thời gian bạn dùng máy hôm nay. Dữ liệu chỉ ở trên máy.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Làm mới</string>
     <string name="wx_refresh_interval">Làm mới sau</string>

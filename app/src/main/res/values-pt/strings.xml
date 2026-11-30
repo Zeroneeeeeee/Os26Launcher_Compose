@@ -156,6 +156,17 @@
     <string name="widget_battery_name">Baterias</string>
     <string name="wp_battery_small_title">Bateria</string>
     <string name="wp_battery_small_desc">Mostra o nível da bateria e o estado de carregamento do telefone.</string>
+    <string name="widget_screen_time_name">Tempo de uso</string>
+    <string name="wp_screen_time_small_title">Tempo de uso</string>
+    <string name="wp_screen_time_wide_title">Tempo de uso</string>
+    <string name="wp_screen_time_small_desc">Tempo de uso de hoje com um gráfico por hora.</string>
+    <string name="wp_screen_time_wide_desc">Tempo de uso de hoje por hora e suas 3 principais categorias.</string>
+    <string name="widget_screen_time_description">Tempo de uso, %1$s</string>
+    <string name="st_no_access">Toque para permitir o acesso ao uso</string>
+    <string name="st_dur_hm">%1$d h %2$d min</string>
+    <string name="st_dur_m">%1$d min</string>
+    <string name="st_dur_s">%1$d s</string>
+    <string name="st_axis_hour">%1$02d h</string>
     <string name="widget_battery_description">Bateria, %1$d%%</string>
     <string name="widget_battery_description_charging">Bateria, %1$d%%, carregando</string>
     <string name="widget_name_calendar">Agenda</string>
@@ -625,7 +636,7 @@
     <string name="onboarding_continue">Continuar</string>
     <string name="onboarding_set_default">Definir como padrão</string>
     <string name="onboarding_later">Mais tarde</string>
-    <string name="onboarding_go_settings">Ir para Configurações</string>
+    <string name="onboarding_go_home">Ir para a Tela inicial</string>
     <string name="onboarding_welcome_title">Um visual de vidro líquido para o seu celular</string>
     <string name="onboarding_welcome_subtitle">Ícones transparentes, planos de fundo vibrantes e efeitos suaves — só alguns passos para começar.</string>
     <string name="onboarding_icon_style_title">Escolha um estilo de ícones</string>
@@ -771,6 +782,8 @@
     <string name="perm_blocked_notifications_message">Para a previsão da manhã e o aviso do clima de amanhã.</string>
     <string name="perm_blocked_photos_title">Permissão de fotos necessária</string>
     <string name="perm_blocked_photos_message">Para mostrar uma foto aleatória da sua galeria no widget Fotos. Elas ficam só neste celular.</string>
+    <string name="perm_blocked_usage_title">Acesso ao uso necessário</string>
+    <string name="perm_blocked_usage_message">Para mostrar quanto tempo você usou o celular hoje. Os dados ficam só neste celular.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Atualização</string>
     <string name="wx_refresh_interval">Atualizar a cada</string>

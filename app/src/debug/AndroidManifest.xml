@@ -16,6 +16,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- ST Task 6: CHỈ BẢN DEBUG. Lỗi giả lập cho lần nạp danh sách app kế tiếp (AppListDiagReceiver, tools/debug/app-list-diag.ps1). Cùng cách
+             bảo vệ như CP: exported=true để `adb shell am broadcast` gửi được, android:permission=DUMP để app khác không bật được. -->
+        <receiver
+            android:name="gambi.global.os26launcher.debug.AppListDiagReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="gambi.global.os26launcher.AL_FAULT" />
+            </intent-filter>
+        </receiver>
+
         <!-- WN: CHỈ BẢN DEBUG. Công cụ gỡ lỗi thông báo thời tiết (xem WeatherNotificationDebugReceiver). Cùng cách bảo vệ như CP: exported=true để
              `adb shell am broadcast` gửi được, android:permission=DUMP để app khác không bật được. -->
         <receiver

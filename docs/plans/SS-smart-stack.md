@@ -141,5 +141,6 @@ Mỗi mục một commit, báo cáo sau từng mục.
 | 2026-11-30 | R1–R4 | Kính sau widget đích (fe17ab4); ngăn xếp bắt cử chỉ ở pass Initial (3d9381e); nền mờ chế độ Sửa ngăn xếp Home + Today, dưới API 31 chụp lớp (d57d16a); đệm 24/20 dp, thu nhỏ thẻ rộng, kính theo API (4daa371) | | Chủ dự án kiểm |
 | 2026-11-30 | Vòng sửa 2 | Dấu "−" bị cắt ở widget kề / khi vuốt (lớp alpha < 1 cắt phần tràn: nới khung item); hoạt ảnh thêm / xóa trong chế độ Sửa ngăn xếp (6fae5c8). R5: icon `f7:rectangle-stack` (f4fcb49) | | Chủ dự án kiểm |
 | 2026-11-30 | Vòng sửa 3 | Hoạt ảnh thêm / xóa chậm lại, chờ thẻ xác nhận / bảng chọn đóng (0f97599); Today: dấu "−" lệch vào giữa thẻ (từ R1) và ngăn xếp biến mất sau khi thoát chế độ Sửa (`graphicsLayer` không chạy lại) (ebb63d5) | | Chủ dự án kiểm |
+| 2026-11-30 | Vòng sửa 4 | Today không gộp được (widget đích đổi chỗ ngay khi ngón tay vào khung): Today theo nhịp tạo thư mục của Home (gộp sau 100 ms ở vùng giữa, đổi chỗ đích gộp được chỉ khi ngón dừng 500 ms), ảnh kéo co vào đích khi thả (8a08759). Home đã dùng sẵn nhịp này | | Chờ kiểm |
 | 2026-11-30 | Xong | Chủ dự án kiểm ổn ("tốt rồi đấy"), đánh dấu xong Task 1–8 và R1–R5 | | |
 | 2026-11-27 | 8 | Bài học `drag-and-layout.md`, `widgets.md`, AGENTS.md (CRLF khi `git add` ở VM). Chờ chủ dự án build, kiểm Live 4 + Oppo rồi mới đánh dấu Xong | | |

@@ -68,6 +68,22 @@ internal class TodayGridModel {
      */
     val mergeTargetId = mutableStateOf<Long?>(null)
 
+    // SS vòng sửa 4 (chủ dự án 2026-11-30: trên Today không kéo widget lên widget khác để gộp được, vì widget đích đổi chỗ NGAY khi ngón tay
+    // vào khung của nó, chưa kịp tới vùng giữa): theo đúng nhịp tạo thư mục của Home (`HomeDragState`). Tâm ảnh kéo ở vùng giữa đích gộp được
+    // → sau [HOVER_ARM_MS] mới bật gộp; ngoài vùng giữa trên một đích GỘP ĐƯỢC → chỉ đổi chỗ khi ngón tay đã dừng (lệch ≤ [settlePx]) đủ
+    // [PUSH_ARM_MS]. Đích không gộp được (khác cỡ, "App gần đây", widget app) vẫn đổi chỗ ngay như trước.
+    private var pendingMerge: Long? = null
+    private var pendingMergeSince = 0L
+    private var pushTarget: Long? = null
+    private var pushSince = 0L
+    private var pushAnchor = Offset.Zero
+
+    /** Ngón tay lệch quá chừng này (px) thì coi là chưa dừng (HomeScreen / HomeToday gán theo mật độ: [PUSH_SETTLE_DP]). */
+    var settlePx = PUSH_SETTLE_DP
+
+    /** SS vòng sửa 4: vừa thả gộp: (widget kéo, đích). Ảnh kéo co vào thẻ đích rồi mờ (như app co vào ô thư mục); dữ liệu về thì không vẽ rời. */
+    val stackDropping = mutableStateOf<Pair<Long, Long>?>(null)
+
     /** Widget vừa thả: `HomeToday` đặt nó tại [dropAt] rồi mới cho lò xo về ô mới. */
     var dropId: Long? = null
     var dropAt = Offset.Zero
@@ -86,6 +102,12 @@ internal class TodayGridModel {
         val oldIds = entries.mapTo(HashSet()) { it.id }
         var removed = false
         entries.filter { it.id !in keep }.forEach { w ->
+            // SS vòng sửa 4: widget vừa thả gộp đã co vào đích, không vẽ lại thành widget rời.
+            if (stackDropping.value?.first == w.id) {
+                positions.remove(w.id)
+                stackDropping.value = null
+                return@forEach
+            }
             val at = positions.remove(w.id)?.value ?: slotOf(w.id) ?: return@forEach
             leaving.add(Leaving(w, at))
             removed = true
@@ -149,50 +171,94 @@ internal class TodayGridModel {
         dragFinger = pos
         fingerViewportY = pos.y - scrollValue
         dragTopLeftState.value = pos - grab
+        evaluate(SystemClock.uptimeMillis())
+    }
+
+    /** SS vòng sửa 4: gọi mỗi khung trong lúc kéo (HomeToday) để gộp / đổi chỗ có trễ bật được cả khi ngón tay đứng yên. */
+    fun tick() {
+        if (dragId.value != null) evaluate(SystemClock.uptimeMillis())
+    }
+
+    private fun evaluate(now: Long) {
+        val id = dragId.value ?: return
         val l = layout ?: return
-        if (stackHover(id, l)) return // SS Task 6: đang hover gộp thì không đổi chỗ
-        val target = l.slots.indices.firstOrNull { i ->
+        val dragged = entries.firstOrNull { it.id == id } ?: return
+        // 1. Gộp: tâm ảnh kéo ở vùng giữa một đích gộp được.
+        val merge = mergeCandidate(dragged, l)
+        if (merge != null) {
+            pushTarget = null
+            if (mergeTargetId.value == merge) return
+            if (pendingMerge != merge) {
+                pendingMerge = merge
+                pendingMergeSince = now
+            }
+            if (now - pendingMergeSince >= HOVER_ARM_MS) mergeTargetId.value = merge
+            return
+        }
+        pendingMerge = null
+        mergeTargetId.value = null
+        // 2. Đổi chỗ: ngón tay trên khung một widget khác.
+        val pos = dragFinger
+        val slot = l.slots.indices.firstOrNull { i ->
             val s = l.slots[i]
             l.ids[i] != id && pos.x >= s[0] && pos.x < s[0] + s[2] && pos.y >= s[1] && pos.y < s[1] + l.blockH
-        } ?: return
+        }
+        val target = slot?.let { i -> entries.firstOrNull { it.id == l.ids[i] } }
+        if (target == null) {
+            pushTarget = null
+            return
+        }
+        if (!StackPlanner.canStack(dragged.asParticipant(), target.asParticipant())) {
+            pushTarget = null
+            reorder(id, target.id)
+            return
+        }
+        if (pushTarget != target.id || (pos - pushAnchor).getDistance() > settlePx) {
+            pushTarget = target.id
+            pushSince = now
+            pushAnchor = pos
+            return
+        }
+        if (now - pushSince >= PUSH_ARM_MS) {
+            pushTarget = null
+            reorder(id, target.id)
+        }
+    }
+
+    private fun reorder(id: Long, targetId: Long) {
         val from = entries.indexOfFirst { it.id == id }
-        val to = entries.indexOfFirst { it.id == l.ids[target] }
+        val to = entries.indexOfFirst { it.id == targetId }
         if (from < 0 || to < 0 || from == to) return
         val w = entries.removeAt(from)
         entries.add(to, w)
     }
 
-    /** SS Task 6: tâm ảnh kéo ở vùng giữa một đích gộp được → đặt [mergeTargetId], trả true; không thì xóa đích. */
-    private fun stackHover(id: Long, l: Layout): Boolean {
-        val dragged = entries.firstOrNull { it.id == id }
-        val dragW = l.ids.indexOf(id).takeIf { it >= 0 }?.let { l.slots[it][2] }
-        if (dragged == null || dragW == null) {
-            mergeTargetId.value = null
-            return false
-        }
+    /** SS Task 6: đích gộp được mà tâm ảnh kéo ([dragged]) đang ở vùng giữa của nó (60 % vào / 70 % ra); null = không có. */
+    private fun mergeCandidate(dragged: TodayWidget, l: Layout): Long? {
+        val dragW = l.ids.indexOf(dragged.id).takeIf { it >= 0 }?.let { l.slots[it][2] } ?: return null
         val center = dragTopLeft + Offset(dragW / 2f, l.blockH / 2f)
         val i = l.slots.indices.firstOrNull { i ->
             val s = l.slots[i]
-            l.ids[i] != id && center.x >= s[0] && center.x < s[0] + s[2] && center.y >= s[1] && center.y < s[1] + l.blockH
-        }
-        val target = i?.let { idx -> entries.firstOrNull { it.id == l.ids[idx] } }
-        if (i == null || target == null || !StackPlanner.canStack(dragged.asParticipant(), target.asParticipant())) {
-            mergeTargetId.value = null
-            return false
-        }
+            l.ids[i] != dragged.id && center.x >= s[0] && center.x < s[0] + s[2] && center.y >= s[1] && center.y < s[1] + l.blockH
+        } ?: return null
+        val target = entries.firstOrNull { it.id == l.ids[i] } ?: return null
+        if (!StackPlanner.canStack(dragged.asParticipant(), target.asParticipant())) return null
         val s = l.slots[i]
         val inside = StackPlanner.isInCenterZone(
             center.x - (s[0] + s[2] / 2f), center.y - (s[1] + l.blockH / 2f), s[2].toFloat(), l.blockH.toFloat(),
-            wasInside = mergeTargetId.value == target.id
+            wasInside = mergeTargetId.value == target.id || pendingMerge == target.id
         )
-        mergeTargetId.value = if (inside) target.id else null
-        return inside
+        return if (inside) target.id else null
     }
+
+    /** SS vòng sửa 4: góc trên-trái khung của widget [id] (toạ độ nội dung), cho ảnh kéo co vào đích. */
+    fun slotTopLeft(id: Long): Offset? = slotOf(id)
 
     /** SS Task 6: thả khi đang hover gộp: (id widget kéo, id đích); gọi TRƯỚC [endDrag]. */
     fun stackDrop(): Pair<Long, Long>? {
         val id = dragId.value ?: return null
         val target = mergeTargetId.value ?: return null
+        stackDropping.value = id to target
         return id to target
     }
 
@@ -200,6 +266,8 @@ internal class TodayGridModel {
     fun endDrag(): List<Long>? {
         val id = dragId.value ?: return null
         mergeTargetId.value = null
+        pendingMerge = null
+        pushTarget = null
         dropId = id
         dropAt = dragTopLeft
         dragId.value = null
@@ -222,6 +290,11 @@ internal class TodayGridModel {
     companion object {
         /** CHỈNH TAY (`TodayGridLayout.EXIT_SLIDE_DELAY_MS`): các widget sau widget bị xóa bắt đầu dời sau chừng này. */
         const val EXIT_SLIDE_DELAY_MS = 180L
+
+        /** SS vòng sửa 4: cùng nhịp với gộp thư mục / ngăn xếp trên Home (`HomeDragState.HOVER_ARM_MS`, `PUSH_ARM_MS`, `PUSH_SETTLE_DP`). */
+        const val HOVER_ARM_MS = 100L
+        const val PUSH_ARM_MS = 500L
+        const val PUSH_SETTLE_DP = 8f
     }
 }
 

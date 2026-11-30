@@ -354,6 +354,7 @@ private fun TodayPage(
     val slotById = HashMap<Long, IntArray>(slots.size * 2).also { m -> entries.forEachIndexed { i, w -> m[w.id] = slots[i] } }
     SideEffect {
         model.layout = TodayGridModel.Layout(entries.map { it.id }, slots, bh, scrollTop)
+        model.settlePx = TodayGridModel.PUSH_SETTLE_DP * density.density // SS vòng sửa 4
     }
     val glassIds = remember(entries) { entries.take(GLASS_BUDGET).mapTo(HashSet()) { it.id } }
     val backdrop = LocalDsBackdrop.current
@@ -370,6 +371,7 @@ private fun TodayPage(
             val step = AUTO_SCROLL_STEP_DP * density.density
             while (isActive && model.dragId.value != null) {
                 androidx.compose.runtime.withFrameNanos { }
+                model.tick() // SS vòng sửa 4: gộp / đổi chỗ có trễ bật cả khi ngón tay đứng yên
                 val y = model.fingerViewportY
                 val dy = when {
                     y < scrollTop + edge && scroll.value > 0 -> -step
@@ -478,11 +480,22 @@ private fun TodayEntry(
     val target = Offset(slot[0].toFloat(), slot[1].toFloat())
     val pos = model.positionOf(widget.id, target)
     val dragged = model.dragId.value == widget.id
+    // SS vòng sửa 4: vừa thả gộp vào ngăn xếp: co vào thẻ đích rồi mờ (như app co vào ô thư mục), không về ô cũ.
+    val into = remember { Animatable(1f) }
     LaunchedEffect(target, dragged) {
         if (dragged) return@LaunchedEffect
         if (model.dropId == widget.id) {
             pos.snapTo(model.dropAt) // vừa thả: từ chỗ ngón tay về đúng ô mới bằng lò xo REORDER
             model.dropId = null
+            val targetTopLeft = model.stackDropping.value?.takeIf { it.first == widget.id }?.second?.let(model::slotTopLeft)
+            if (targetTopLeft != null) {
+                launch { into.animateTo(0f, tween(STACK_DROP_MS)) }
+                pos.animateTo(targetTopLeft, spring(dampingRatio = REORDER_DAMPING, stiffness = REORDER_STIFFNESS))
+                // Không gộp được (ghi lỗi, dữ liệu không đổi): hiện lại và về ô của mình.
+                delay(STACK_DROP_GIVE_UP_MS)
+                if (model.stackDropping.value?.first == widget.id) model.stackDropping.value = null
+                into.snapTo(1f)
+            }
         } else {
             val wait = model.slideDelayUntil - android.os.SystemClock.uptimeMillis()
             if (wait > 0) delay(wait) // widget bị xóa: các widget sau dời lên SAU một nhịp
@@ -513,10 +526,11 @@ private fun TodayEntry(
             }
             .graphicsLayer {
                 val a = appear.value
-                val s = (ENTER_SCALE + (1f - ENTER_SCALE) * a) * lift.value
+                val m = into.value
+                val s = (ENTER_SCALE + (1f - ENTER_SCALE) * a) * lift.value * (STACK_DROP_SCALE + (1f - STACK_DROP_SCALE) * m)
                 scaleX = s
                 scaleY = s
-                alpha = a.coerceIn(0f, 1f)
+                alpha = (a * m).coerceIn(0f, 1f)
             }
             .homeJiggle(editing && !dragged, WIDGET_JIGGLE_SCALE)
             .graphicsLayer { if (actions.hiddenStackId() == widget.id) alpha = 0f } // SS Task 6
@@ -829,6 +843,9 @@ private const val DRAG_SCALE_MS = 150
 /** CHỈNH TAY: widget bị xóa thu về [EXIT_SCALE] và mờ trong [EXIT_MS]; các widget sau bắt đầu dời sau `TodayGridModel.EXIT_SLIDE_DELAY_MS`. */
 private const val EXIT_SCALE = 0.3f
 private const val EXIT_MS = 220
+private const val STACK_DROP_MS = 220 // SS vòng sửa 4: ảnh kéo co vào ngăn xếp đích
+private const val STACK_DROP_SCALE = 0.6f
+private const val STACK_DROP_GIVE_UP_MS = 1500L
 
 /** CHỈNH TAY: widget mới phình từ [ENTER_SCALE] trong [ENTER_MS], nảy nhẹ. */
 private const val ENTER_SCALE = 0.4f

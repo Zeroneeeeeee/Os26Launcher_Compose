@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.os.UserHandle
 import android.os.UserManager
 import android.provider.AlarmClock
@@ -54,6 +55,17 @@ class LauncherAppsDataSource @Inject constructor(
      * Một app bị gỡ giữa lúc đọc nhãn không được làm rỗng cả danh sách: dùng packageName làm nhãn dự phòng.
      */
     suspend fun loadApps(): List<AppItem> {
+        // ST Task 6: lỗi giả lập (chỉ bản debug, một lần) + log dọc đường nạp. Hành vi không đổi.
+        when (AppListDiag.consumeFault(context)) {
+            AppListDiag.Fault.THROW -> throw IllegalStateException("AppListDiag fault")
+            AppListDiag.Fault.EMPTY -> {
+                AppListDiag.log("loadApps done count=0 (fault EMPTY)")
+                return emptyList()
+            }
+            null -> Unit
+        }
+        val startedAt = SystemClock.elapsedRealtime()
+        AppListDiag.log("loadApps start")
         return try {
             val perProfile = userManager.userProfiles.map { user ->
                 Triple(
@@ -62,6 +74,7 @@ class LauncherAppsDataSource @Inject constructor(
                     launcherApps.getActivityList(null, user)
                 )
             }
+            AppListDiag.log("loadApps profiles=${perProfile.size} activities=${perProfile.joinToString(",") { (serial, _, infos) -> "$serial:${infos.size}" }}")
 
             // LC: nhãn đã có trong cache (cùng khóa, cùng stamp APK) thì bỏ qua đọc. Khóa luôn lấy từ getActivityList.
             val cached = labelCache.load()
@@ -119,10 +132,15 @@ class LauncherAppsDataSource @Inject constructor(
             for (l in loaded) if (l.stamp.isNotEmpty()) fresh[l.item.key] = l.stamp
             sourceDirs.putAll(fresh)
             sourceDirs.keys.retainAll(fresh.keys)
+            AppListDiag.log("loadApps done count=${loaded.size} ms=${SystemClock.elapsedRealtime() - startedAt}")
             loaded.map { it.item }
         } catch (e: SecurityException) {
             Log.e(TAG, "loadApps: SecurityException", e)
+            AppListDiag.log("loadApps SecurityException -> count=0")
             emptyList()
+        } catch (e: Exception) {
+            if (e !is kotlinx.coroutines.CancellationException) AppListDiag.log("loadApps error ${e.javaClass.name}: ${e.message}")
+            throw e
         }
     }
 
@@ -230,11 +248,13 @@ class LauncherAppsDataSource @Inject constructor(
                 user: UserHandle,
                 vararg packages: String
             ) {
+                val serial = userManager.getSerialNumberForUser(user)
+                AppListDiag.log("packageEvent $type user=$serial pkgs=${AppListDiag.pkgs(packages.toList())}") // ST Task 6
                 trySend(
                     PackageEvent(
                         type,
                         packages.toList(),
-                        userManager.getSerialNumberForUser(user)
+                        serial
                     )
                 )
             }
@@ -280,6 +300,7 @@ class LauncherAppsDataSource @Inject constructor(
     fun observeReloadTriggers(): Flow<Unit> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
+                AppListDiag.log("reloadTrigger ${intent.action}") // ST Task 6
                 trySend(Unit)
             }
         }
@@ -314,6 +335,7 @@ class LauncherAppsDataSource @Inject constructor(
     fun isPackageInstalled(packageName: String, userSerial: Long): Boolean {
         val user = userManager.getUserForSerialNumber(userSerial)
         if (user == null) {
+            AppListDiag.log("isPackageInstalled false pkg=$packageName user=$userSerial reason=noUser")
             return false
         }
         return try {
@@ -322,8 +344,11 @@ class LauncherAppsDataSource @Inject constructor(
                 PackageManager.MATCH_UNINSTALLED_PACKAGES,
                 user
             )
-            (info.flags and ApplicationInfo.FLAG_INSTALLED) != 0
+            ((info.flags and ApplicationInfo.FLAG_INSTALLED) != 0).also {
+                if (!it) AppListDiag.log("isPackageInstalled false pkg=$packageName user=$userSerial reason=notInstalled")
+            }
         } catch (e: PackageManager.NameNotFoundException) {
+            AppListDiag.log("isPackageInstalled false pkg=$packageName user=$userSerial reason=notFound")
             false
         } catch (e: Exception) {
             Log.w(TAG, "isPackageInstalled: unsure for $packageName, keeping row", e)

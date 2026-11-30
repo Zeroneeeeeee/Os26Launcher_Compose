@@ -88,3 +88,10 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - **Bài học:** (1) Khi đổi công thức cỡ icon ở một lưới, rà mọi lưới khác dùng `GridMetrics` (thư mục, Today, recents) xem có còn khớp cỡ.
   (2) Nội dung nhiều trang cuộn trong khung bị cắt theo khung: bước trang phải bằng bề ngang vùng CẮT, không phải bề ngang vùng nội dung.
   (3) Bản sao "icon nổi" vẽ ở lớp phủ phải lấy cỡ từ chính khung icon thật, vì icon cùng app có cỡ khác nhau ở Home, dock và thư mục.
+
+## ST — chẩn đoán "khởi động lại máy thì mất hết danh sách app" (2026-11-30, Live 4, `tools/debug/app-list-diag.ps1`)
+
+- (**đo được** bằng lỗi giả lập) Ca A: `loadApps` ném lỗi lạ làm luồng `AppRepositoryImpl.loaded` chết hẳn; `apps` (`stateIn` WhileSubscribed) không chạy lại sau lỗi → Home + Thư viện trống tới khi process chết, sự kiện package cũng không cứu. Ca B: danh sách rỗng → Home kẹt ở `layout wait firstApps` tới sự kiện package. Sửa (ST Task 6b): `retryWhen` trên `loaded` (0,5 → 5 s, trừ hủy và `Error`) và `loadNonEmpty()` đọc lại khi rỗng (tối đa 8 lần) — danh sách rỗng không bao giờ là thật vì launcher luôn có biểu tượng Cài đặt. Kiểm lại: tự hồi sau ~0,5 s.
+- (**đo được**) App bị tắt (`pm disable-user`): vắng khỏi danh sách, ô giữ chỗ (`missing=1`), không xóa hàng; app tạm khóa (`pm suspend`) vẫn có trong `getActivityList`. Không ca nào xóa nhầm hàng.
+- (**đo được**) Khởi động lại máy thật × 3 (Live 4, launcher mặc định): tiến trình chạy ~28 s sau khi máy bật, đã mở khóa, đọc đủ — không bắt được lỗi thật; máy sếp có thể khác ROM. Log `AppListDiag` để ở mọi bản (chỉ số lượng + tên package) để lần sau lấy logcat là có dữ liệu.
+- Đọc log: `layout wait firstApps` không có `layout got` = danh sách app chưa bao giờ có; `apps flow end cause=` = luồng chết; `assemble … missing=` = hàng có trong DB mà không vẽ; `catchUp … gone=` / `remove rows` = xóa hàng thật; `seed: DB empty` = dữ liệu Home mất thật.
