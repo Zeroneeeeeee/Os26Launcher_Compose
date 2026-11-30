@@ -766,7 +766,8 @@ internal fun HomeScreen(
                 onCenterChanged = { stackId, childId -> onStackPageChanged(stackId, childId, true) },
                 onRemoveChild = overlays.onStackEditorRemoveChild,
                 onReorder = overlays.onReorderStack,
-                onSmartRotate = overlays.onStackSmartRotate
+                onSmartRotate = overlays.onStackSmartRotate,
+                frosted = if (PerfSwitches.noFrosted) null else folderFrosted.backdropOrNull // R4: kính mờ tĩnh dưới API 31 như bảng thư mục
             )
             // RA2 → PD (2026-11-25): thẻ xác nhận xóa (dấu "−") chuyển lên HomeActivity, lớp trên cùng: ở đây nó nằm dưới `homeGestures` (pass
             // Initial) của Box gốc nên chạm ngoài thẻ vẫn tới lưới (thoát edit mode, nhấn giữ icon).

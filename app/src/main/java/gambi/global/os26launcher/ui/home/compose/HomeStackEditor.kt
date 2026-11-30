@@ -61,6 +61,12 @@ import gambi.global.os26launcher.R
 import gambi.global.os26launcher.core.designsystem.DsCorner
 import gambi.global.os26launcher.core.designsystem.DsSurface
 import gambi.global.os26launcher.core.glass.compose.dsGlass
+import gambi.global.os26launcher.core.glass.compose.LocalDsBackdrop
+import gambi.global.os26launcher.core.glass.compose.LocalDsFrostedBackdrop
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.graphics.TransformOrigin
 import gambi.global.os26launcher.domain.layout.StackPlanner
 import gambi.global.os26launcher.domain.model.PlacedStack
 import gambi.global.os26launcher.domain.model.StackState
@@ -99,7 +105,9 @@ internal fun HomeStackEditor(
     onCenterChanged: (stackId: Long, childId: Long) -> Unit,
     onRemoveChild: (Long) -> Unit,
     onReorder: (stackId: Long, orderedChildIds: List<Long>) -> Unit,
-    onSmartRotate: (stackId: Long, enabled: Boolean) -> Unit
+    onSmartRotate: (stackId: Long, enabled: Boolean) -> Unit,
+    /** SS R4: nền của kính mờ tĩnh dưới API 31 (ảnh chụp mờ của lớp phía sau); null = nền đang có. */
+    frosted: Backdrop? = null
 ) {
     var shown by remember { mutableStateOf(editor) }
     // Ngăn xếp cuối cùng còn thấy: vẽ tiếp trong lúc thu về (ngăn xếp vừa giải tán thì [stack] đã null).
@@ -116,7 +124,14 @@ internal fun HomeStackEditor(
     }
     val m = shown ?: return
     val s = held[0]?.takeIf { it.itemId == m.stackId } ?: return
-    key(m.stackId) { StackEditorContent(m, s, state, progress.value, editor != null, iconSizePx, backdrop, onAdd, onExit, onCenterChanged, onRemoveChild, onReorder, onSmartRotate) }
+    // SS R4: khung, "+", "Xong", nút xoay vòng là kính theo API: kính thật lấy mẫu [backdrop] từ API 31, dưới đó kính mờ tĩnh lấy mẫu [frosted]
+    // (ảnh chụp mờ của lớp phía sau, như bảng thư mục).
+    CompositionLocalProvider(
+        LocalDsBackdrop provides (backdrop ?: LocalDsBackdrop.current),
+        LocalDsFrostedBackdrop provides (frosted ?: LocalDsFrostedBackdrop.current)
+    ) {
+        key(m.stackId) { StackEditorContent(m, s, state, progress.value, editor != null, iconSizePx, backdrop, onAdd, onExit, onCenterChanged, onRemoveChild, onReorder, onSmartRotate) }
+    }
 }
 
 @Composable
@@ -172,12 +187,16 @@ private fun StackEditorContent(
         val rootW = constraints.maxWidth.toFloat()
         val rootH = constraints.maxHeight.toFloat()
         val a = m.anchor
-        val cardW = (a.right - a.left).toFloat()
-        val cardH = (a.bottom - a.top).toFloat()
+        // SS R4: đệm quanh widget đủ rộng cho dấu "−"; thẻ quá rộng (4 × 2) thì THU NHỎ widget trong chế độ này ([fit]), không bóp đệm.
+        val baseW = (a.right - a.left).toFloat()
+        val baseH = (a.bottom - a.top).toFloat()
+        val fit = if (baseW <= 0f) 1f else minOf(1f, (rootW - 2f * (EDGE_DP + PAD_X_DP) * d) / baseW).coerceAtLeast(MIN_FIT)
+        val cardW = baseW * fit
+        val cardH = baseH * fit
         val labelH = LABEL_DP * d
         val peek = cardH * PEEK_RATIO
         val step = cardH + labelH + SPACING_DP * d
-        val padX = minOf(PAD_X_DP * d, ((rootW - cardW) / 2f - EDGE_DP * d)).coerceAtLeast(0f)
+        val padX = PAD_X_DP * d
         val padY = PAD_Y_DP * d
         val listH = peek * 2f + cardH + labelH
         val frameW = cardW + 2f * padX
@@ -208,7 +227,7 @@ private fun StackEditorContent(
                     scaleX = k
                     scaleY = k
                 }
-                .dsGlass(DsSurface.CARD, DsCorner.Fixed(FRAME_RADIUS_DP, glass = true), backdrop)
+                .dsGlass(DsSurface.CARD, DsCorner.Fixed(FRAME_RADIUS_DP, glass = true), backdrop, frosted = LocalDsFrostedBackdrop.current)
                 .clickable(interactionSource = null, indication = null) { } // chạm trong khung (ngoài danh sách) không thoát
         )
         // Danh sách widget.
@@ -322,7 +341,19 @@ private fun StackEditorContent(
                                 }
                                 .homeJiggle(jiggling && !picked, WIDGET_JIGGLE_SCALE)
                         ) {
-                            Box(Modifier.size(dpOf(cardW), dpOf(cardH))) { WidgetCardContent(child, onClick = null) }
+                            // Vẽ widget ở cỡ THẬT rồi thu theo [fit] quanh góc trên trái (renderer bố cục theo cỡ ô, không vẽ lại theo cỡ nhỏ).
+                            Box(Modifier.size(dpOf(cardW), dpOf(cardH))) {
+                                Box(
+                                    Modifier
+                                        .wrapContentSize(Alignment.TopStart, unbounded = true)
+                                        .requiredSize(dpOf(baseW), dpOf(baseH))
+                                        .graphicsLayer {
+                                            scaleX = fit
+                                            scaleY = fit
+                                            transformOrigin = TransformOrigin(0f, 0f)
+                                        }
+                                ) { WidgetCardContent(child, onClick = null) }
+                            }
                             BasicText(
                                 stringResource(widgetKindNameRes(child.kind)),
                                 style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
@@ -381,7 +412,7 @@ private fun StackEditorContent(
             Box(
                 Modifier
                     .size(ROTATE_BUTTON_DP.dp)
-                    .dsGlass(DsSurface.CONTROL, DsCorner.Pill, realGlass = true)
+                    .dsGlass(DsSurface.CONTROL, DsCorner.Pill, backdrop, realGlass = true)
                     .semantics { contentDescription = "$rotateLabel, $stateLabel" }
                     .clickable(interactionSource = null, indication = null, role = Role.Switch, enabled = active) {
                         onSmartRotate(s.itemId, !rotateOn)
@@ -412,9 +443,10 @@ private const val PEEK_RATIO = 0.28f
 private const val LABEL_DP = 26f
 private const val LABEL_GAP_DP = 6f
 private const val SPACING_DP = 16f
-private const val PAD_X_DP = 16f
-private const val PAD_Y_DP = 14f
-private const val EDGE_DP = 6f
+private const val PAD_X_DP = 24f // R4 (chủ dự án 2026-11-30): rộng hơn để dấu "−" không bị cắt
+private const val PAD_Y_DP = 20f
+private const val EDGE_DP = 12f // lề tối thiểu từ khung tới mép màn
+private const val MIN_FIT = 0.6f
 private const val LIFT_DP = 24f
 private const val BAR_GAP_DP = 8f
 private const val FRAME_RADIUS_DP = 36f

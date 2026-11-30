@@ -803,13 +803,14 @@ class HomeActivity : AppCompatActivity() {
             state = stack?.let { states[it.itemId] },
             progress = todayStackEditorProgress,
             iconSizePx = iconSizePx,
-            backdrop = null,
+            backdrop = if (layerOn) todayLayer else null, // R4: kính thật lấy mẫu lớp Today (API 31+)
             onAdd = overlays.onStackEditorAdd,
             onExit = viewModel::closeStackEditor,
             onCenterChanged = { stackId, childId -> viewModel.onStackPageChanged(stackId, childId, true) },
             onRemoveChild = overlays.onStackEditorRemoveChild,
             onReorder = overlays.onReorderStack,
-            onSmartRotate = overlays.onStackSmartRotate
+            onSmartRotate = overlays.onStackSmartRotate,
+            frosted = shotFrosted.backdropOrNull // R4: kính mờ tĩnh dưới API 31 lấy mẫu ảnh chụp mờ của Today
         )
     }
 
