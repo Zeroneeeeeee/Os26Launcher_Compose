@@ -154,6 +154,17 @@
     <string name="widget_battery_name">Batteries</string>
     <string name="wp_battery_small_title">Battery</string>
     <string name="wp_battery_small_desc">Shows this phone\'s battery level and charging status.</string>
+    <string name="widget_screen_time_name">Screen Time</string>
+    <string name="wp_screen_time_small_title">Screen Time</string>
+    <string name="wp_screen_time_wide_title">Screen Time</string>
+    <string name="wp_screen_time_small_desc">Today\'s screen time with an hourly chart.</string>
+    <string name="wp_screen_time_wide_desc">Today\'s screen time by hour and your top 3 app categories.</string>
+    <string name="widget_screen_time_description">Screen Time, %1$s</string>
+    <string name="st_no_access">Tap to allow usage access</string>
+    <string name="st_dur_hm">%1$dh %2$dm</string>
+    <string name="st_dur_m">%1$dm</string>
+    <string name="st_dur_s">%1$ds</string>
+    <string name="st_axis_hour">%1$02d:00</string>
     <string name="widget_battery_description">Battery, %1$d%%</string>
     <string name="widget_battery_description_charging">Battery, %1$d%%, charging</string>
     <string name="widget_name_calendar">Calendar</string>
@@ -796,6 +807,8 @@
     <string name="perm_blocked_notifications_message">Used for the morning forecast and tomorrow\'s weather heads-up.</string>
     <string name="perm_blocked_photos_title">Photos permission needed</string>
     <string name="perm_blocked_photos_message">Shows a random photo from your library in the Photos widget. Photos stay on this phone.</string>
+    <string name="perm_blocked_usage_title">Usage access needed</string>
+    <string name="perm_blocked_usage_message">Shows how long you used your phone today. Data stays on this phone.</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">Refresh</string>
     <string name="wx_refresh_interval">Refresh every</string>

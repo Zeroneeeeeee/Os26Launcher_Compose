@@ -150,6 +150,17 @@
     <string name="widget_battery_name">แบตเตอรี่</string>
     <string name="wp_battery_small_title">แบตเตอรี่</string>
     <string name="wp_battery_small_desc">แสดงระดับแบตเตอรี่และสถานะการชาร์จของโทรศัพท์</string>
+    <string name="widget_screen_time_name">เวลาหน้าจอ</string>
+    <string name="wp_screen_time_small_title">เวลาหน้าจอ</string>
+    <string name="wp_screen_time_wide_title">เวลาหน้าจอ</string>
+    <string name="wp_screen_time_small_desc">เวลาหน้าจอวันนี้พร้อมกราฟรายชั่วโมง</string>
+    <string name="wp_screen_time_wide_desc">เวลาหน้าจอวันนี้รายชั่วโมงและ 3 หมวดที่ใช้มากที่สุด</string>
+    <string name="widget_screen_time_description">เวลาหน้าจอ, %1$s</string>
+    <string name="st_no_access">แตะเพื่ออนุญาตการเข้าถึงข้อมูลการใช้งาน</string>
+    <string name="st_dur_hm">%1$d ชม. %2$d น.</string>
+    <string name="st_dur_m">%1$d น.</string>
+    <string name="st_dur_s">%1$d วิ</string>
+    <string name="st_axis_hour">%1$02d:00</string>
     <string name="widget_battery_description">แบตเตอรี่, %1$d%%</string>
     <string name="widget_battery_description_charging">แบตเตอรี่, %1$d%%, กำลังชาร์จ</string>
     <string name="widget_name_calendar">ปฏิทิน</string>
@@ -761,6 +772,8 @@
     <string name="perm_blocked_notifications_message">สำหรับพยากรณ์อากาศตอนเช้าและแจ้งเตือนอากาศของวันพรุ่งนี้</string>
     <string name="perm_blocked_photos_title">ต้องใช้สิทธิ์รูปภาพ</string>
     <string name="perm_blocked_photos_message">เพื่อแสดงรูปแบบสุ่มจากคลังภาพในวิดเจ็ตรูปภาพ รูปอยู่ในเครื่องนี้เท่านั้น</string>
+    <string name="perm_blocked_usage_title">ต้องการสิทธิ์เข้าถึงข้อมูลการใช้งาน</string>
+    <string name="perm_blocked_usage_message">เพื่อแสดงเวลาที่คุณใช้โทรศัพท์วันนี้ ข้อมูลอยู่ในเครื่องนี้เท่านั้น</string>
     <!-- WR (2026-11-27): chu kỳ "Làm mới sau" (Cài đặt → Thời tiết) và nút làm mới trên widget. -->
     <string name="wx_refresh_header">รีเฟรช</string>
     <string name="wx_refresh_interval">รีเฟรชทุก</string>

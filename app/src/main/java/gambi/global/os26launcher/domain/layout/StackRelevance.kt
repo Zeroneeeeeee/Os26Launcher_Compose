@@ -44,7 +44,7 @@ object StackRelevance {
         }
         WidgetKind.CALENDAR -> if (s.hour in EARLY_DAY) BASE_WEATHER + MORNING_BONUS else BASE_WEATHER
         WidgetKind.CLOCK -> BASE_WEATHER
-        WidgetKind.PHOTO, WidgetKind.RECENTS -> BASE_LOW
+        WidgetKind.PHOTO, WidgetKind.RECENTS, WidgetKind.SCREEN_TIME -> BASE_LOW
     }
 
     /**

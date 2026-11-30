@@ -37,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import gambi.global.os26launcher.ui.widget.BatteryWidgetHub
+import gambi.global.os26launcher.ui.widget.ScreenTimeWidgetHub
 import gambi.global.os26launcher.ui.widget.PHOTO_SWAP_SECONDS
 import kotlinx.coroutines.delay
 import gambi.global.os26launcher.ui.widget.WidgetRenderers
@@ -168,9 +169,13 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
         // BW: widget Pin đang hiện thì hub nghe pin (gỡ khi không còn widget Pin nào hiện).
         val battery = widget.kind == WidgetKind.BATTERY
         if (battery) BatteryWidgetHub.acquire(context)
+        // ST: widget Screen Time đang hiện thì hub đọc thời gian dùng máy (tối đa 1 lần / phút).
+        val screenTime = widget.kind == WidgetKind.SCREEN_TIME
+        if (screenTime) ScreenTimeWidgetHub.acquire()
         onDispose {
             WidgetTicker.unregister(tickable)
             if (battery) BatteryWidgetHub.release()
+            if (screenTime) ScreenTimeWidgetHub.release()
         }
     }
     // Widget Ảnh: đổi ảnh mỗi PHOTO_SWAP_SECONDS giây (nhịp phút của WidgetTicker quá thưa), chỉ khi màn đang hiện (STARTED); canh đúng ranh giới

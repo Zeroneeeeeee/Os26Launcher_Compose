@@ -70,6 +70,12 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
+    <!-- ST: widget Screen Time đọc thời gian dùng app hôm nay (UsageStatsManager). Quyền đặc biệt: người dùng tự bật ở "Truy cập dữ liệu sử dụng",
+         app chỉ mở màn đó (PermissionRequester, PermissionKind.USAGE_ACCESS). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Android 11+ lọc package theo tầm nhìn: khai 3 intent này để resolveActivity() thấy được màn chọn launcher
          mặc định của hệ thống. Không phải QUERY_ALL_PACKAGES. -->
     <queries>

@@ -806,6 +806,7 @@ internal class HomeWidgetPicker(
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_title else R.string.wp_weather_small_title
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_title else R.string.wp_photo_small_title
             WidgetKind.BATTERY -> R.string.wp_battery_small_title // BW: chỉ 2 × 2
+            WidgetKind.SCREEN_TIME -> if (wide) R.string.wp_screen_time_wide_title else R.string.wp_screen_time_small_title // ST
         }
     }
 
@@ -818,6 +819,7 @@ internal class HomeWidgetPicker(
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_desc else R.string.wp_weather_small_desc
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_desc else R.string.wp_photo_small_desc
             WidgetKind.BATTERY -> R.string.wp_battery_small_desc
+            WidgetKind.SCREEN_TIME -> if (wide) R.string.wp_screen_time_wide_desc else R.string.wp_screen_time_small_desc // ST
         }
     }
 
@@ -833,7 +835,8 @@ internal class HomeWidgetPicker(
             Featured(WidgetKind.WEATHER, WidgetSize(2, 2)),
             Featured(WidgetKind.BATTERY, WidgetSize(2, 2)),
             Featured(WidgetKind.PHOTO, WidgetSize(4, 2)),
-            Featured(WidgetKind.RECENTS, WidgetSize(4, 2))
+            Featured(WidgetKind.RECENTS, WidgetSize(4, 2)),
+            Featured(WidgetKind.SCREEN_TIME, WidgetSize(4, 2)) // ST: trang chi tiết có cả 2 × 2
         )
 
         /** TA: lưới Today luôn 4 cột (như `HomeActivity.TODAY_COLUMNS`). */
@@ -875,4 +878,5 @@ internal fun widgetKindNameRes(kind: WidgetKind): Int = when (kind) {
     WidgetKind.WEATHER -> R.string.weather_name
     WidgetKind.PHOTO -> R.string.ph_name // G3b
     WidgetKind.BATTERY -> R.string.widget_battery_name // BW
+    WidgetKind.SCREEN_TIME -> R.string.widget_screen_time_name // ST
 }

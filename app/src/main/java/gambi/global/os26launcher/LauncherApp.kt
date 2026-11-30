@@ -11,6 +11,8 @@ import gambi.global.os26launcher.domain.photo.PhotoWidgetRepository
 import gambi.global.os26launcher.domain.repository.LayoutRepository
 import gambi.global.os26launcher.ui.widget.PhotoBitmapCache
 import gambi.global.os26launcher.ui.widget.PhotoWidgetHub
+import gambi.global.os26launcher.ui.widget.ScreenTimeWidgetHub
+import gambi.global.os26launcher.domain.screentime.ScreenTimeRepository
 import gambi.global.os26launcher.domain.weather.WeatherPlacesRepository
 import gambi.global.os26launcher.domain.weather.WeatherPreferencesRepository
 import gambi.global.os26launcher.domain.weather.WeatherRepository
@@ -38,6 +40,9 @@ class LauncherApp : Application() {
     lateinit var layoutRepository: LayoutRepository
 
     @Inject
+    lateinit var screenTime: ScreenTimeRepository // ST
+
+    @Inject
     lateinit var motionConfig: MotionConfigRepository // TR: hiệu ứng chuyển cảnh
 
     @Inject
@@ -63,6 +68,7 @@ class LauncherApp : Application() {
         TransitionMotion.init(motionConfig, appScope) // TR: các chuyển động mở/đóng đọc cấu hình 4.1
 
         PhotoWidgetHub.init(this, photoWidgets, layoutRepository, appScope) // G3b: nối thư viện ảnh với các widget Ảnh đang hiện
+        ScreenTimeWidgetHub.init(screenTime, appScope) // ST: nối thời gian dùng máy với các widget Screen Time đang hiện
         registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onTrimMemory(level: Int) {
                 if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) PhotoBitmapCache.evictAll() // G3b: nhả cache ảnh khi app xuống nền
