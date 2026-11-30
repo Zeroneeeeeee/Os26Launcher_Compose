@@ -114,6 +114,16 @@ Q1–Q3 theo đề xuất (D10), Q4 = 60 % (D7), Q5 = hiện thường trực (D
 - Migration v4 không đảo được: số phiên bản Room chỉ được tăng (bài học 2026-11-23).
 - Kính: thẻ ngăn xếp là một bề mặt kính như một widget; nhiều renderer sống cùng lúc có thể làm giật trang. Chỉ giữ trang đang hiện ± 1, đo trên Live 4.
 
+## Vòng sửa 1 (chủ dự án kiểm máy 2026-11-30) — đã duyệt 2026-11-30 (R3: chụp cả Today; R5: dùng SF Symbols vì đang là app thử)
+
+Mỗi mục một commit, báo cáo sau từng mục.
+
+- [ ] **R1 — Kính phóng khi sắp gộp, học theo kính thư mục.** Hiện tại `StackHoverCard` làm MỜ nội dung widget đích rồi vẽ một tấm kính cùng cỡ đè lên, nên widget đích bị che. Sửa: widget đích vẫn hiện nguyên; tấm kính nằm SAU widget, lớn hơn thẻ (khoảng 1,1 lần), phóng từ 0,6 lên 1 bằng lò xo HOVER (900 / 0.6) và hiện dần, cùng kiểu kính với tấm sau app đích khi sắp tạo thư mục (`dsFrosted(GlassRole.FOLDER_CELL)`, bo góc theo thẻ). Dùng chung cho Home và Today.
+- [ ] **R2 — Vuốt ngăn xếp bị khựng: ngăn xếp nhận cử chỉ trước.** Đọc lại luồng: pager dọc của ngăn xếp chỉ nhận kéo khi đã vượt touch slop theo trục dọc, trong khi pager ngang của Home (và khung cuộn Today) cũng đang dò slop trên cùng chuỗi chạm. Ngón tay hơi lệch ngang là pager ngang thắng trước, hoặc hai bên giành nhau ở mấy khung đầu → khựng. Sửa: ngăn xếp tự bắt cử chỉ ở pass `Initial` (trước pager Home, khung cuộn Today và ô widget): vượt slop mà trục dọc trội thì ngăn xếp nhận và tiêu thụ cả chuỗi, tự cuộn pager (`dispatchRawDelta`) rồi dừng trang theo vận tốc; trục ngang trội thì nhả cho Home lật trang. Tắt cử chỉ có sẵn của pager dọc (`userScrollEnabled = false`), bỏ `NestedScrollConnection` vá ở Task 6. Nhấn giữ (vào edit mode, kéo ngăn xếp) vẫn do cử chỉ gốc như cũ. Nếu sửa xong vẫn khựng thì nguyên nhân còn lại là hiệu năng (hai lớp kính thật trượt cùng lúc): đặt log thời gian khung để anh đo.
+- [ ] **R3 — Lớp phủ mờ của chế độ Sửa ngăn xếp như thư mục.** Home: API 31+ đã làm mờ lớp Home bằng `Modifier.blur`; dưới API 31 chỉ tối. Sửa: dưới API 31 dùng đúng đường của thư mục (chụp lớp Home, làm mờ nền, hiện dần đè lên + tối), bật cả khi chế độ Sửa ngăn xếp mở. Today: API 31+ làm mờ trang Today khi chế độ Sửa ngăn xếp / menu ngăn xếp mở; dưới API 31 tối đậm hơn (chưa có ảnh chụp lớp Today; nếu anh muốn đúng như thư mục thì làm thêm chụp lớp Today).
+- [ ] **R4 — Khung chế độ Sửa ngăn xếp rộng hơn, kính theo API.** Đệm quanh widget tăng (ngang 24 dp, dọc 20 dp) để dấu "−" không bị cắt; thẻ 4 × 2 không còn đủ chỗ thì THU NHỎ widget trong chế độ này (vẽ cỡ thật rồi scale) chứ không bóp đệm như bây giờ. Khung, nút "+" và "Xong": kính thật từ API 31, kính mờ tĩnh dưới API 31 (lấy mẫu ảnh chụp mờ của R3, như bảng thư mục).
+- [ ] **R5 — Icon "Sửa ngăn xếp".** Icon thật của iOS là SF Symbols, giấy phép của Apple chỉ cho dùng trong app chạy trên nền tảng Apple → KHÔNG dùng được trên Android. Đề xuất: `stacks` (hoặc `stack`) của Material Symbols (Apache 2.0), kiểu Rounded cho hợp iOS, tải SVG từ repo `google/material-design-icons` rồi chuyển thành vector drawable `ic_shortcut_menu_edit_stack.xml`, tô màu như các icon menu khác.
+
 ## Nhật ký
 
 | Ngày | Task | Việc | Commit | Kiểm |
@@ -127,4 +137,5 @@ Q1–Q3 theo đề xuất (D10), Q4 = 60 % (D7), Q5 = hiện thường trực (D
 | 2026-11-27 | 5 | Chế độ Sửa ngăn xếp (lớp phủ riêng, phóng ra giữa, rung, "−", tên, chấm, "+" mở bảng chọn lọc theo cỡ, "Xong", Xoay vòng thông minh, kéo đổi thứ tự) | f431ebb, 692c57d | Chưa build |
 | 2026-11-27 | 6 | Today: định dạng `id|s|w|cid:kind,...` (config-schema mục 4b), gộp khi kéo, vẽ ngăn xếp, kéo dọc không cuộn Today, menu + chế độ Sửa ngăn xếp vẽ trên Today | 4e492ee | Chưa build |
 | 2026-11-27 | 7 | `StackRelevance` + `StackSmartRotator`: xoay lúc Home resume, trang có ngăn xếp dừng, Today mở hẳn; nghỉ 1 giờ sau khi tự vuốt | 0bc6d85 | Chưa build |
+| 2026-11-30 | R1–R4 | Kính sau widget đích (fe17ab4); ngăn xếp bắt cử chỉ ở pass Initial (3d9381e); nền mờ chế độ Sửa ngăn xếp Home + Today, dưới API 31 chụp lớp (d57d16a); đệm 24/20 dp, thu nhỏ thẻ rộng, kính theo API (4daa371). R5 chờ file SVG | | Chưa build |
 | 2026-11-27 | 8 | Bài học `drag-and-layout.md`, `widgets.md`, AGENTS.md (CRLF khi `git add` ở VM). Chờ chủ dự án build, kiểm Live 4 + Oppo rồi mới đánh dấu Xong | | |
