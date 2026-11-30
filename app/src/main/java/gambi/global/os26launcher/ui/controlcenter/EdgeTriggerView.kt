@@ -14,7 +14,7 @@ import gambi.global.os26launcher.domain.model.controlcenter.EdgePosition
 
 /**
  * G3d: dải chạm ở mép màn hình (cửa sổ overlay riêng, D2; vị trí, độ dài, độ dày và màu đổi được như app mẫu, RE mục 5.4).
- * Vẽ kín cả dải (đúng bằng vùng nhận chạm của cửa sổ) thành viên thuốc bo tròn để người dùng thấy chính xác chỗ vuốt; mọi
+ * Vẽ vạch viên thuốc mỏng sát mép ngoài dải (vùng nhận chạm vẫn là cả cửa sổ) để người dùng thấy chỗ vuốt; mọi
  * chạm chuyển cho [tracker].
  */
 @SuppressLint("ViewConstructor")
@@ -23,6 +23,7 @@ class EdgeTriggerView(context: Context, private val tracker: EdgeGestureTracker)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private var vertical = false
+    private var atRight = false
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO // TalkBack mở panel qua Cài đặt của launcher, không qua dải mép
@@ -31,6 +32,7 @@ class EdgeTriggerView(context: Context, private val tracker: EdgeGestureTracker)
     fun apply(config: EdgeConfig) {
         paint.color = config.color
         vertical = config.position == EdgePosition.LEFT_SIDE || config.position == EdgePosition.RIGHT_SIDE
+        atRight = config.position == EdgePosition.RIGHT_SIDE
         tracker.position = config.position
         invalidate()
         requestLayout() // cập nhật vùng loại trừ cử chỉ
@@ -52,9 +54,22 @@ class EdgeTriggerView(context: Context, private val tracker: EdgeGestureTracker)
         } else emptyList()
     }
 
+    /**
+     * Vạch nhìn thấy mỏng hơn vùng chạm (chủ dự án 2026-11-30: dải cũ trông quá dày): chỉ [VISIBLE_THICKNESS_FRACTION] độ dày dải,
+     * không dưới [MIN_VISIBLE_DP], sát mép ngoài dải. Vùng nhận chạm vẫn là cả cửa sổ nên vuốt dễ như trước.
+     */
     override fun onDraw(canvas: Canvas) {
-        rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        val r = minOf(width, height) / 2f
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val full = if (vertical) w else h
+        val thin = maxOf(full * VISIBLE_THICKNESS_FRACTION, MIN_VISIBLE_DP * resources.displayMetrics.density).coerceAtMost(full)
+        // Chủ dự án 2026-11-30: vạch sát mép ngoài của hitbox (dải trên: mép trên; dải cạnh: mép màn hình), không căn giữa.
+        when {
+            !vertical -> rect.set(0f, 0f, w, thin)
+            atRight -> rect.set(w - thin, 0f, w, h)
+            else -> rect.set(0f, 0f, thin, h)
+        }
+        val r = thin / 2f
         canvas.drawRoundRect(rect, r, r, paint)
     }
 
@@ -63,5 +78,7 @@ class EdgeTriggerView(context: Context, private val tracker: EdgeGestureTracker)
 
     private companion object {
         const val MAX_EXCLUSION_DP = 200
+        const val VISIBLE_THICKNESS_FRACTION = 0.3f
+        const val MIN_VISIBLE_DP = 4f
     }
 }

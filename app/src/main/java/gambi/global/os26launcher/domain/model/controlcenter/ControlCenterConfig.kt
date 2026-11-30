@@ -66,6 +66,9 @@ data class EdgeConfig(
         const val DEFAULT_COLOR = 0x59FFFFFF
         const val MIN_LENGTH = 0.15f
         const val MAX_LENGTH = 0.6f
+
+        /** Độ dài thực dùng của dải (nửa cạnh màn hình); [lengthFraction] còn lưu nhưng không áp dụng. */
+        const val FIXED_LENGTH = 0.5f
         const val MIN_THICKNESS_DP = 12
         const val MAX_THICKNESS_DP = 40
         const val MAX_OFFSET = 0.6f
