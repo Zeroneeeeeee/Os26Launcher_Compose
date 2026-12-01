@@ -60,7 +60,7 @@
 | `ui/home/HomeActivity.kt` (gọi `widgetPicker.Render()` trên cùng, `dragActions.onNewWidgetDropped`) | Sửa | 1, 2 |
 | `ui/home/compose/HomeDragState.kt` (`startNewWidget`, cờ phiên, nhánh `drop`/`cancelDrop`, `HomeDragActions.onNewWidgetDropped`) | Sửa | 2 |
 | `ui/home/compose/HomeScreen.kt` (`HomePagerInfo.drag` để bảng chọn lái phiên kéo) | Sửa | 2 |
-| `docs/plans/PG-parity-gaps.md`, `docs/lessons/*`, `docs/Launcher-Features.md` (dòng P2-9 nếu có) | Sửa | cuối |
+| `docs/plans/PG-parity-gaps.md`, `docs/lessons/*`, `docs/reference/Launcher-Features.md` (dòng P2-9 nếu có) | Sửa | cuối |
 
 ## Global Constraints
 

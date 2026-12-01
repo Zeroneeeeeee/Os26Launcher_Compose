@@ -12,7 +12,7 @@
 
 **Tech Stack:** Kotlin, Views/XML, Hilt, DataStore Preferences (đã có, thêm **một instance thứ hai** cho file khác). Không dependency mới.
 
-**Spec:** `docs/Figma-Draft.md` mục 3 (5.3), 5 (FD2, FD10), 6 (RN) + màn `v2-53-rename-app.png` / `ui-v2-text.txt` (chỉ trên máy chủ dự án) + `docs/plans/G2d-settings-hub.md` ("Công thức thêm màn/hàng") + `docs/lessons/icons-and-app-list.md`, `startup-performance.md` (LC), `search.md`. Không có mục TT# riêng trong `Launcher-Features.md`.
+**Spec:** `docs/reference/Figma-Draft.md` mục 3 (5.3), 5 (FD2, FD10), 6 (RN) + màn `v2-53-rename-app.png` / `ui-v2-text.txt` (chỉ trên máy chủ dự án) + `docs/plans/G2d-settings-hub.md` ("Công thức thêm màn/hàng") + `docs/lessons/icons-and-app-list.md`, `startup-performance.md` (LC), `search.md`. Không có mục TT# riêng trong `Launcher-Features.md`.
 
 ## Vì sao chọn thiết kế này
 

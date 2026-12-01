@@ -86,7 +86,7 @@ App launcher của mình (`BuildConfig.APPLICATION_ID`) không vào nhóm nào (
 | `ui/settings/AppGroupsViewModel.kt`, `ui/settings/AppGroupSheet.kt` | Tạo | 2 |
 | `ui/settings/GeneralSettingsScreen.kt` | Sửa | 2 |
 | `res/values*/strings.xml` (9 file) | Sửa | 2 |
-| `docs/Launcher-Features.md`, `docs/lessons/settings-and-data.md`, `docs/room-schema.md` (ghi chú `title` của thư mục gom), `docs/plans/BACKLOG.md`, `docs/plans/README.md` | Sửa | 3 |
+| `docs/reference/Launcher-Features.md`, `docs/lessons/settings-and-data.md`, `docs/reference/room-schema.md` (ghi chú `title` của thư mục gom), `docs/plans/BACKLOG.md`, `docs/plans/README.md` | Sửa | 3 |
 
 ## Global Constraints
 

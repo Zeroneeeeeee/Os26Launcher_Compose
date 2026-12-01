@@ -4,6 +4,7 @@ import gambi.global.os26launcher.domain.model.AppWidgetProviderEntry
 import gambi.global.os26launcher.domain.model.AppWidgetRef
 import gambi.global.os26launcher.domain.model.WidgetSize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,5 +98,28 @@ class AppWidgetSizePlannerTest {
     fun `spanDp includes gutters between cells`() {
         assertEquals(80, AppWidgetSizePlanner.spanDp(1, 80f, 8f))
         assertEquals(256, AppWidgetSizePlanner.spanDp(3, 80f, 8f))
+    }
+
+    @Test
+    fun `fits accepts only the default size of a non resizable widget`() {
+        val e = entry(minWidth = 160, minHeight = 70)
+        assertTrue(AppWidgetSizePlanner.fits(e, grid, 2, 1))
+        assertFalse(AppWidgetSizePlanner.fits(e, grid, 2, 2))
+    }
+
+    @Test
+    fun `fits covers the whole resize range, beyond the trimmed chips`() {
+        // Resizable 1..4 x 1..4: plan() keeps at most MAX_CHIPS sizes, fits() still accepts every size in range.
+        val e = entry(minWidth = 70, minHeight = 70, resizeH = true, resizeV = true, targetW = 4, targetH = 4)
+        for (sx in 1..4) for (sy in 1..4) assertTrue("$sx x $sy", AppWidgetSizePlanner.fits(e, grid, sx, sy))
+        assertFalse(AppWidgetSizePlanner.fits(e, grid, 5, 2))
+    }
+
+    @Test
+    fun `fits respects min resize and max resize`() {
+        val e = entry(minWidth = 160, minHeight = 160, minResizeWidth = 160, maxResizeWidth = 250, resizeH = true)
+        assertFalse(AppWidgetSizePlanner.fits(e, grid, 1, 2))
+        assertTrue(AppWidgetSizePlanner.fits(e, grid, 2, 2))
+        assertFalse(AppWidgetSizePlanner.fits(e, grid, 4, 2))
     }
 }

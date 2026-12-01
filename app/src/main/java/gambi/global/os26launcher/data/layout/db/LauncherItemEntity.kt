@@ -5,7 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Một hàng cho MỌI loại item (app, thư mục, shortcut, widget). Lý do từng trường: docs/room-schema.md mục 3.
+ * Một hàng cho MỌI loại item (app, thư mục, shortcut, widget). Lý do từng trường: docs/reference/room-schema.md mục 3.
  *
  * Bất biến (compiler không kiểm tra, phải tự giữ):
  * - [pageId] chỉ có nghĩa khi [container] = [CONTAINER_HOME]; dock và thư mục để 0.

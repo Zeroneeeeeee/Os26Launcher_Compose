@@ -94,7 +94,7 @@ Nguồn: đọc code `ui/settings/*` (bảng `SettingsHubLayout`, đăng ký mà
 | FD7 | **Để sau:** huy hiệu thông báo, tìm tệp, thư viện hình nền (G3f) |
 | FD8 | **Thứ tự:** G2d → việc nhanh → việc trung bình (mục 6) |
 | FD9 | `versionName` đổi thành `1.0.0` |
-| FD10 | ~~Chạy theo `MultiAgent-Workflow.md`: điều phối + tối đa 4 agent mỗi đợt; chủ dự án merge~~ → **Từ 2026-11-16 chạy theo [Workflow.md](Workflow.md)**: một tính năng một lúc, Claude trực tiếp làm, chủ dự án chọn tính năng tiếp theo trong bảng mục 6 và tự commit |
+| FD10 | ~~Chạy theo `MultiAgent-Workflow.md`: điều phối + tối đa 4 agent mỗi đợt; chủ dự án merge~~ → **Từ 2026-11-16 chạy theo [Workflow.md](../Workflow.md)**: một tính năng một lúc, Claude trực tiếp làm, chủ dự án chọn tính năng tiếp theo trong bảng mục 6 và tự commit |
 
 ## 6. Mã tính năng và đợt
 
@@ -122,4 +122,4 @@ Mã do Claude (vai điều phối lúc đó) đặt 2026-11-12. Trạng thái t�
 | | TR `transitions` | Kiểu và tốc độ chuyển cảnh, giảm chuyển động | 4.1 |
 | Để sau | — | Huy hiệu (3.4), tìm tệp (3.3), thư viện hình nền (2.2, G3f) | |
 
-Từ 2026-11-16 làm nối tiếp từng tính năng ([Workflow.md](Workflow.md)), thứ tự trong cùng nhóm do chủ dự án chọn. (Trước đó: mỗi đợt tối đa 4 nhánh không chung file độc quyền, `MultiAgent-Workflow.md` mục 2 và 5.) **DS3** ✅ (2026-11-17): hàng 1 mục 3 (Components), plan `plans/DS3-design-system-v3.md`; chưa áp vào màn nào.
+Từ 2026-11-16 làm nối tiếp từng tính năng ([Workflow.md](../Workflow.md)), thứ tự trong cùng nhóm do chủ dự án chọn. (Trước đó: mỗi đợt tối đa 4 nhánh không chung file độc quyền, `MultiAgent-Workflow.md` mục 2 và 5.) **DS3** ✅ (2026-11-17): hàng 1 mục 3 (Components), plan `plans/DS3-design-system-v3.md`; chưa áp vào màn nào.

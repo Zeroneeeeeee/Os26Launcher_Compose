@@ -254,6 +254,8 @@ internal class TodayActions(
     val onStackIntent: (Long, Long) -> Unit = { _, _ -> },
     /** SS Task 6: nhấn giữ ngăn xếp ngoài chế độ sửa: menu; khung thẻ (toạ độ cửa sổ). */
     val onStackLongPress: (Long, ScreenRect) -> Unit = { _, _ -> },
+    /** SA Q10: chạm ngăn xếp ở chế độ sửa → "Sửa ngăn xếp" (khung thẻ trên màn). */
+    val onStackEditTap: (Long, ScreenRect) -> Unit = { _, _ -> },
     /** SS Task 6: trạng thái ngăn xếp (widget đang hiện) và báo trang dừng (ngăn xếp, widget con, tự vuốt). */
     val stackState: (Long) -> StackState? = { null },
     val onStackPageChanged: (Long, Long, Boolean) -> Unit = { _, _, _ -> },
@@ -705,6 +707,11 @@ private fun Modifier.todayGestures(
         }
         if (waited != null) {
             if (lifted && !moved && isEditing() && pressed == null) actions.onDone() // chạm chỗ trống thì thoát chế độ sửa
+            // SA Q10 (như iOS): chạm ngăn xếp ở chế độ sửa mở "Sửa ngăn xếp"; chạm trúng dấu "−" vẫn là xóa (ô dấu tự xử lý).
+            val tappedStack = pressed?.takeIf { it.isStack }
+            if (lifted && !moved && isEditing() && tappedStack != null && !model.inCornerBadge(tappedStack.id, down.position, BADGE_TAP_DP * density)) {
+                model.slotRect(tappedStack.id, scroll.value)?.let { actions.onStackEditTap(tappedStack.id, it) }
+            }
             return@awaitEachGesture
         }
         // Nhấn giữ: cuộn không được cướp chuỗi chạm này, Today không đóng bằng vuốt ngang.
@@ -903,6 +910,8 @@ private const val REORDER_DAMPING = 0.85f
 
 /** Dấu "−" nhô ra ngoài góc trên-trái widget: chạm trong khoảng này quanh góc vẫn tính là chạm vào widget (không thoát chế độ sửa). */
 private const val BADGE_REACH_DP = 12f
+/** SA Q10: chạm cách góc trên trái thẻ dưới chừng này coi là chạm dấu "−" (vùng chạm 48 dp của dấu nằm quanh góc). */
+private const val BADGE_TAP_DP = 36f
 
 private const val GLASS_BUDGET = 4
 private const val RECENTS_ROWS = 2

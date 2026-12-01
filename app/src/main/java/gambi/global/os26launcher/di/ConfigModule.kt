@@ -17,7 +17,7 @@ import gambi.global.os26launcher.domain.config.HomeScreenConfigRepository
 import gambi.global.os26launcher.domain.config.MotionConfigRepository
 import gambi.global.os26launcher.domain.config.SearchConfigRepository
 
-/** CF — repository các nhóm config trên DataStore `launcher_settings` (`docs/config-schema.md`). Scope @Singleton nằm trên từng impl. */
+/** CF — repository các nhóm config trên DataStore `launcher_settings` (`docs/reference/config-schema.md`). Scope @Singleton nằm trên từng impl. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ConfigModule {

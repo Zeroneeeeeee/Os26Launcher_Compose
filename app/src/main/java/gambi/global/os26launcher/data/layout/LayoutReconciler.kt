@@ -84,7 +84,8 @@ class LayoutReconciler @Inject constructor(
      * KHÔNG được quét / xóa host lúc đó (quét thiếu tập này là xóa mất widget của Today).
      */
     private suspend fun todayAppWidgetIds(): Set<Int>? = try {
-        todayWidgets.widgets.first().mapNotNullTo(HashSet()) { it.appWidgetId }
+        // SA: cả id host của widget app nằm TRONG ngăn xếp Today (thiếu là lượt quét xóa nhầm widget đó).
+        todayWidgets.widgets.first().flatMap { listOf(it) + it.children }.mapNotNullTo(HashSet()) { it.appWidgetId }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -413,6 +414,8 @@ class LayoutReconciler @Inject constructor(
         if (widgets.isEmpty()) return
         itemDao.deleteByIds(widgets.map { it.id })
         widgets.mapNotNullTo(releasedIds) { it.appWidgetId }
+        // SA Q9: widget app nằm trong ngăn xếp: ngăn xếp còn 1 con thì giải tán, hết con thì xóa (không phải ngăn xếp: không làm gì).
+        widgets.mapNotNullTo(LinkedHashSet()) { it.container.takeIf { c -> c > 0 } }.forEach { dissolveStackIfNeeded(it) }
     }
 
     /**
@@ -708,18 +711,19 @@ class LayoutReconciler @Inject constructor(
      */
     suspend fun removeItem(itemId: Long): List<Long> = mutex.withLock {
         // G3c L4: hàng widget app thì đọc id hệ thống TRƯỚC khi xóa, giải phóng SAU commit (lệnh binder không nằm trong transaction SQLite).
-        var appWidgetId: Int? = null
+        val hostIds = ArrayList<Int>()
         val removedWidgets = db.withTransaction {
             val rows = itemDao.getAll()
             val row = rows.firstOrNull { it.id == itemId }
-            appWidgetId = itemDao.appWidgetIdOf(itemId)
+            itemDao.appWidgetIdOf(itemId)?.let(hostIds::add)
             // SS: xóa ngăn xếp = xóa luôn mọi widget con; xóa một con = giải tán ngăn xếp nếu còn <= 1 con (cùng transaction).
             val children = if (row?.itemType == LauncherItemEntity.ITEM_TYPE_STACK) rows.filter { it.container == itemId } else emptyList()
+            children.mapNotNullTo(hostIds) { it.appWidgetId } // SA: con là widget app thì trả cả id host của con
             itemDao.deleteByIds(listOf(itemId) + children.map { it.id })
             row?.container?.takeIf { it > 0 }?.let { dissolveStackIfNeeded(it) }
             children.map { it.id } + (if (row?.itemType == LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET) listOf(itemId) else emptyList())
         }
-        appWidgetId?.let { appWidgets.release(listOf(it)) }
+        if (hostIds.isNotEmpty()) appWidgets.release(hostIds)
         removedWidgets
     }
 
@@ -727,6 +731,7 @@ class LayoutReconciler @Inject constructor(
 
     private fun LauncherItemEntity.toStackParticipant(rows: List<LauncherItemEntity>): StackPlanner.Participant = when (itemType) {
         LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET -> StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, spanX, spanY)
+        LauncherItemEntity.ITEM_TYPE_WIDGET -> StackPlanner.Participant(StackPlanner.Kind.APP_WIDGET, spanX, spanY) // SA
         LauncherItemEntity.ITEM_TYPE_STACK -> StackPlanner.Participant(StackPlanner.Kind.STACK, spanX, spanY, rows.count { it.container == id })
         else -> StackPlanner.Participant(StackPlanner.Kind.OTHER, spanX, spanY)
     }
@@ -762,7 +767,10 @@ class LayoutReconciler @Inject constructor(
             val dragged = rows.firstOrNull { it.id == draggedItemId } ?: return@withTransaction null
             val target = rows.firstOrNull { it.id == targetItemId } ?: return@withTransaction null
             if (dragged.container != LauncherItemEntity.CONTAINER_HOME || target.container != LauncherItemEntity.CONTAINER_HOME) return@withTransaction null
-            if (target.itemType != LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET) return@withTransaction null
+            // SA: đích là widget tự vẽ hoặc widget app (con giữ `appWidgetId`, view host theo id nên không phải dựng lại).
+            if (target.itemType != LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET && target.itemType != LauncherItemEntity.ITEM_TYPE_WIDGET) {
+                return@withTransaction null
+            }
             if (!StackPlanner.canStack(dragged.toStackParticipant(rows), target.toStackParticipant(rows))) return@withTransaction null
             val stackId = wrapIntoNewStack(target)
             itemDao.updateAll(listOf(dragged.copy(container = stackId, pageId = 0, gridX = 0, gridY = 0, rank = 1)))
@@ -1342,12 +1350,49 @@ class LayoutReconciler @Inject constructor(
         }
 
     /**
+     * SA — ghi widget app đã gắn xong ([appWidgetId]) vào CUỐI ngăn xếp [stackId] trên lưới chính ("+" của Sửa ngăn xếp), cỡ = cỡ ngăn xếp. Trả id hàng
+     * mới; null (không ghi gì: người gọi giải phóng [appWidgetId]) nếu ngăn xếp không còn / không ở lưới chính, đủ 10 con, hoặc cỡ vượt trần.
+     */
+    suspend fun addAppWidgetToStack(provider: AppWidgetRef, appWidgetId: Int, stackId: Long): Long? = mutex.withLock {
+        db.withTransaction {
+            val rows = itemDao.getAll()
+            val stack = rows.firstOrNull {
+                it.id == stackId && it.itemType == LauncherItemEntity.ITEM_TYPE_STACK && it.container == LauncherItemEntity.CONTAINER_HOME
+            } ?: return@withTransaction null
+            val draft = StackPlanner.Participant(StackPlanner.Kind.APP_WIDGET, stack.spanX, stack.spanY)
+            if (!AppWidgetLimits.allows(stack.spanX, stack.spanY) || !StackPlanner.canStack(draft, stack.toStackParticipant(rows))) {
+                return@withTransaction null
+            }
+            val rank = (rows.filter { it.container == stackId }.maxOfOrNull { it.rank } ?: -1) + 1
+            itemDao.insertAll(
+                listOf(
+                    LauncherItemEntity(
+                        container = stackId,
+                        spanX = stack.spanX,
+                        spanY = stack.spanY,
+                        rank = rank,
+                        itemType = LauncherItemEntity.ITEM_TYPE_WIDGET,
+                        packageName = provider.packageName,
+                        className = provider.className,
+                        userSerial = provider.userSerial,
+                        appWidgetId = appWidgetId
+                    )
+                )
+            ).first()
+        }
+    }
+
+    /**
      * TA — ghi widget app đã gắn xong ([appWidgetId]) vào cuối Today View. Chạy trong [mutex] như lượt quét mồ côi của [catchUp]: lượt quét hoặc chạy
      * hẳn trước (id còn "đang trong luồng" nên được giữ) hoặc hẳn sau (id đã nằm trong kho Today), không có khe giữa ghi kho và `clearInFlight`.
      */
     suspend fun addTodayAppWidget(provider: AppWidgetRef, appWidgetId: Int, wide: Boolean) {
         mutex.withLock { todayWidgets.addAppWidget(appWidgetId, provider, wide) }
     }
+
+    /** SA Q6 — như [addTodayAppWidget] (trong [mutex], không hở với lượt quét mồ côi) nhưng vào cuối ngăn xếp Today [stackId]. null = không ghi. */
+    suspend fun addTodayAppWidgetToStack(provider: AppWidgetRef, appWidgetId: Int, stackId: Long): Long? =
+        mutex.withLock { todayWidgets.addAppWidgetToStack(stackId, appWidgetId, provider) }
 
     /** Thân chung của [addWidget] và [addAppWidget]: [allowed] = loại/cỡ hợp lệ; [entity] dựng hàng cho trang [pageId] ô ([x], [y]). */
     private suspend fun addFirstFit(

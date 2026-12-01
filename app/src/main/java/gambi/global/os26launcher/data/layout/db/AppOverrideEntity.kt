@@ -7,7 +7,7 @@ import androidx.room.Entity
  * CF — tùy chỉnh theo từng app (khóa = component, giống `ComponentKey`): ẩn (5.1), tên riêng (5.3), icon riêng (5.2, chưa làm).
  * Thay bảng `hidden_apps` (v1) và DataStore `app_labels` (RN). Một hàng chỉ tồn tại khi ít nhất một cột khác mặc định: ghi xong mà mọi
  * cột về mặc định thì xóa hàng (`pruneEmpty`). Không nằm trong `launcher_items` vì bảng đó là VỊ TRÍ, app ẩn không có hàng ở đó
- * (`docs/room-schema.md` mục 4).
+ * (`docs/reference/room-schema.md` mục 4).
  */
 @Entity(tableName = "app_overrides", primaryKeys = ["packageName", "className", "userSerial"])
 data class AppOverrideEntity(

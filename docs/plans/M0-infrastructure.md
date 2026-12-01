@@ -1,7 +1,7 @@
 # M0 — Hạ tầng DI, ViewBinding, DataStore
 
 Trạng thái: **xong toàn bộ M0.1–M0.4** — tạo và duyệt 2026-10-16.
-Mốc M0 trong [../project_structure.md](../project_structure.md) mục 9. Tài liệu kiến trúc: mục 2 (A2, A4, A5), mục 3 (cây thư mục), mục 10 (R1, R9).
+Mốc M0 trong [../project_structure.md](../reference/project_structure.md) mục 9. Tài liệu kiến trúc: mục 2 (A2, A4, A5), mục 3 (cây thư mục), mục 10 (R1, R9).
 
 ## Mục tiêu
 

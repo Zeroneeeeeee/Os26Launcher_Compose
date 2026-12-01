@@ -28,6 +28,7 @@ import gambi.global.os26launcher.domain.model.PlacedFolder
 import gambi.global.os26launcher.domain.model.PlacedItem
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.PlacedWidgetBase
+import gambi.global.os26launcher.domain.model.StackChild
 import gambi.global.os26launcher.domain.model.WidgetKind
 import gambi.global.os26launcher.domain.repository.AppRepository
 import gambi.global.os26launcher.domain.repository.LayoutRepository
@@ -245,6 +246,12 @@ class LayoutRepositoryImpl @Inject constructor(
 
     override suspend fun addWidgetToStack(kind: WidgetKind, targetItemId: Long): Long? = reconciler.addWidgetToStack(kind, targetItemId)
 
+    override suspend fun addAppWidgetToStack(provider: AppWidgetRef, appWidgetId: Int, stackId: Long): Long? =
+        reconciler.addAppWidgetToStack(provider, appWidgetId, stackId)
+
+    override suspend fun addTodayAppWidgetToStack(provider: AppWidgetRef, appWidgetId: Int, stackId: Long): Long? =
+        reconciler.addTodayAppWidgetToStack(provider, appWidgetId, stackId)
+
     // Thứ tự con theo `rank` trong cùng `container`: dùng chung hàm của thư mục (không phụ thuộc loại hàng cha).
     override suspend fun reorderStack(stackId: Long, orderedChildIds: List<Long>): Boolean = reconciler.reorderFolder(stackId, orderedChildIds)
 
@@ -308,18 +315,31 @@ class LayoutRepositoryImpl @Inject constructor(
                 childrenByFolder.getOrPut(e.container) { ArrayList() }.add(e.id to app)
             }
 
-        // SS: widget con của từng ngăn xếp theo `rank`. Mã loại / cỡ lạ: bỏ qua con đó (không xóa hàng).
+        // SS: widget con của từng ngăn xếp theo `rank`. Mã loại / cỡ lạ: bỏ qua con đó (không xóa hàng). SA: con có thể là widget app (`itemType = 3`):
+        // hàng lỗi (thiếu package / id, cỡ quá trần) bỏ qua như ô widget app thường; `APP_WIDGETS_IN_UI` tắt thì bỏ cả con widget app.
         val stackIds = items.filter { it.itemType == LauncherItemEntity.ITEM_TYPE_STACK }.mapTo(HashSet()) { it.id }
-        val childrenByStack = HashMap<Long, MutableList<PlacedWidget>>()
-        items.filter { it.container in stackIds && it.itemType == LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET }
+        val childrenByStack = HashMap<Long, MutableList<StackChild>>()
+        items.filter {
+            it.container in stackIds &&
+                (it.itemType == LauncherItemEntity.ITEM_TYPE_BUILTIN_WIDGET || it.itemType == LauncherItemEntity.ITEM_TYPE_WIDGET)
+        }
             .sortedBy { it.rank }
             .forEach { e ->
-                val kind = WidgetKind.fromId(e.className)
-                if (kind == null || !kind.allows(e.spanX, e.spanY)) {
-                    Log.w(TAG, "stack child id=${e.id} className=${e.className} ${e.spanX}x${e.spanY}, skipped")
+                val size = GridPosition(0, 0, e.spanX, e.spanY)
+                val child: StackChild? = if (e.itemType == LauncherItemEntity.ITEM_TYPE_WIDGET) {
+                    val pkg = e.packageName
+                    val id = e.appWidgetId
+                    if (APP_WIDGETS_IN_UI && pkg != null && id != null && AppWidgetLimits.allows(e.spanX, e.spanY)) {
+                        PlacedAppWidget(e.id, size, id, AppWidgetRef(pkg, e.className.orEmpty(), e.userSerial))
+                    } else null
+                } else {
+                    WidgetKind.fromId(e.className)?.takeIf { it.allows(e.spanX, e.spanY) }?.let { PlacedWidget(e.id, size, it) }
+                }
+                if (child == null) {
+                    Log.w(TAG, "stack child id=${e.id} type=${e.itemType} className=${e.className} ${e.spanX}x${e.spanY}, skipped")
                     return@forEach
                 }
-                childrenByStack.getOrPut(e.container) { ArrayList() }.add(PlacedWidget(e.id, GridPosition(0, 0, e.spanX, e.spanY), kind))
+                childrenByStack.getOrPut(e.container) { ArrayList() }.add(child)
             }
 
         val homeByPage = HashMap<Long, MutableList<PlacedItem>>()

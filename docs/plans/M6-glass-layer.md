@@ -14,7 +14,7 @@
 
 **Tech Stack:** Thư viện `com.github.QWEA0:liquidglass:v2.0.11` (đã có trong dự án, không thêm gì mới). Không Compose (B1).
 
-**Spec:** Thiết kế thống nhất trong phiên brainstorm trước plan này (gộp vào thẳng file plan, theo quy ước dự án như M1–M5). Tài liệu liên quan: [`../LiquidGlass-Android.md`](../LiquidGlass-Android.md) (API thư viện — đọc mục 4, 7, 8, 10 trước khi code Task 1); [`../project_structure.md`](../project_structure.md) mục 2 (A9, A10), mục 5 (interface `GlassSurface` gốc); [`../Launcher-Features.md`](../Launcher-Features.md) TT#6; [`../AGENTS.md`](../AGENTS.md) mục "Thư viện LiquidGlass" + "Hiệu năng đã đo (demo)".
+**Spec:** Thiết kế thống nhất trong phiên brainstorm trước plan này (gộp vào thẳng file plan, theo quy ước dự án như M1–M5). Tài liệu liên quan: [`../LiquidGlass-Android.md`](../LiquidGlass-Android.md) (API thư viện — đọc mục 4, 7, 8, 10 trước khi code Task 1); [`../project_structure.md`](../reference/project_structure.md) mục 2 (A9, A10), mục 5 (interface `GlassSurface` gốc); [`../Launcher-Features.md`](../reference/Launcher-Features.md) TT#6; [`../AGENTS.md`](../AGENTS.md) mục "Thư viện LiquidGlass" + "Hiệu năng đã đo (demo)".
 
 ## Global Constraints
 
@@ -508,11 +508,11 @@ git commit -m "chore: remove glass demo after M6 measurement is done"
 
 ## Task 5: Rà soát và đồng bộ tài liệu dự án sau M6
 
-**Lý do:** `docs/project_structure.md` và `docs/Launcher-Features.md` được viết TRƯỚC khi code M6 tồn tại (2026-10-16), nên còn nhiều đoạn mô tả dự kiến đã lệch với thứ thật đã làm (ví dụ: có `GlassModule.kt` trong cây thư mục nhưng Task 3 xác nhận không cần; `ResolveGlassPlanUseCase` chưa làm vì phạm vi M6 chỉ có dock; `GlassTierResolver` không tự đọc high-contrast/tiết kiệm pin như mô tả, dựa vào `accessibilityMode=AUTO` sẵn có của thư viện).
+**Lý do:** `docs/reference/project_structure.md` và `docs/reference/Launcher-Features.md` được viết TRƯỚC khi code M6 tồn tại (2026-10-16), nên còn nhiều đoạn mô tả dự kiến đã lệch với thứ thật đã làm (ví dụ: có `GlassModule.kt` trong cây thư mục nhưng Task 3 xác nhận không cần; `ResolveGlassPlanUseCase` chưa làm vì phạm vi M6 chỉ có dock; `GlassTierResolver` không tự đọc high-contrast/tiết kiệm pin như mô tả, dựa vào `accessibilityMode=AUTO` sẵn có của thư viện).
 
 **Files:**
-- Modify: `docs/project_structure.md`
-- Modify: `docs/Launcher-Features.md`
+- Modify: `docs/reference/project_structure.md`
+- Modify: `docs/reference/Launcher-Features.md`
 
 - [x] **Bước 1: Soát toàn bộ 2 file**, tìm các đoạn còn ghi "chưa làm"/"dự kiến"/mô tả sai lệch về lớp kính, dock, hoặc các file `core/glass`/`di/` so với code thật sau M6 Task 1-4.
 - [x] **Bước 2: Cập nhật `project_structure.md`** — cây thư mục (mục 3: `GlassModule.kt` không làm, các file `core/glass` đã xong, `ResolveGlassPlanUseCase` chưa làm ở M6, comment cũ của `DockView.kt`, mục `demo/` đã xóa), mục 5 "Lớp kính" (mô tả `GlassTierResolver`, số đo 4b, `ResolveGlassPlanUseCase`), bảng mốc M6 ở mục 9, rủi ro R3/R4 ở mục 10, bảng đề nghị xóa ở mục 11.
@@ -520,6 +520,6 @@ git commit -m "chore: remove glass demo after M6 measurement is done"
 - [x] **Bước 4: Commit**
 
 ```powershell
-git add docs/project_structure.md docs/Launcher-Features.md docs/plans/M6-glass-layer.md
+git add docs/reference/project_structure.md docs/reference/Launcher-Features.md docs/plans/M6-glass-layer.md
 git commit -m "docs: sync project docs with what M6 actually built"
 ```

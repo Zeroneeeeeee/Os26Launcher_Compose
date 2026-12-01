@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 
 /**
  * CF — mọi khóa của DataStore `launcher_settings`, mỗi nhóm một object. **Chuỗi khóa là dữ liệu người dùng: không đổi tên khóa đã có**
- * (khóa trước CF giữ nguyên chuỗi cũ). Thêm/đổi khóa phải sửa `docs/config-schema.md` cùng commit.
+ * (khóa trước CF giữ nguyên chuỗi cũ). Thêm/đổi khóa phải sửa `docs/reference/config-schema.md` cùng commit.
  */
 internal object AppearanceKeys {
     val WALLPAPER_KIND = stringPreferencesKey("appearance_wallpaper_kind")

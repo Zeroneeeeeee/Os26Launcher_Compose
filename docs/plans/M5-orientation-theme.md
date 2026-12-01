@@ -14,7 +14,7 @@
 
 **Tech Stack:** View/XML, `WindowInsetsControllerCompat` (androidx core), `Window.isNavigationBarContrastEnforced`/`isStatusBarContrastEnforced` (API 29+, có nhánh dự phòng cho 26-28). Không Compose (B1).
 
-**Spec:** Thiết kế thống nhất trong phiên brainstorm trước plan này (không có file spec riêng — dự án gộp thiết kế vào thẳng file plan, như M1–M4). Tài liệu liên quan: [`../Launcher-Features.md`](../Launcher-Features.md) TT#5 ("Back/Home, insets, xoay màn hình, sáng/tối" — phần Back+inset đã Xong ở M1, còn xoay+sáng/tối cho M5); [`../AGENTS.md`](../AGENTS.md) mục "Inset và layout màn hình chính" (quan sát nav bar trắng đặc trên Vsmart Live 4, 2026-10-27, ghi rõ thuộc phạm vi M5); [`../project_structure.md`](../project_structure.md) mục 2 (A1–A10, luật phụ thuộc), mục 4 (manifest dự kiến).
+**Spec:** Thiết kế thống nhất trong phiên brainstorm trước plan này (không có file spec riêng — dự án gộp thiết kế vào thẳng file plan, như M1–M4). Tài liệu liên quan: [`../Launcher-Features.md`](../reference/Launcher-Features.md) TT#5 ("Back/Home, insets, xoay màn hình, sáng/tối" — phần Back+inset đã Xong ở M1, còn xoay+sáng/tối cho M5); [`../AGENTS.md`](../AGENTS.md) mục "Inset và layout màn hình chính" (quan sát nav bar trắng đặc trên Vsmart Live 4, 2026-10-27, ghi rõ thuộc phạm vi M5); [`../project_structure.md`](../reference/project_structure.md) mục 2 (A1–A10, luật phụ thuộc), mục 4 (manifest dự kiến).
 
 ## Global Constraints
 

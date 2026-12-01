@@ -63,7 +63,7 @@
 | `ui/controlcenter/ControlCenterPresenter.kt` | Sửa | báo overlay chế độ blur-behind |
 | `ui/controlcenter/ControlTileView.kt`, `ControlSliderView.kt`, `ConnectivityBlockView.kt`, `MediaViews.kt`, `PanelParts.kt` | Sửa | bán kính thống nhất |
 | `res/values/colors.xml`, `res/values/dimens.xml` | Sửa | màu/dimen mới ở cuối khối `cc_` |
-| `domain/model/controlcenter/ControlCenterConfig.kt`, `docs/config-schema.md` | Sửa (nếu Q1 = đổi) | mặc định chế độ nền |
+| `domain/model/controlcenter/ControlCenterConfig.kt`, `docs/reference/config-schema.md` | Sửa (nếu Q1 = đổi) | mặc định chế độ nền |
 
 ## Review Focus
 - `blurBehindRadius` chỉ đặt khi API 31+ và `isCrossWindowBlurEnabled`; không gọi `updateViewLayout` mỗi khung.

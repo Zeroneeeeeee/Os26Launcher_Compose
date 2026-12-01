@@ -6,13 +6,13 @@
 **Trạng thái:** Task 1–4 xong; Task 5 (tài liệu) xong, chờ commit `docs: close CF and sync project docs`
 **Máy:** Live 4 · **Đổi schema Room:** có (version 1 → 2, **không viết Migration**: phá dữ liệu cũ, quyết định 3)
 
-**Goal:** Gom mọi lựa chọn của người dùng về một sơ đồ rõ ràng: mỗi nhóm cài đặt là một model + một repository, có tài liệu `docs/config-schema.md` liệt kê từng trường (khóa, kiểu, mặc định, màn, theme có ghi không); khai sẵn trường cho các màn v3 sắp làm; gộp app ẩn + tên app tự đặt (+ chỗ cho icon tự đổi) vào bảng Room `app_overrides`; thêm 4 preset theme áp một lần và nền màu đặc. Không thêm màn mới (màn 1.1 và Onboarding là plan sau).
+**Goal:** Gom mọi lựa chọn của người dùng về một sơ đồ rõ ràng: mỗi nhóm cài đặt là một model + một repository, có tài liệu `docs/reference/config-schema.md` liệt kê từng trường (khóa, kiểu, mặc định, màn, theme có ghi không); khai sẵn trường cho các màn v3 sắp làm; gộp app ẩn + tên app tự đặt (+ chỗ cho icon tự đổi) vào bảng Room `app_overrides`; thêm 4 preset theme áp một lần và nền màu đặc. Không thêm màn mới (màn 1.1 và Onboarding là plan sau).
 
 **Architecture:** Kho giá trị vẫn là DataStore `launcher_settings`, **tên khóa cũ giữ nguyên**, khóa mới đặt tiền tố nhóm. `SettingsRepository` (một model `LauncherSettings` ôm mọi thứ) tách thành `AppearanceRepository`, `GeneralConfigRepository`, `AppStateRepository`; `HomeTogglesRepository` thành `HomeScreenConfigRepository`; `SearchPreferencesRepository` thành `SearchConfigRepository`; thêm `MotionConfigRepository`; `WeatherPreferencesRepository` giữ nguyên. Mọi repository nhóm cùng một hợp đồng: `val config: Flow<X>` + `suspend fun update(transform: (X) -> X)`; `update` ghi trong **một** `DataStore.edit` và **chỉ ghi khóa có giá trị đổi** (khóa vắng vẫn là mặc định). Tùy chỉnh theo app nằm ở bảng Room `app_overrides` (khóa = component). Theme là `AppearanceConfig` cài sẵn trong code; áp theme = một lần `update`.
 
 **Tech Stack:** Kotlin, DataStore Preferences, Room 2.8.5, Hilt (đều đã có). Không dependency mới.
 
-**Spec:** Thảo luận với chủ dự án 2026-11-17 (theme áp một lần = phương án 1; gom config theo nhóm = phương án 1; tùy chỉnh theo app vào Room; không viết migration vì app đang phát triển). `docs/Figma-Draft.md` mục 2–3 (danh sách màn v3), `docs/room-schema.md`.
+**Spec:** Thảo luận với chủ dự án 2026-11-17 (theme áp một lần = phương án 1; gom config theo nhóm = phương án 1; tùy chỉnh theo app vào Room; không viết migration vì app đang phát triển). `docs/reference/Figma-Draft.md` mục 2–3 (danh sách màn v3), `docs/reference/room-schema.md`.
 
 ## Vì sao chọn thiết kế này
 
@@ -41,7 +41,7 @@
 | 1 | Theme áp một lần: ghi giá trị preset vào từng trường + `appearance_theme_id`; người dùng chỉnh tiếp tự do; "đã chỉnh" = config hiện tại khác preset | Chủ dự án 2026-11-17 |
 | 2 | Gom config theo nhóm (phương án A), tên khóa cũ giữ nguyên | Chủ dự án 2026-11-17 |
 | 3 | Tùy chỉnh theo app vào Room `app_overrides`; **không viết Migration**: Room v2 dùng `fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)` (chỉ từ v1), không chép `app_labels` | Chủ dự án 2026-11-17: app đang phát triển, xóa cài lại được. Claude chọn fallback chỉ-từ-v1 để máy thử không sập khi cài đè |
-| 4 | `docs/config-schema.md` là nguồn chân lý mọi lựa chọn người dùng; `room-schema.md` giữ riêng (xem Câu hỏi Q4) | Claude đề xuất |
+| 4 | `docs/reference/config-schema.md` là nguồn chân lý mọi lựa chọn người dùng; `room-schema.md` giữ riêng (xem Câu hỏi Q4) | Claude đề xuất |
 | 5 | Trường mới mà tính năng chưa làm: khai đủ (khóa, kiểu, mặc định = hành vi hiện tại), **chưa ai đọc**, không có UI. Màn sau tự nối | Chủ dự án 2026-11-17 ("phần nào thiếu tính năng thì ẩn") |
 
 ## Câu hỏi cho chủ dự án
@@ -68,8 +68,8 @@
 
 | File | Tạo / Sửa | Ghi chú |
 |---|---|---|
-| `docs/config-schema.md` | Tạo | Task 1 |
-| `docs/room-schema.md`, `docs/project_structure.md` | Sửa | Task 3, Task 5 |
+| `docs/reference/config-schema.md` | Tạo | Task 1 |
+| `docs/reference/room-schema.md`, `docs/reference/project_structure.md` | Sửa | Task 3, Task 5 |
 | `domain/config/*.kt` (model + enum + interface repository) | Tạo | Task 2 |
 | `data/config/*.kt` (khóa, repository impl) | Tạo | Task 2 |
 | `data/settings/*` (`SettingsKeys`, `SettingsRepositoryImpl`, `HomeTogglesKeys`, `HomeTogglesRepositoryImpl`), `data/search/SearchPrefsKeys.kt` + impl, `domain/repository/SettingsRepository.kt`, `HomeTogglesRepository.kt`, `SearchPreferencesRepository.kt`, `domain/model/LauncherSettings.kt`, `HomeToggles.kt`, `SearchPreferences.kt` | Xóa (thay bằng file mới) | **Cần chủ dự án duyệt xóa** (AGENTS.md); liệt kê lại ở báo cáo Task 2 |
@@ -100,7 +100,7 @@
 
 ---
 
-## Sơ đồ config (nội dung chính của `docs/config-schema.md`)
+## Sơ đồ config (nội dung chính của `docs/reference/config-schema.md`)
 
 ### DataStore `launcher_settings`
 
@@ -188,11 +188,11 @@ Màu nền là lựa chọn tạm (chưa có thư viện ảnh nền); ảnh xem
 
 ---
 
-### Task 1: Tài liệu `docs/config-schema.md`
+### Task 1: Tài liệu `docs/reference/config-schema.md`
 
 **Bắt buộc kiểm tay:** không (chủ dự án đọc duyệt).
 
-**Files:** Create `docs/config-schema.md`.
+**Files:** Create `docs/reference/config-schema.md`.
 
 - [x] **Step 1:** Chép mục "Sơ đồ config" trên thành `config-schema.md`, thêm: đoạn mở đầu (file này là nguồn chân lý; thêm/đổi khóa phải sửa file này trong cùng commit), quy tắc đặt khóa (tiền tố nhóm, chữ thường gạch dưới, không đổi tên khóa đã phát hành), quy tắc mặc định (khóa vắng = mặc định; mặc định = hành vi hiện tại), bảng 15 khóa `control_center` (đọc `ControlCenterPrefsStore.kt`), một dòng trỏ `room-schema.md` mục 4 cho `app_overrides`.
 - [x] **Step 2:** Báo chủ dự án đọc. Commit `docs: add the user config schema` (chủ dự án commit).
@@ -229,7 +229,7 @@ Màu nền là lựa chọn tạm (chưa có thư viện ảnh nền); ảnh xem
 
 **Bắt buộc kiểm tay:** có — đổi schema, dọn khi gỡ app, hồ sơ công việc.
 
-**Files:** Create `data/layout/db/AppOverrideEntity.kt`, `AppOverrideDao.kt`. Modify `HiddenAppEntity.kt`, `HiddenAppDao.kt`, `LauncherDatabase.kt`, `di/DatabaseModule.kt`, `data/apps/AppLabelRepositoryImpl.kt`, `di/DataStoreModule.kt`, `di/RepositoryModule.kt` (nếu đổi tham số), `docs/room-schema.md`. Xóa (chờ duyệt) `data/apps/AppLabelKeys.kt`.
+**Files:** Create `data/layout/db/AppOverrideEntity.kt`, `AppOverrideDao.kt`. Modify `HiddenAppEntity.kt`, `HiddenAppDao.kt`, `LauncherDatabase.kt`, `di/DatabaseModule.kt`, `data/apps/AppLabelRepositoryImpl.kt`, `di/DataStoreModule.kt`, `di/RepositoryModule.kt` (nếu đổi tham số), `docs/reference/room-schema.md`. Xóa (chờ duyệt) `data/apps/AppLabelKeys.kt`.
 
 **Interfaces:**
 - Produces:
@@ -247,7 +247,7 @@ Màu nền là lựa chọn tạm (chưa có thư viện ảnh nền); ảnh xem
   - `pruneEmpty()`: `DELETE FROM app_overrides WHERE hidden = 0 AND customLabel IS NULL AND customIconPath IS NULL`
 - [x] **Step 2:** `AppOverrideDao.setLabel` (`@Transaction`): `INSERT OR IGNORE` hàng mặc định, `UPDATE ... SET customLabel = :label`, `pruneEmpty()` (dùng chung câu lệnh, khai trong `AppOverrideDao`). `AppLabelRepositoryImpl` đọc/ghi qua `AppOverrideDao` (giữ ComponentKey, giữ `distinctUntilChanged`); `removePackage`/`removeUser` gọi `deleteByPackage`/`deleteByUser`. Bỏ provider `@Named("app_labels")` và delegate `appLabelsDataStore` trong `DataStoreModule`.
 - [x] **Step 3:** `LauncherDatabase`: `entities = [LauncherItemEntity, HomePageEntity, AppOverrideEntity]`, `version = 2`, thêm `abstract fun appOverrideDao(): AppOverrideDao`; sửa chú thích "KHÔNG BAO GIỜ fallbackToDestructiveMigration" thành: "Ngoại lệ duy nhất: v1 → v2 (CF, 2026-11-17, app chưa phát hành) phá dữ liệu. Từ v2 trở đi mọi đổi entity là Migration viết tay." `DatabaseModule`: `.fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)`, provider `AppOverrideDao`. Build sinh `app/schemas/.../2.json`, commit cùng.
-- [x] **Step 4:** `docs/room-schema.md`: mục 0 sửa dòng "Danh sách app bị ẩn" thành "Tùy chỉnh theo app (ẩn, tên, icon)"; mục 4 viết lại thành "Bảng `app_overrides`" (cột, quy tắc tồn tại hàng, quy tắc dọn khi gỡ app/xóa hồ sơ/đổi activity, vì sao không nằm trong `launcher_items`); dòng trạng thái đầu file thêm "v2 (CF, 2026-11-17)".
+- [x] **Step 4:** `docs/reference/room-schema.md`: mục 0 sửa dòng "Danh sách app bị ẩn" thành "Tùy chỉnh theo app (ẩn, tên, icon)"; mục 4 viết lại thành "Bảng `app_overrides`" (cột, quy tắc tồn tại hàng, quy tắc dọn khi gỡ app/xóa hồ sơ/đổi activity, vì sao không nằm trong `launcher_items`); dòng trạng thái đầu file thêm "v2 (CF, 2026-11-17)".
 - [x] **Step 5:** `gradlew.bat assembleDebug lintDebug` → `BUILD SUCCESSFUL`.
 - [x] **Step 6: Kịch bản kiểm (Live 4).** (a) Cài đè lên bản `main` có bố cục và app ẩn: không sập, Home dựng bố cục mặc định (Review Focus 4); (b) đổi tên app A, ẩn A, bỏ ẩn A → tên riêng còn; khôi phục tên khi A đang ẩn → A vẫn ẩn (Review Focus 2); (c) gỡ/cài lại và đổi activity: xem "Chi tiết kiểm Task 3 (c), (d)" ngay dưới; (d) hồ sơ công việc: như trên (Review Focus 3); (e) đổi tên app khi đang mở màn 5.3: danh sách cập nhật.
   **Chi tiết kiểm Task 3 (c), (d)** (PowerShell, bản debug; `$P = "gambi.global.os26launcher"`, `$W = "$env:USERPROFILE\fx3-test"`; APK thử dựng bằng `New-FxApk` ở `docs/report/FX3-layout-reconciler.md` mục "Công cụ kiểm", đã có thì dùng lại `$W\fx3-rename-v1.apk`, `$W\fx3-rename-v2.apk`; đọc DB bằng `Get-FxDb`/`Q` cùng mục đó, truy vấn `SELECT * FROM app_overrides`):
@@ -312,7 +312,7 @@ Màu nền là lựa chọn tạm (chưa có thư viện ảnh nền); ảnh xem
 | Ngày | Task | Việc đã làm | Ghi chú |
 |---|---|---|---|
 | 2026-11-17 | — | Viết plan sau thảo luận với chủ dự án | Chủ dự án trả lời Q1–Q4 (theo khuyến nghị), duyệt plan |
-| 2026-11-17 | 1 | Viết `docs/config-schema.md` (8 nhóm khóa `launcher_settings`, 16 khóa `control_center`, `app_overrides`, bản đồ kho, preset theme) | Sửa plan: `search_recent_apps` là khóa cũ để dọn (không phải lựa chọn); mức kính preset ghi đúng tên enum `FORCE_LOW`. Chủ dự án bảo làm tiếp Task 2 không chờ |
+| 2026-11-17 | 1 | Viết `docs/reference/config-schema.md` (8 nhóm khóa `launcher_settings`, 16 khóa `control_center`, `app_overrides`, bản đồ kho, preset theme) | Sửa plan: `search_recent_apps` là khóa cũ để dọn (không phải lựa chọn); mức kính preset ghi đúng tên enum `FORCE_LOW`. Chủ dự án bảo làm tiếp Task 2 không chờ |
 | 2026-11-17 | 2 | `domain/config/` (6 model, `ConfigEnums`, `ConfigRepositories`), `data/config/` (`ConfigKeys`, `ConfigStore` + 6 impl), `di/ConfigModule`. Đổi sang repository mới: `GlassEnvironment`, `IconStyleSource`, `LayoutReconciler`, `RecentAppsRepositoryImpl`, `HomeViewModel`, `HomeActivity`, `HomeTogglesController`, `SearchViewModel`, `SettingsViewModel`, `HomeTogglesViewModel`, `SearchSettingsViewModel`, `SearchSettingsScreen`, `SwipeSettingsScreen`, `SearchSettingsBlock`, `IconSetSettingsScreen`. `IconStyle.TRANSPARENT` (vẽ như DEFAULT, không có trong hộp chọn của 2.3) | Phiên VM không build được (`Workflow.md` mục 5): chủ dự án build. Thêm `AppearanceRepository.seedGlassCustom` (ghi đủ 5 khóa kể cả trùng mặc định) để giữ đúng GS D8, vì `update` chỉ ghi khóa đổi. Binding và file cũ **giữ tới khi chủ dự án duyệt xóa** (danh sách ở báo cáo Task 2), nên bản build vẫn còn repository cũ nhưng không ai dùng |
 | 2026-11-17 | 2 | Sửa sót: `SearchViewModel.dismissContactsPrompt` còn gọi `setContacts(false)` của repository cũ, đổi sang `update { it.copy(contacts = false) }` (chủ dự án phát hiện). Rà lại mọi setter cũ: không còn chỗ nào | Bài học: git trong VM không có `core.autocrlf` nên `git diff` hiện cả file (cây làm việc CRLF, index LF); xem diff thật bằng `git diff --ignore-cr-at-eol`. Ghi vào lessons ở Task 5 |
 | 2026-11-17 | 2 | Chủ dự án duyệt và xóa file cũ. Claude: bỏ binding `bindSettingsRepository` (`RepositoryModule`), `bindSearchPreferencesRepository` (`SearchModule`); xóa `SearchPreferencesRepositoryImpl.kt` còn sót (trong danh sách đã duyệt); **khôi phục** `SystemSettingsRepositoryImpl.kt` bị xóa nhầm (không có trong danh sách, cần cho tìm Cài đặt hệ thống) bằng `git checkout` | Grep lại: không còn tham chiếu code tới lớp đã xóa (chỉ còn KDoc nhắc tên cũ) |

@@ -23,14 +23,14 @@
 
 - **D1 — Gộp hay đổi chỗ:** kéo widget đè lên widget khác, điểm kéo ở VÙNG GIỮA thẻ đích và hai widget CÙNG CỠ → gộp. Gần viền, hoặc khác cỡ → đổi chỗ như WS. Lúc sắp gộp, thẻ đích chỉ còn lớp kính (kính thật hoặc kính mờ tự vẽ tùy phiên bản Android, như `dsGlass(CARD)`) phóng to bằng lò xo, như khi kéo app đè app để tạo thư mục.
 - **D2 — Vuốt dọc**, tối đa 10 widget; chấm dọc không cao quá chiều cao ngăn xếp.
-- **D3 — Chỉ widget tự vẽ** ở bản này (đồng hồ, lịch, thời tiết, ảnh, app gần đây, pin). Widget của app khác (`itemType = 3`) giữ luật cũ (chỉ đổi chỗ); nghiên cứu sau.
+- **D3 — Chỉ widget tự vẽ** ở bản này (**đã thay bởi SA 2026-12-01**: widget app gộp được, xem `SA-stack-app-widgets.md`) (đồng hồ, lịch, thời tiết, ảnh, app gần đây, pin). Widget của app khác (`itemType = 3`) giữ luật cũ (chỉ đổi chỗ); nghiên cứu sau.
 - **D4 — Theo iOS:** có ở Home và Today, cùng một plan.
 - **D5 — Lưu theo hướng B:** ngăn xếp là một hàng trong `launcher_items` (như thư mục), con giữ hàng của mình; thêm bảng `widget_stacks` lưu trạng thái ngăn xếp (Room v4).
 - **D6 — Xoay vòng thông minh** nằm trong plan này, theo luật đã chốt (mục "Xoay vòng thông minh").
 - **D7 — Vùng giữa 60 %** mỗi chiều của thẻ đích (Q4).
 - **D8 — Chấm hiện thường trực trong chế độ sửa Home** (Q5); ngoài chế độ sửa vẫn hiện khi vuốt / khi trang hiện ra rồi tự ẩn.
 - **D9 — Chế độ "Sửa ngăn xếp" riêng** (tham khảo ảnh iOS chủ dự án gửi 2026-11-27): vào bằng một mục riêng trong menu nhấn giữ (shortcut) của ngăn xếp, TÁCH HẲN với chế độ sửa của Home. Hoạt ảnh vào: ngăn xếp phóng từ chỗ của nó ra giữa màn như mở thư mục, rồi các widget rung. Dấu "+" ở chế độ này mở thẳng bảng chọn widget. Chi tiết ở mục "Chế độ Sửa ngăn xếp".
-- **D11 — Ngăn xếp trong chế độ sửa Home** (chủ dự án 2026-11-27): rung, dấu "−" (xóa cả ngăn xếp, hỏi xác nhận), nhấn giữ rồi kéo = di chuyển cả ngăn xếp (đổi chỗ WS, sang trang), nhận gộp widget cùng cỡ thả vào vùng giữa, chấm thường trực. Vuốt dọc VẪN chuyển widget (kéo dọc trước khi giữ đủ lâu là vuốt; giữ đủ lâu rồi kéo là di chuyển). Chạm không làm gì. Nhấn giữ trong chế độ sửa thì kéo luôn, không mở menu.
+- **D11 — Ngăn xếp trong chế độ sửa Home** (chủ dự án 2026-11-27): rung, dấu "−" (xóa cả ngăn xếp, hỏi xác nhận), nhấn giữ rồi kéo = di chuyển cả ngăn xếp (đổi chỗ WS, sang trang), nhận gộp widget cùng cỡ thả vào vùng giữa, chấm thường trực. Vuốt dọc VẪN chuyển widget (kéo dọc trước khi giữ đủ lâu là vuốt; giữ đủ lâu rồi kéo là di chuyển). Chạm không làm gì (**SA Q10, 2026-12-01: chạm mở "Sửa ngăn xếp" như iOS**). Nhấn giữ trong chế độ sửa thì kéo luôn, không mở menu.
 - **D10 — Q1–Q3 theo đề xuất** (chủ dự án không đổi): kéo dọc trong thẻ luôn là vuốt ngăn xếp; hết widget cuối thì nảy lại, không vòng; kéo widget từ chế độ sửa ra Home để sau.
 
 ## Thiết kế
@@ -95,12 +95,12 @@ Một lớp phủ riêng trong cửa sổ Home (như bảng thư mục), dùng c
 
 ## Task (mỗi task một commit, báo cáo xong từng task)
 
-- [x] **Task 1 — Dữ liệu Home.** `WidgetStackEntity` + DAO, `MIGRATION_3_4`, `itemType = 5`; domain `PlacedStack(itemId, position, children, currentChildId, smartRotate)`; `LayoutRepository` + `LayoutReconciler`: tạo ngăn xếp, thêm vào ngăn xếp, đổi thứ tự, xóa con (giải tán), xóa ngăn xếp, đặt widget đang hiện, công tắc. Rà MỌI chỗ đang hiểu "`container > 0` là thư mục" và mọi `when` trên `PlacedItem` / guard `PlacedWidgetBase` (bài học G2c); liệt kê trong Nhật ký. Cập nhật `docs/room-schema.md`.
+- [x] **Task 1 — Dữ liệu Home.** `WidgetStackEntity` + DAO, `MIGRATION_3_4`, `itemType = 5`; domain `PlacedStack(itemId, position, children, currentChildId, smartRotate)`; `LayoutRepository` + `LayoutReconciler`: tạo ngăn xếp, thêm vào ngăn xếp, đổi thứ tự, xóa con (giải tán), xóa ngăn xếp, đặt widget đang hiện, công tắc. Rà MỌI chỗ đang hiểu "`container > 0` là thư mục" và mọi `when` trên `PlacedItem` / guard `PlacedWidgetBase` (bài học G2c); liệt kê trong Nhật ký. Cập nhật `docs/reference/room-schema.md`.
 - [x] **Task 2 — `StackPlanner`** (vùng giữa, `canStack`, giới hạn 10) dùng chung Home / Today.
 - [x] **Task 3 — Kéo thả Home.** `HomeDragState`: hover gộp widget (vùng giữa, cùng cỡ) tách khỏi đổi chỗ WS; hiệu ứng lớp kính phóng to; thả ghi gộp; thả thẻ từ bảng chọn vào ngăn xếp.
 - [x] **Task 4 — Hiển thị Home.** `StackCell` (pager dọc, cắt khung thẻ, chấm, cử chỉ thắng Spotlight), chạm / nhấn giữ / menu, dấu "−" xóa ngăn xếp, ảnh kéo của ngăn xếp.
 - [x] **Task 5 — Chế độ Sửa ngăn xếp** (D9): mục "Sửa ngăn xếp" trong menu nhấn giữ; lớp phủ riêng (nền mờ, phóng ra giữa như mở thư mục, rung); danh sách dọc có "−", tên, chấm; "+" mở thẳng bảng chọn widget và thêm vào ngăn xếp; "Xong"; nút Xoay vòng thông minh; đổi thứ tự bằng kéo; thoát thu về đúng khung. Chuỗi hiển thị đủ 9 file `strings.xml`.
-- [x] **Task 6 — Today.** Định dạng DataStore mới (đọc được chuỗi cũ, ghi `docs/config-schema.md`), gộp khi kéo trong chế độ sửa Today, vẽ ngăn xếp trong lưới Today, cử chỉ thắng cuộn Today, dùng lại chế độ Sửa ngăn xếp (vào từ menu nhấn giữ trên Today).
+- [x] **Task 6 — Today.** Định dạng DataStore mới (đọc được chuỗi cũ, ghi `docs/reference/config-schema.md`), gộp khi kéo trong chế độ sửa Today, vẽ ngăn xếp trong lưới Today, cử chỉ thắng cuộn Today, dùng lại chế độ Sửa ngăn xếp (vào từ menu nhấn giữ trên Today).
 - [x] **Task 7 — Xoay vòng thông minh.** `StackRelevance`, kích hoạt (Home resume, lật tới trang, mở Today), chặn khi vừa vuốt tay, lưu `currentChildId` / `manualAt`.
 - [x] **Task 8 — Kiểm trên máy và tài liệu.** Live 4 (API 30, kính mờ tĩnh) và Oppo (API 34, kính thật); bài học `docs/lessons/widgets.md`, `drag-and-layout.md`; đánh dấu Xong khi chủ dự án kiểm ổn.
 

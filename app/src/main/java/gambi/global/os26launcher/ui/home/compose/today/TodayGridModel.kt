@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import gambi.global.os26launcher.domain.layout.StackPlanner
 import gambi.global.os26launcher.domain.model.GridPosition
+import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import gambi.global.os26launcher.domain.model.PlacedStack
+import gambi.global.os26launcher.domain.model.StackChild
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.today.TodayWidget
 
@@ -155,6 +157,17 @@ internal class TodayGridModel {
         } ?: return null
         val id = l.ids[i]
         return entries.firstOrNull { it.id == id }
+    }
+
+    /**
+     * SA Q10: [pos] (toạ độ như [entryAt]) nằm trong vùng chạm của dấu "−" ở góc trên trái thẻ [id] (vùng chạm [reach] tính từ góc): chạm này là
+     * xóa, không mở "Sửa ngăn xếp".
+     */
+    fun inCornerBadge(id: Long, pos: Offset, reach: Float): Boolean {
+        val l = layout ?: return false
+        val i = l.ids.indexOf(id).takeIf { it >= 0 } ?: return false
+        val s = l.slots[i]
+        return pos.x < s[0] + reach && pos.y < s[1] + reach
     }
 
     /** SS Task 6: khung thẻ của widget [id] trên màn (toạ độ cửa sổ: trang Today phủ cả màn, nội dung dịch lên [scrollValue]). */
@@ -379,11 +392,12 @@ internal class TodayGridModel {
     }
 }
 
-/** SS Task 6: widget Today theo luật gộp chung ([StackPlanner]); "App gần đây" của Today không gộp được. */
+/** SS Task 6: widget Today theo luật gộp chung ([StackPlanner]); "App gần đây" của Today không gộp được. SA: widget app gộp được. */
 internal fun TodayWidget.asParticipant(): StackPlanner.Participant = StackPlanner.Participant(
     kind = when {
         isStack -> StackPlanner.Kind.STACK
         builtin != null -> StackPlanner.Kind.BUILTIN_WIDGET
+        isAppWidget -> StackPlanner.Kind.APP_WIDGET
         else -> StackPlanner.Kind.OTHER
     },
     spanX = spanX,
@@ -394,6 +408,16 @@ internal fun TodayWidget.asParticipant(): StackPlanner.Participant = StackPlanne
 /** SS Task 6: ngăn xếp Today dưới dạng [PlacedStack] để dùng chung ô ngăn xếp / menu / chế độ Sửa ngăn xếp của Home; null nếu không phải ngăn xếp. */
 internal fun TodayWidget.asPlacedStack(): PlacedStack? {
     if (!isStack) return null
-    val kids = children.mapNotNull { c -> c.builtin?.let { PlacedWidget(c.id, GridPosition(0, 0, c.spanX, c.spanY), it) } }
+    val kids: List<StackChild> = children.mapNotNull { c ->
+        val size = GridPosition(0, 0, c.spanX, c.spanY)
+        val ref = c.provider
+        val awid = c.appWidgetId
+        val kind = c.builtin
+        when {
+            kind != null -> PlacedWidget(c.id, size, kind)
+            c.isAppWidget && ref != null && awid != null -> PlacedAppWidget(c.id, size, awid, ref) // SA
+            else -> null
+        }
+    }
     return PlacedStack(id, GridPosition(0, 0, spanX, spanY), kids)
 }

@@ -43,7 +43,7 @@ widget nằm trong `HomeWidgetCell` (Compose, đè lên thẻ vẽ Canvas), gọ
 `ui/settings/WeatherSettingsScreen.kt`, `WeatherSettingsViewModel.kt`; `ui/widget/WeatherWidgetHub.kt`; `ui/home/compose/HomeWidgetCell.kt`;
 `res/drawable/ic_widget_refresh.xml`; `ui/home/HomeActivity.kt`; `core/permission/PermissionRequester.kt`; `core/designsystem/compose/DsDialogHost.kt`;
 `ui/home/controller/DefaultLauncherPromptController.kt`; `ui/home/compose/HomeEditMode.kt`, `HomeGridPage.kt`, `library/HomeLibrary.kt`, `today/HomeToday.kt`;
-`strings.xml` × 9; `docs/config-schema.md`.
+`strings.xml` × 9; `docs/reference/config-schema.md`.
 
 ## Review Focus
 

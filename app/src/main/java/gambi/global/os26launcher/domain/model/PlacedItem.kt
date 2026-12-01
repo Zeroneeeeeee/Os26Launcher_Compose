@@ -50,13 +50,20 @@ data class PlacedFolder(
 sealed interface PlacedWidgetBase : PlacedItem
 
 /**
- * SS — ngăn xếp widget tự vẽ (Smart Stack): chiếm ô như một widget cỡ [position]; [children] theo thứ tự hiển thị (>= 1, cùng cỡ với ngăn xếp).
+ * SA — widget làm con được của ngăn xếp: widget tự vẽ ([PlacedWidget]) hoặc widget của app khác ([PlacedAppWidget]). Ở trong ngăn xếp, `position`
+ * của con chỉ mang cỡ (ô do ngăn xếp giữ).
+ */
+sealed interface StackChild : PlacedWidgetBase
+
+/**
+ * SS — ngăn xếp widget (Smart Stack): chiếm ô như một widget cỡ [position]; [children] theo thứ tự hiển thị (>= 1, cùng cỡ với ngăn xếp). SA: con là
+ * widget tự vẽ hoặc widget của app khác, trộn được.
  * Widget đang hiện và công tắc Xoay vòng thông minh KHÔNG nằm ở đây mà ở `WidgetStackRepository.states` (vuốt không dựng lại bố cục).
  */
 data class PlacedStack(
     override val itemId: Long,
     override val position: GridPosition,
-    val children: List<PlacedWidget>
+    val children: List<StackChild>
 ) : PlacedWidgetBase {
     override fun withPosition(position: GridPosition): PlacedStack = copy(position = position)
 }
@@ -69,7 +76,7 @@ data class PlacedWidget(
     override val itemId: Long,
     override val position: GridPosition,
     val kind: WidgetKind
-) : PlacedWidgetBase {
+) : StackChild {
     override fun withPosition(position: GridPosition): PlacedWidget = copy(position = position)
 }
 
@@ -82,6 +89,6 @@ data class PlacedAppWidget(
     override val position: GridPosition,
     val appWidgetId: Int,
     val provider: AppWidgetRef
-) : PlacedWidgetBase {
+) : StackChild {
     override fun withPosition(position: GridPosition): PlacedAppWidget = copy(position = position)
 }

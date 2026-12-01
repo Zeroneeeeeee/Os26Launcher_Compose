@@ -1,6 +1,6 @@
 package gambi.global.os26launcher.domain.config
 
-/** CF — cờ nội bộ (không phải lựa chọn người dùng). `docs/config-schema.md` mục 3.7. */
+/** CF — cờ nội bộ (không phải lựa chọn người dùng). `docs/reference/config-schema.md` mục 3.7. */
 data class AppState(
     /** Đã xong hoặc bỏ qua onboarding. Khóa `first_run_done`. */
     val onboardingDone: Boolean = false,

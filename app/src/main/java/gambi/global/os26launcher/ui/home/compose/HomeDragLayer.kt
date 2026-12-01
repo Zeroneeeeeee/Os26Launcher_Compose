@@ -39,9 +39,10 @@ fun HomeDragLayer(drag: HomeDragState, cells: GridMetrics.Cells?, icons: HomeIco
     val size = drag.floatSize
     // 2026-11-23: bóng theo thanh "Bo góc" của kính như icon / thư mục / widget (kẹp nửa cạnh ngắn).
     val cornerScale = glassCornerScale()
-    // PW: widget tự vẽ chỉ vẽ thẻ vuông kiểu iOS trong vùng ô ([widgetCardFrame]): bóng theo đúng khung thẻ, không theo cả vùng.
-    val card = ((item as? DragItem.Widget)?.widget?.takeIf { it is PlacedWidget || it is PlacedStack })?.let { // SS: ngăn xếp cũng là thẻ vuông
-        widgetCardFrame(size.width.toInt(), size.height.toInt(), it.position.spanX, c.gutterX)
+    // PW: widget chỉ vẽ thẻ trong vùng ô: bóng theo đúng khung thẻ, không theo cả vùng. SA R2: mọi widget (tự vẽ, widget app, ngăn xếp) cùng khung
+    // [stackCardFrame] như ô trên lưới (2 × 2 / 4 × 2 thẻ vuông kiểu iOS, cỡ khác cả vùng ô).
+    val card = (item as? DragItem.Widget)?.widget?.let {
+        stackCardFrame(size.width.toInt(), size.height.toInt(), it.position.spanX, it.position.spanY, c.gutterX)
     }
     val frameW = card?.width?.toFloat() ?: size.width
     val frameH = card?.height?.toFloat() ?: size.height
@@ -82,9 +83,11 @@ fun HomeDragLayer(drag: HomeDragState, cells: GridMetrics.Cells?, icons: HomeIco
             // Widget app (kể cả "không khả dụng"): trước đây rơi qua `as? PlacedWidget` nên ảnh nổi chỉ còn bóng, widget như biến mất khi kéo.
             is DragItem.Widget -> when (val w = item.widget) {
                 is PlacedWidget -> HomeWidgetCell(w, gapXPx = c.gutterX) // PW: thẻ vuông như trên lưới
-                is PlacedAppWidget -> HomeAppWidgetDragPreview(w)
+                is PlacedAppWidget -> StackFramed(w.position.spanX, w.position.spanY, c.gutterX) { HomeAppWidgetDragPreview(w) } // SA R2: khung như trên lưới
                 // SS Task 4: ảnh kéo của ngăn xếp = widget đang hiện (thẻ vuông như trên lưới, không chấm, không vuốt).
-                is PlacedStack -> drag.shownChild(w)?.let { child -> HomeWidgetCell(child.copy(position = w.position), gapXPx = c.gutterX) }
+                is PlacedStack -> drag.shownChild(w)?.let { child ->
+                    StackFramed(w.position.spanX, w.position.spanY, c.gutterX) { StackChildSnapshot(child) } // SA: con có thể là widget app
+                }
                 else -> Unit
             }
         }

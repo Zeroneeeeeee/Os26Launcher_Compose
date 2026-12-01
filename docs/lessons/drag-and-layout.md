@@ -1,7 +1,7 @@
 # Bài học: Kéo-thả và bố cục lưới
 
 Nằm trong bộ bài học của dự án (mục lục: [README.md](README.md); quy ước chung: [../AGENTS.md](../AGENTS.md)). Nội dung: Custom ViewGroup của lưới, trạng thái kéo-thả, dock/lưới/trang, menu nhấn giữ, bố cục và cỡ lưới.
-Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đọc tài liệu / suy luận chưa kiểm chứng) và thẻ mốc như lúc ghi; xếp theo thứ tự thời gian. Plan và knowledgement gốc của mốc nằm ở [../plans/](../plans/) và [../knowledgements/](../knowledgements/) (tên file bắt đầu bằng thẻ mốc, vd `GL-glass-pass.md`). Bài học mới: điều phối thêm vào cuối file này.
+Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đọc tài liệu / suy luận chưa kiểm chứng) và thẻ mốc như lúc ghi; xếp theo thứ tự thời gian. Plan và knowledgement gốc của mốc nằm ở [../plans/](../plans) và [../knowledgements/](../knowledgements) (tên file bắt đầu bằng thẻ mốc, vd `GL-glass-pass.md`). Bài học mới: điều phối thêm vào cuối file này.
 
 ## Custom ViewGroup cho lưới icon: bẫy đã gặp (M3 Task 2-3-5)
 
@@ -297,3 +297,4 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - `insertBlock` dùng chung với `planWidget`: đổi luật chèn icon mà muốn giữ luật widget thì tách đường (icon đi `chainInsert`, widget giữ `insertBlock`), đừng sửa hàm dùng chung.
 - (đo được, phiên VM) **Chạy unit test planner thuần không cần Gradle:** tải `kotlin-compiler-2.0.21.zip` từ GitHub release (VM vào được GitHub, Maven Central trả 403), biên dịch file planner + file test + một shim JUnit nhỏ (`@Test(expected)`, `Assert.*` bằng `object` có `@JvmStatic`, runner bằng reflection) rồi chạy bằng `java`. Kiểm ngược bằng `git show <commit cũ>:<planner>` để thấy test mới FAIL trên code cũ. Shim không thay được `.\gradlew :app:testDebugUnitTest` của chủ dự án.
 - Test so `plan.placements` theo THỨ TỰ danh sách: đổi thuật toán thì giữ thứ tự xuất cũ (item đang kéo đứng đầu) để test đặc tả cũ còn so được.
+- (2026-12-01, chủ dự án yêu cầu) **Mọi item kéo giữ đúng chỗ ngón tay đang nhấn** (`HomeDragSession.grabOffset` = tâm ô / tâm icon − ngón tay, trước chỉ widget): đích, gộp thư mục, dock tính tại "điểm ảnh" = ngón tay + độ lệch, nên luật lật mép "tâm ảnh ra ngoài mép **hoặc** ngón tay vào dải mép" (P2-7) áp chung cho icon. Ảnh co (kéo app ra khỏi bảng thư mục về cỡ Home) thì độ lệch phải co cùng tỉ lệ, không thì ngón tay trôi ra ngoài icon.

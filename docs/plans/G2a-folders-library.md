@@ -8,7 +8,7 @@
 
 **Tech Stack:** View/XML (B1), Room (không đổi schema), Hilt, StateFlow, Canvas tự vẽ như `IconCellView`, `RecyclerView`/`ViewPager2`. Không thêm dependency.
 
-**Spec:** `docs/Launcher-Features.md` TT#10, TT#11; `docs/room-schema.md` (mục thư mục: `container > 0`, `rank`, Q2 icon trong thư mục xếp theo `rank`, mồ côi); `docs/project_structure.md` (Quyết định 3: thư mục là phần tử kính, `GlassBudget`; dòng G2a); plan [M7-edit-mode.md](M7-edit-mode.md) (kéo-thả, edit mode) và [M8b-search.md](M8b-search.md) / [M8c-search-pill.md](M8c-search-pill.md) (tương tác với tìm kiếm và chấm trang).
+**Spec:** `docs/reference/Launcher-Features.md` TT#10, TT#11; `docs/reference/room-schema.md` (mục thư mục: `container > 0`, `rank`, Q2 icon trong thư mục xếp theo `rank`, mồ côi); `docs/reference/project_structure.md` (Quyết định 3: thư mục là phần tử kính, `GlassBudget`; dòng G2a); plan [M7-edit-mode.md](M7-edit-mode.md) (kéo-thả, edit mode) và [M8b-search.md](M8b-search.md) / [M8c-search-pill.md](M8c-search-pill.md) (tương tác với tìm kiếm và chấm trang).
 
 ## Quyết định đã chốt
 
@@ -181,7 +181,7 @@ Tách từ A3 cũ (2026-10-30): A3a lo dữ liệu và quy tắc (thêm, giải 
 ### Task A5: Đo cơ bản và đóng Phần A ✅ xong 2026-10-30 (đo Janky hoãn sang "Áp kính")
 
 **Files:**
-- Modify: `ui/home/HomeViewModel.kt`/`HomeActivity.kt`/`LayoutReconciler.kt` (xóa log `G2A`), `docs/plans/G2a-folders-library.md`, `docs/AGENTS.md`, `docs/Launcher-Features.md` (TT#10), `docs/project_structure.md` (cây `folder`, dòng G2a phần A, đoạn "Tệp thêm ở G2a")
+- Modify: `ui/home/HomeViewModel.kt`/`HomeActivity.kt`/`LayoutReconciler.kt` (xóa log `G2A`), `docs/plans/G2a-folders-library.md`, `docs/AGENTS.md`, `docs/reference/Launcher-Features.md` (TT#10), `docs/reference/project_structure.md` (cây `folder`, dòng G2a phần A, đoạn "Tệp thêm ở G2a")
 
 - [~] **Step 1 (HOÃN, 2026-10-30, theo quyết định của người dùng): Đo Janky cơ bản** — bỏ khỏi A5 vì thư mục đang nền phẳng, số đo lúc này không dùng để quyết định gì. Gộp vào mốc "Áp kính": đo hai lần cạnh nhau (trước/sau khi áp kính) theo cách của M6 Task 2 (`dumpsys gfxinfo framestats`, ngưỡng tham chiếu 2.13%). Kịch bản: mở/đóng panel liên tiếp; lướt Home khi có ≥ 6 thư mục.
 - [x] **Step 2: Xóa log tạm `G2A`** — đã xóa (2026-10-30): `LayoutReconciler`, `HomeViewModel`, `FolderPanelView`, `IconGridView`; grep `G2A` trong `app/src` không còn kết quả. Người dùng đã build lại và thử trên Live 4 (2026-10-30).
@@ -286,7 +286,7 @@ Trạng thái: Đóng (`progress = 0`), Đang kéo/animate (`0 < progress < 1`),
 ### Task B4: Đóng G2a — rà Review Focus, đồng bộ tài liệu ✅ xong 2026-10-30
 
 **Files:**
-- Modify (tài liệu): `docs/Launcher-Features.md` (TT#10, TT#11 → Xong/Một phần, giới hạn đã biết), `docs/project_structure.md` (dòng G2a ✅, cây `folder/`, `library` (trang ảo), `domain/library`, đoạn "Tệp thêm ở G2a"), `docs/room-schema.md` (mục thư mục: quy tắc dựng/giải tán thực tế, D9–D10), `docs/AGENTS.md`, file này.
+- Modify (tài liệu): `docs/reference/Launcher-Features.md` (TT#10, TT#11 → Xong/Một phần, giới hạn đã biết), `docs/reference/project_structure.md` (dòng G2a ✅, cây `folder/`, `library` (trang ảo), `domain/library`, đoạn "Tệp thêm ở G2a"), `docs/reference/room-schema.md` (mục thư mục: quy tắc dựng/giải tán thực tế, D9–D10), `docs/AGENTS.md`, file này.
 
 - [x] **Step 1: Rà Review Focus** — bảng bằng chứng như M8b/M8c: mỗi dòng nêu kịch bản, máy, kết quả; ca chưa kiểm tay (kể cả Oppo nếu chưa đo, TalkBack) ghi rõ.
 - [x] **Step 2: Đồng bộ tài liệu** như danh sách Files; ghi giới hạn đã biết (thư mục ≤ 9 app, không "−" trên thư mục, Library chỉ đọc, bảng nhóm là điểm xuất phát) và việc để sau (thư mục nhiều trang, kéo-thả trong Library, kính cho ô đóng).

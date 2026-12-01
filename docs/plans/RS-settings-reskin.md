@@ -12,7 +12,7 @@
 
 **Tech Stack:** Kotlin, Views/XML + ViewBinding, `core/designsystem` (DS3). Không dependency mới.
 
-**Spec:** Thảo luận chủ dự án 2026-11-17: "chỉ nối các chức năng có sẵn với giao diện, thay layout item, switch, các component", Cài đặt **luôn tối**, phạm vi **chỉ màn có trong Figma v3**; lưới và Trung tâm điều khiển làm sau. Figma v3 trang "v3 · Thiết kế mới": Home cài đặt `302:1492`, 1.2 `302:1800`, 1.4 `302:1900`, 1.5 `302:1971`, 2.1 `302:2020`, 2.2 `302:3232` (popup `302:2090`), 2.3 `302:2172`, 3.1 `302:2267`, 3.3 `302:2414`, 5.1 `302:2648`, 5.3 `302:2776`, 6.1 `302:2958`, 6.3 `302:2899`. `docs/plans/DS3-design-system-v3.md` (thành phần), `docs/Figma-Draft.md` mục 3.
+**Spec:** Thảo luận chủ dự án 2026-11-17: "chỉ nối các chức năng có sẵn với giao diện, thay layout item, switch, các component", Cài đặt **luôn tối**, phạm vi **chỉ màn có trong Figma v3**; lưới và Trung tâm điều khiển làm sau. Figma v3 trang "v3 · Thiết kế mới": Home cài đặt `302:1492`, 1.2 `302:1800`, 1.4 `302:1900`, 1.5 `302:1971`, 2.1 `302:2020`, 2.2 `302:3232` (popup `302:2090`), 2.3 `302:2172`, 3.1 `302:2267`, 3.3 `302:2414`, 5.1 `302:2648`, 5.3 `302:2776`, 6.1 `302:2958`, 6.3 `302:2899`. `docs/plans/DS3-design-system-v3.md` (thành phần), `docs/reference/Figma-Draft.md` mục 3.
 
 ## Global Constraints
 
@@ -100,7 +100,7 @@ Màn con dùng cùng kiểu card/hàng (không có ô icon), hộp thoại v3 `3
 | `ui/settings/SettingsDialogs.kt` | Tạo | 3 |
 | `GeneralSettingsScreen`, `IconSetSettingsScreen`, `LiquidGlassSettingsScreen`, `LocationSettingsScreen`, `WeatherSettingsScreen`, `SearchSettingsBlock`, `WallpaperSettingsScreen`, `RateAction`, `RenameAppsSettingsScreen`, `ui/weather/CitySearchDialog.kt`, layout `dialog_rate`, `dialog_rename_app`, `dialog_city_search` | Sửa | 3 |
 | `ui/library/AppLibraryActivity.kt` + `activity_app_library.xml`, `item_app_library_app.xml`; `ui/settings/GlassTuningActivity.kt` + `activity_glass_tuning.xml` | Sửa | 4 |
-| `docs/Figma-Draft.md`, `docs/project_structure.md`, `docs/lessons/*` | Sửa | 5 |
+| `docs/reference/Figma-Draft.md`, `docs/reference/project_structure.md`, `docs/lessons/*` | Sửa | 5 |
 
 ## Review Focus
 

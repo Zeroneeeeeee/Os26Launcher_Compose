@@ -1,6 +1,6 @@
 # Sơ đồ config: lựa chọn của người dùng nằm ở đâu
 
-Trạng thái: **đang dùng** — tạo 2026-11-17 ở plan [CF](plans/CF-config-refactor.md). Cột "Ai đọc hôm nay" đối chiếu code lúc chốt CF (2026-11-17, sau commit `06df467`): "—" = chưa nơi nào ngoài `domain/config`, `data/config` đọc trường đó.
+Trạng thái: **đang dùng** — tạo 2026-11-17 ở plan [CF](../plans/CF-config-refactor.md). Cột "Ai đọc hôm nay" đối chiếu code lúc chốt CF (2026-11-17, sau commit `06df467`): "—" = chưa nơi nào ngoài `domain/config`, `data/config` đọc trường đó.
 
 File này là **nguồn chân lý** cho mọi lựa chọn người dùng của launcher: trường nào, lưu ở kho nào, khóa gì, kiểu gì, mặc định gì, màn nào sửa, theme có ghi không. **Thêm, đổi, bỏ một khóa phải sửa file này trong cùng commit.**
 
@@ -167,7 +167,7 @@ Kho này ghi cả 16 khóa mỗi lần `update` (khác quy tắc "chỉ ghi khó
 | danh sách widget theo thứ tự hiện | `widgets` | chuỗi `<id>|<kind>|<w hoặc n>;…` (`kind` = `WidgetKind.id` hoặc `recents`; `w` = 4 × 2, `n` = 2 × 2) | khóa vắng = `TodayWidget.DEFAULT` (app gần đây 4 × 2, Thời tiết 2 × 2, Lịch 2 × 2, Đồng hồ 4 × 2); chuỗi rỗng = không còn widget nào |
 | id cấp cho widget thêm mới kế tiếp | `next_id` | Long | `TodayWidget.FIRST_FREE_ID` (2^40 + 100) |
 
-SS Task 6 (2026-11-27): thêm phần tử **ngăn xếp widget** `<id>|s|<w hoặc n>|<cid>:<kind>,<cid>:<kind>,…` (tối đa 10 con, mọi con là widget tự vẽ cùng cỡ với ngăn xếp, không có `recents`). `id` của ngăn xếp và `cid` của con đều cấp từ `next_id`. Phần tử widget thường giữ nguyên dạng 3 trường nên chuỗi cũ đọc như trước; bản cũ đọc chuỗi mới thì bỏ qua mục ngăn xếp (4 trường). Khi đọc: con hỏng / loại lạ bị bỏ; còn 1 con thì đọc thành widget thường ở chỗ ngăn xếp; không còn con thì bỏ mục. Widget đang hiện và Xoay vòng thông minh của ngăn xếp nằm ở Room `widget_stacks` (khóa `stackId` = id ngăn xếp Today, xem [room-schema.md](room-schema.md) mục 4b).
+SS Task 6 (2026-11-27): thêm phần tử **ngăn xếp widget** `<id>|s|<w hoặc n>|<cid>:<kind>,<cid>:<kind>,…` (tối đa 10 con, mọi con là widget tự vẽ cùng cỡ với ngăn xếp, không có `recents`). `id` của ngăn xếp và `cid` của con đều cấp từ `next_id`. Phần tử widget thường giữ nguyên dạng 3 trường nên chuỗi cũ đọc như trước; bản cũ đọc chuỗi mới thì bỏ qua mục ngăn xếp (4 trường). Khi đọc: con hỏng / loại lạ bị bỏ; còn 1 con thì đọc thành widget thường ở chỗ ngăn xếp; không còn con thì bỏ mục. SA (2026-12-01): con còn có thể là **widget app** `<cid>:app:<appWidgetId>:<package>:<class>:<userSerial>` (tên gói / lớp Java không chứa `:` `,` `|` `;`); bản trước SA đọc gặp con này thì bỏ con đó (ngăn xếp còn 1 con thì thành widget thường). Id host của con widget app được giữ khi quét mồ côi (`LayoutReconciler.todayAppWidgetIds`) và trả khi xóa (`RemoveTodayWidgetUseCase`). Widget đang hiện và Xoay vòng thông minh của ngăn xếp nằm ở Room `widget_stacks` (khóa `stackId` = id ngăn xếp Today, xem [room-schema.md](room-schema.md) mục 4b).
 
 Id của widget Today nằm trong dải >= 2^40 (`TodayWidget.ID_BASE`), không có hàng `launcher_items`. Địa điểm thời tiết (`weather_places.json`) và ảnh (`photo_widgets.json`) của chúng đánh theo id này như widget trên Home; quét mồ côi của widget Ảnh bỏ qua dải này, xóa widget trên Today thì `RemoveTodayWidgetUseCase` dọn.
 

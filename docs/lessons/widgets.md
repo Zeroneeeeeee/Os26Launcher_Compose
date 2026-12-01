@@ -1,7 +1,7 @@
 # Bài học: Widget
 
 Nằm trong bộ bài học của dự án (mục lục: [README.md](README.md); quy ước chung: [../AGENTS.md](../AGENTS.md)). Nội dung: Widget Đồng hồ/Lịch và widget trên lưới.
-Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đọc tài liệu / suy luận chưa kiểm chứng) và thẻ mốc như lúc ghi; xếp theo thứ tự thời gian. Plan và knowledgement gốc của mốc nằm ở [../plans/](../plans/) và [../knowledgements/](../knowledgements/) (tên file bắt đầu bằng thẻ mốc, vd `GL-glass-pass.md`). Bài học mới: điều phối thêm vào cuối file này.
+Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đọc tài liệu / suy luận chưa kiểm chứng) và thẻ mốc như lúc ghi; xếp theo thứ tự thời gian. Plan và knowledgement gốc của mốc nằm ở [../plans/](../plans) và [../knowledgements/](../knowledgements) (tên file bắt đầu bằng thẻ mốc, vd `GL-glass-pass.md`). Bài học mới: điều phối thêm vào cuối file này.
 
 ## G2c — widget trên lưới: bài học (2026-11-05, Vsmart Live 4 + Oppo A3x)
 
@@ -127,3 +127,10 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - App ẩn: cộng vào tổng và phần xám "khác", không bao giờ ra tên / màu nhóm. Ẩn app thì phải đọc lại NGAY (`ScreenTimeRepository.invalidations`), không chờ nhịp 1 phút (chủ dự án tưởng widget không chạy).
 - Hub widget đọc dữ liệu chậm: `acquire`/`release` theo ô đang hiện, renderer gọi `refreshIfStale` trong `prepare` (nhịp phút của `WidgetTicker`), Home `onResume` đọc ép; lệnh đọc ép lúc đang đọc thì đánh dấu đọc lại một lần sau.
 - Bản 4 × 4 (lưới 6 app) để backlog B26: khung thẻ hiện tại (`widgetCardFrame`) chỉ biết 2 × 2 / 4 × 2, phần cỡ widget anh dvha đang làm.
+
+## SA — widget app trong ngăn xếp (2026-12-01, đọc code). Plan: [../plans/SA-stack-app-widgets.md](../plans/SA-stack-app-widgets.md)
+
+- **Một `appWidgetId` chỉ có MỘT `AppWidgetHostView`** (`HostedWidgetViews`): mọi chỗ cần vẽ widget app ở nơi thứ hai cùng lúc (thẻ nổi của menu ngăn xếp, ảnh kéo, "Sửa ngăn xếp") phải dùng ảnh chụp `Picture` (`HomeAppWidgetDragPreview`, `StackChildSnapshot`), không gắn view thật. Gắn view sang chỗ khác là ô gốc mất view.
+- Xóa hàng cha (ngăn xếp) mà con có tài nguyên riêng (id host) thì phải gom tài nguyên của CẢ con trước khi xóa: `removeItem` trước SA chỉ trả id host của chính hàng bị xóa (ngăn xếp không có id) nên con widget app sẽ rò id.
+- Lượt quét id host mồ côi đọc danh sách "id đang dùng" từ nhiều kho (Room + Today): thêm chỗ chứa widget app mới (con của ngăn xếp Today) mà quên thêm vào tập giữ là lượt quét XÓA widget đó (`todayAppWidgetIds` phải gồm cả `children`).
+- `AppWidgetSizePlanner.plan` rút gọn còn tối đa 6 cỡ để làm chip: hỏi "provider có đặt được đúng cỡ X không" phải dùng `fits` (xét cả dải), không tra trong danh sách chip.

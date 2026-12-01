@@ -7,7 +7,7 @@ import gambi.global.os26launcher.domain.model.IconStyle
 import gambi.global.os26launcher.domain.model.IconTint
 
 /**
- * CF — nhóm "Giao diện". Khóa, mặc định và màn của từng trường: `docs/config-schema.md` mục 3.1. Mặc định = hành vi hiện tại của app.
+ * CF — nhóm "Giao diện". Khóa, mặc định và màn của từng trường: `docs/reference/config-schema.md` mục 3.1. Mặc định = hành vi hiện tại của app.
  * TR (2026-11-26): preset theme đã bỏ; mỗi trường do màn Cài đặt / Onboarding của nó ghi.
  */
 data class AppearanceConfig(

@@ -90,7 +90,7 @@ Không phải sửa nơi gọi: `LayoutReconciler.moveItem` (ghi thật), `HomeV
 ### Task 3: Tài liệu
 
 - [x] `docs/lessons/drag-and-layout.md`: luật R1 / R2 / R3b, ví dụ.
-- [x] Rà các chỗ mô tả luật dồn còn hiệu lực và sửa cho khớp: `docs/Launcher-Features.md`, `docs/room-schema.md`, `docs/project_structure.md`, `docs/lessons/settings-and-data.md` (plan cũ trong `plans/`, `knowledgements/`, `report/` là lịch sử, không sửa).
+- [x] Rà các chỗ mô tả luật dồn còn hiệu lực và sửa cho khớp: `docs/reference/Launcher-Features.md`, `docs/reference/room-schema.md`, `docs/reference/project_structure.md`, `docs/lessons/settings-and-data.md` (plan cũ trong `plans/`, `knowledgements/`, `report/` là lịch sử, không sửa).
 - [x] `docs/AGENTS.md`: kinh nghiệm rút ra (nếu có).
 - [x] `plans/BACKLOG.md` (B28 sang "Đã xong"), `plans/README.md`.
 

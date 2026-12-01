@@ -272,7 +272,8 @@ private fun HomeGridItem(
                     isPageSettled = { edit.drag.isSettledPage(pageId) },
                     onChildClick = if (edit.editMode) null else ({ child -> edit.onWidgetClick(child.kind, child.itemId) }),
                     onPageChanged = { childId, manual -> edit.onStackPageChanged(item.itemId, childId, manual) },
-                    onArrive = { edit.onStackArrive(item) }
+                    onArrive = { edit.onStackArrive(item) },
+                    hiddenWidgetPackages = edit.hiddenWidgetPackages // SA C3
                 )
             } else if (item is PlacedWidget) {
                 HomeWidgetCell(
@@ -283,15 +284,14 @@ private fun HomeGridItem(
                 )
             } else if (item is PlacedAppWidget) {
                 if (privacyHidden) return // P3-7: ẩn tạm, giữ chỗ
-                HomeAppWidgetCell(item)
+                HomeAppWidgetCell(item, stackHover = merge, gapXPx = cells.gutterX) // SA: đích gộp ngăn xếp; R2: khung chung
             }
             run { // B11: luôn dựng, ẩn/hiện có hoạt ảnh theo edit mode
                 val r = cells.iconSize * MINUS_BADGE_RATIO / 2f
                 // PW: dấu "−" bám góc trên trái của THẺ (thẻ widget tự vẽ có thể hẹp hơn vùng ô, căn giữa ngang — [widgetCardFrame]).
-                val left = if (item is PlacedWidget || item is PlacedStack) {
-                    val p = item.position
-                    widgetCardFrame(spanPx(p.spanX, cells.cellWidth, cells.gutterX), spanPx(p.spanY, cells.cellHeight, cells.gutterY), p.spanX, cells.gutterX).left
-                } else 0
+                // SA R2: mọi widget (tự vẽ, widget app, ngăn xếp) cùng khung [stackCardFrame]: 2 × 2 / 4 × 2 thẻ vuông, cỡ khác cả vùng ô.
+                val p = item.position
+                val left = stackCardFrame(spanPx(p.spanX, cells.cellWidth, cells.gutterX), spanPx(p.spanY, cells.cellHeight, cells.gutterY), p.spanX, p.spanY, cells.gutterX).left
                 HomeRemoveBadge(cells.iconSize, left + r / 2f, r / 2f, stringResource(R.string.widget_remove_title), visible = edit.editMode) {
                     edit.onRemoveWidget(item.itemId)
                 }

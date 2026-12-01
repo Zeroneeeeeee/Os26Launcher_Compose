@@ -52,7 +52,7 @@
 | `domain/category/AppCategoryGrouper.kt`, `domain/category/LibraryArranger.kt` (mới, hàm thuần A–Z / Gợi ý / Mới thêm), `domain/usecase/GetCategoryGroupsUseCase.kt`, `ui/home/HomeViewModel.kt` | Sửa / Tạo | 3, 4 |
 | `ui/home/view/CategoryPageView.kt` (+ `LibraryListAdapter.kt`, `item_library_list_letter.xml`, `item_library_list_app.xml`, `view_category_page.xml`, dimen `library_list_icon_size`) | Sửa / Tạo | 3, 4 |
 | `domain/model/AppItem.kt`, `data/apps/LauncherAppsDataSource.kt` (`firstInstallMillis`) | Sửa | 4 |
-| `domain/config/HomeScreenConfig.kt`, `docs/config-schema.md` (D7) | Sửa | 4 |
+| `domain/config/HomeScreenConfig.kt`, `docs/reference/config-schema.md` (D7) | Sửa | 4 |
 | `res/values*/strings.xml` (9 file) | Sửa | 1–4 |
 
 ## Global Constraints

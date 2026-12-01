@@ -11,7 +11,7 @@ import java.util.Locale
  *
  * API 33+: hệ thống áp ngôn ngữ theo app cho cả process, [wrap] trả nguyên context. API < 33: `AppCompatDelegate.setApplicationLocales`
  * chỉ đổi Activity, nên ngôn ngữ đã chọn được ghi thêm vào kho phụ (SharedPreferences [PREFS], ghi đồng bộ) và [wrap] dựng context theo
- * tag đó. Kho phụ đọc được cả khi process do service/báo thức dựng lại mà chưa mở Activity nào. Xem `docs/config-schema.md`.
+ * tag đó. Kho phụ đọc được cả khi process do service/báo thức dựng lại mà chưa mở Activity nào. Xem `docs/reference/config-schema.md`.
  *
  * Ở `core` (không biết feature nào) để `data/...` dùng được mà không import `ui`.
  */

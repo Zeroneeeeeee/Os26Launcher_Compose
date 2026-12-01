@@ -27,7 +27,7 @@
 - **Nền:** ảnh nền của launcher (`BackdropRepository`) thu nhỏ rồi làm mờ một lần. API 31+ thêm `RenderEffect` blur. Không blur trực tiếp app phía sau, giống app mẫu.
 
 **Tech Stack:** Kotlin, View/Canvas, `WindowManager`, `PathInterpolator`, `GestureDetector`. Không dependency mới.
-**Spec:** TT#21 trong `Launcher-Features.md`. Đầu vào phân tích ngược: [LauncherOS-ControlCenter-AppSwitcher-RE.md](../LauncherOS-ControlCenter-AppSwitcher-RE.md) mục 2–3. File RE nằm ở thư mục chính, chưa commit lên `main`.
+**Spec:** TT#21 trong `Launcher-Features.md`. Đầu vào phân tích ngược: [LauncherOS-ControlCenter-AppSwitcher-RE.md](../research/LauncherOS-ControlCenter-AppSwitcher-RE.md) mục 2–3. File RE nằm ở thư mục chính, chưa commit lên `main`.
 
 ---
 

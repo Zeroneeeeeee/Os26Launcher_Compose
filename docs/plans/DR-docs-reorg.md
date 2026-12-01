@@ -52,7 +52,7 @@
 | `docs/AGENTS.md` | Sửa (chuyển chữ ra) | tài liệu chung, DR được phép |
 | `docs/lessons/*.md` (9 file chủ đề + `README.md`) | Tạo | mới |
 | `docs/MultiAgent-Workflow.md` | Sửa (mục 4 bước 1, 5.4, 7, 8, 9 dòng DR) | tài liệu chung, DR được phép |
-| `docs/project_structure.md` | Sửa (cây docs) | tài liệu chung, DR được phép |
+| `docs/reference/project_structure.md` | Sửa (cây docs) | tài liệu chung, DR được phép |
 | `docs/plans/DR-docs-reorg.md`, `docs/knowledgements/DR-docs-reorg.md` | Tạo | mới |
 
 ## Global Constraints

@@ -12,7 +12,7 @@
 
 **Tech Stack:** Kotlin, Views/XML + ViewBinding, Hilt, DataStore (qua repository CF), component DS3 (`core/designsystem`). Không dependency mới.
 
-**Spec:** Figma v3 trang "v3 · Thiết kế mới", section `302:3673` (0.0 `302:3674`, 0.1 `302:3677`, 0.2 `302:3695`, 0.3 `302:3737`, 0.4 `302:3772`, 0.5 `302:3796`); `docs/Figma-Draft.md` hàng 2 và quyết định V2; thảo luận chủ dự án 2026-11-16/17 (6 bước, 0.1 phương án A, ẩn tính năng chưa có, nội dung chính chưa có thì dùng lựa chọn tạm như nền màu); `docs/config-schema.md` (CF).
+**Spec:** Figma v3 trang "v3 · Thiết kế mới", section `302:3673` (0.0 `302:3674`, 0.1 `302:3677`, 0.2 `302:3695`, 0.3 `302:3737`, 0.4 `302:3772`, 0.5 `302:3796`); `docs/reference/Figma-Draft.md` hàng 2 và quyết định V2; thảo luận chủ dự án 2026-11-16/17 (6 bước, 0.1 phương án A, ẩn tính năng chưa có, nội dung chính chưa có thì dùng lựa chọn tạm như nền màu); `docs/reference/config-schema.md` (CF).
 
 ## Đọc Figma (figma-bridge, 2026-11-17)
 
@@ -89,7 +89,7 @@ Chung: khung 360×800, thanh trên `DsOnboardingTopBar` ở y 24 cao 56 (nút ba
 | `ui/settings/DefaultLauncherAction.kt` (nhận `DefaultLauncherRepository`), `SettingsActivity.kt` (chỗ dựng) | Sửa | 5 |
 | `ui/onboarding/DefaultLauncherStep.kt`, `res/layout/onboarding_default_launcher.xml`, `onb_default_launcher.webp` | Tạo | 5 |
 | `ui/onboarding/DoneStep.kt`, `res/layout/onboarding_done.xml`, `onb_done.webp` | Tạo | 6 |
-| `docs/Figma-Draft.md`, `docs/project_structure.md`, `docs/config-schema.md` (cột người đọc `onboardingDone`), `docs/lessons/*` | Sửa | 7 |
+| `docs/reference/Figma-Draft.md`, `docs/reference/project_structure.md`, `docs/reference/config-schema.md` (cột người đọc `onboardingDone`), `docs/lessons/*` | Sửa | 7 |
 
 ## Review Focus
 

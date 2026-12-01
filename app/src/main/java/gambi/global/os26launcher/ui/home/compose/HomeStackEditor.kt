@@ -45,7 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.SideEffect
-import gambi.global.os26launcher.domain.model.PlacedWidget
+import gambi.global.os26launcher.domain.model.StackChild
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -185,7 +185,7 @@ private fun StackEditorContent(
     // Vòng sửa 2: id đã thấy (widget mới phình ra) và widget đang rời (vừa xóa).
     val known = remember { HashSet(childIds) }
     val leaving = remember { mutableStateListOf<LeavingItem>() }
-    val lastChildren = remember { arrayListOf<PlacedWidget>().apply { addAll(s.children) } }
+    val lastChildren = remember { arrayListOf<StackChild>().apply { addAll(s.children) } }
     // Vòng sửa 3: phát hiện widget vừa mất NGAY trong lần dựng này (không đợi effect một khung sau), để cùng lần dựng đó các widget còn lại
     // chọn lò xo có trễ ([removedNow]) thay vì trượt ngay lúc hộp thoại xác nhận còn đang đóng.
     val nowIds = childIds.toHashSet()
@@ -479,7 +479,7 @@ private fun StackEditorContent(
 }
 
 /** Vòng sửa 2: widget vừa xóa khỏi chế độ Sửa ngăn xếp, vẽ ở chỗ cũ ([slot]) trong lúc thu về. */
-private class LeavingItem(val child: PlacedWidget, val slot: Float)
+private class LeavingItem(val child: StackChild, val slot: Float)
 
 /**
  * Một widget trong chế độ Sửa ngăn xếp: thẻ (vẽ cỡ thật rồi thu theo [fit]), tên loại, dấu "−". Vòng sửa 2 (chủ dự án 2026-11-30, dấu "−" bị cắt
@@ -488,7 +488,7 @@ private class LeavingItem(val child: PlacedWidget, val slot: Float)
  */
 @Composable
 private fun StackEditorItem(
-    child: PlacedWidget,
+    child: StackChild,
     x: Float,
     y: Float,
     cardW: Float,
@@ -536,10 +536,10 @@ private fun StackEditorItem(
                             scaleY = fit
                             transformOrigin = TransformOrigin(0f, 0f)
                         }
-                ) { WidgetCardContent(child, onClick = null) }
+                ) { StackChildSnapshot(child) } // SA Q5: widget app = ảnh chụp host view
             }
             BasicText(
-                stringResource(widgetKindNameRes(child.kind)),
+                stackChildLabel(child),
                 style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

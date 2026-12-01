@@ -27,6 +27,7 @@ import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.PlacedWidgetBase
 import gambi.global.os26launcher.domain.model.PlacedStack
 import gambi.global.os26launcher.domain.model.ScreenRect
+import gambi.global.os26launcher.domain.model.StackChild
 import gambi.global.os26launcher.domain.model.WidgetKind
 import gambi.global.os26launcher.domain.repository.AppRepository
 import gambi.global.os26launcher.domain.repository.BackdropRepository
@@ -132,6 +133,17 @@ class HomeViewModel @Inject constructor(
         _uiState.update { s -> s.stackMenu?.let { s.copy(stackMenu = null, stackEditor = it) } ?: s }
     }
 
+    /**
+     * SA Q10 (như iOS): chạm ngăn xếp [stackId] khi Home / Today đang ở chế độ sửa → mở thẳng "Sửa ngăn xếp", phóng ra từ khung thẻ [anchor]. Đang kéo
+     * hoặc đã có menu / Sửa ngăn xếp: bỏ qua.
+     */
+    fun openStackEditorAt(stackId: Long, anchor: ScreenRect) {
+        _uiState.update {
+            if (!(it.editMode || it.todayEditMode) || it.draggingItemId != null || it.stackMenu != null || it.stackEditor != null) it
+            else it.copy(stackEditor = StackMenuState(stackId, anchor))
+        }
+    }
+
     fun closeStackEditor() {
         _uiState.update { if (it.stackEditor == null) it else it.copy(stackEditor = null) }
     }
@@ -164,11 +176,11 @@ class HomeViewModel @Inject constructor(
         launchLayoutWrite(
             optimistic = { s ->
                 val all = s.pages.flatMap { it.items }
-                val dragged = all.firstOrNull { it.itemId == draggedId } as? PlacedWidget
+                val dragged = all.firstOrNull { it.itemId == draggedId } as? StackChild // SA: widget tự vẽ hoặc widget app
                 val target = all.firstOrNull { it.itemId == targetId }
                 val stack = if (dragged == null) null else when (target) {
                     is PlacedStack -> target.copy(children = target.children + dragged.asStackChild())
-                    is PlacedWidget -> PlacedStack(-targetId, target.position, listOf(target.asStackChild(), dragged.asStackChild()))
+                    is StackChild -> PlacedStack(-targetId, target.position, listOf(target.asStackChild(), dragged.asStackChild()))
                     else -> null
                 }
                 if (stack == null) {
@@ -237,7 +249,7 @@ class HomeViewModel @Inject constructor(
         val rest = stack.children.filter { it.itemId != childId }
         val replacement: PlacedItem? = when (rest.size) {
             0 -> null
-            1 -> rest[0].copy(position = stack.position) // giải tán: con còn lại về đúng ô của ngăn xếp
+            1 -> rest[0].withPosition(stack.position) // giải tán: con còn lại về đúng ô của ngăn xếp
             else -> stack.copy(children = rest)
         }
         launchLayoutWrite(
@@ -261,25 +273,30 @@ class HomeViewModel @Inject constructor(
             viewModelScope.launch { todayWidgetsRepository.reorderStack(stackId, orderedChildIds) }
             return
         }
+        // SA C3: "Sửa ngăn xếp" không hiện con là widget app của app đang ẩn; giữ các con đó ở cuối theo thứ tự cũ để danh sách đủ con.
+        val current = _uiState.value.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it.itemId == stackId } as? PlacedStack }
+        val missing = current?.children?.map { it.itemId }?.filter { it !in orderedChildIds }.orEmpty()
+        val fullOrder = orderedChildIds + missing
         launchLayoutWrite(
             optimistic = { st ->
                 st.copy(pages = st.pages.map { page ->
                     page.copy(items = page.items.map { item ->
                         if (item is PlacedStack && item.itemId == stackId) {
                             val byId = item.children.associateBy { it.itemId }
-                            val ordered = orderedChildIds.mapNotNull { byId[it] }
+                            val ordered = fullOrder.mapNotNull { byId[it] }
                             if (ordered.size == item.children.size) item.copy(children = ordered) else item
                         } else item
                     })
                 })
             },
-            write = { layoutRepository.reorderStack(stackId, orderedChildIds) },
+            write = { layoutRepository.reorderStack(stackId, fullOrder) },
             failureLog = "reorderStack failed stack=$stackId"
         )
     }
 
-    private fun PlacedWidget.asStackChild() =
-        copy(position = GridPosition(0, 0, position.spanX, position.spanY))
+    /** Con trong ngăn xếp chỉ mang cỡ (ô do ngăn xếp giữ). */
+    private fun StackChild.asStackChild(): StackChild =
+        withPosition(GridPosition(0, 0, position.spanX, position.spanY)) as StackChild
 
     /** TV-2: app gần đây của Today View (đã bỏ app gỡ/ẩn, mới nhất trước, tối đa 8). `null` = Loading. */
     val todayApps: StateFlow<List<AppItem>?> =
@@ -805,6 +822,32 @@ class HomeViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "addTodayAppWidget failed ${e.javaClass.name}")
+                _events.trySend(HomeEvent.AppWidgetAddFailed)
+            } finally {
+                appWidgetRepository.clearInFlight(appWidgetId)
+                if (!placed) appWidgetRepository.release(listOf(appWidgetId))
+            }
+        }
+    }
+
+    /**
+     * SA Q6 — widget app vừa gắn / cấu hình xong từ "+" của Sửa ngăn xếp: vào CUỐI ngăn xếp [stackId] (Home hoặc Today theo dải id). Sửa ngăn xếp tự
+     * cuộn tới widget mới (như thêm widget tự vẽ). Không ghi được thì trả id host và báo lỗi như thêm widget app thường.
+     */
+    fun onAddAppWidgetToStack(provider: AppWidgetRef, appWidgetId: Int, stackId: Long) {
+        viewModelScope.launch {
+            var placed = false
+            try {
+                val childId = withContext(NonCancellable) {
+                    val today = gambi.global.os26launcher.domain.today.TodayWidget.isTodayId(stackId)
+                    (if (today) layoutRepository.addTodayAppWidgetToStack(provider, appWidgetId, stackId)
+                    else layoutRepository.addAppWidgetToStack(provider, appWidgetId, stackId)).also { placed = it != null }
+                }
+                if (childId == null) _events.trySend(HomeEvent.AppWidgetAddFailed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "addAppWidgetToStack failed stack=$stackId ${e.javaClass.name}")
                 _events.trySend(HomeEvent.AppWidgetAddFailed)
             } finally {
                 appWidgetRepository.clearInFlight(appWidgetId)

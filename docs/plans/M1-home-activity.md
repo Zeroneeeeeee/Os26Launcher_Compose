@@ -10,7 +10,7 @@
 
 **Tech Stack:** Kotlin, Android View/XML (không Compose), ViewBinding, Hilt 2.60.1, KSP 2.3.11, lifecycle 2.11.0, DataStore Preferences 1.2.1, AGP 9.3.3 + KGP 2.2.10 (built-in Kotlin), Gradle 9.5.0, minSdk 26 / targetSdk 37.
 
-**Spec:** [../project_structure.md](../project_structure.md) — mục 2 (ràng buộc B1–B8, quyết định A1–A7), mục 3 (cây thư mục), mục 4 (manifest launcher), mục 7 (res và trạng thái màn hình), mục 9 (mốc M1), mục 10 (rủi ro), mục 11 điểm 4. Tính năng: [../Launcher-Features.md](../Launcher-Features.md) TT#1, TT#6. Hành vi wallpaper: [../LiquidGlass-Demo.md](../LiquidGlass-Demo.md) "Quyết định 2".
+**Spec:** [../project_structure.md](../reference/project_structure.md) — mục 2 (ràng buộc B1–B8, quyết định A1–A7), mục 3 (cây thư mục), mục 4 (manifest launcher), mục 7 (res và trạng thái màn hình), mục 9 (mốc M1), mục 10 (rủi ro), mục 11 điểm 4. Tính năng: [../Launcher-Features.md](../reference/Launcher-Features.md) TT#1, TT#6. Hành vi wallpaper: [../LiquidGlass-Demo.md](../LiquidGlass-Demo.md) "Quyết định 2".
 
 ## Global Constraints
 

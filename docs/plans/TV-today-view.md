@@ -68,7 +68,7 @@
 | `ui/home/compose/HomeScreen.kt` | Sửa | Lớp Home trượt sang phải theo `todayProgress`; `HomePagerInfo.settledOnFirstPage` |
 | `ui/settings/SwipeSettingsScreen.kt` + config | Sửa | Công tắc (nếu Q6 = có) |
 | `res/values*/strings.xml` (9 file) | Sửa | "Sửa", "Xong", "Thêm tiện ích", chuỗi rỗng |
-| `docs/room-schema.md`, `docs/config-schema.md`, `docs/Launcher-Features.md` | Sửa | Bước 7 |
+| `docs/reference/room-schema.md`, `docs/reference/config-schema.md`, `docs/reference/Launcher-Features.md` | Sửa | Bước 7 |
 
 ## Global Constraints
 

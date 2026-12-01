@@ -673,7 +673,7 @@
 **Files:**
 - Modify: `data/layout/db/HiddenAppDao.kt` — `deleteByPackage(packageName, userSerial)`.
 - Modify: `data/layout/LayoutReconciler.kt` — `removePackages` dọn `hidden_apps` của package bị gỡ (trước khi return sớm); `catchUp` dọn hàng `hidden_apps` của app đã gỡ lúc launcher không chạy (chung phép hỏi `isPackageInstalled` với các hàng layout); `seedIfEmpty` chỉ dựng từ app KHÔNG bị ẩn.
-- Modify (tài liệu): `docs/Launcher-Features.md` (dòng 7, 8), `docs/project_structure.md` (dòng M7 + cây file), `docs/room-schema.md` (`hidden_apps` đã có UI, ghi chú Q8/seed).
+- Modify (tài liệu): `docs/reference/Launcher-Features.md` (dòng 7, 8), `docs/reference/project_structure.md` (dòng M7 + cây file), `docs/reference/room-schema.md` (`hidden_apps` đã có UI, ghi chú Q8/seed).
 
 - [x] **Step 1: Dọn `hidden_apps` khi gỡ thật (Review Focus)** — Điểm chạm: (a) sự kiện `PACKAGE_REMOVED` lúc launcher chạy -> `removePackages`; (b) gỡ lúc launcher không chạy -> `catchUp`. App tạm không khả dụng (suspend/disable/rút thẻ) KHÔNG bị dọn: `catchUp` chỉ xóa khi `isPackageInstalled == false`. **Test tay PASS (2026-10-29).**
 - [x] **Step 2: Chống seed lại sau khi ẩn hết app** — `seedIfEmpty`: bố cục chỉ dựng từ app không ẩn; không còn app nào thì không dựng gì (bỏ ẩn sau đó tự tạo trang qua `placeNewInTransaction`). Máy mới (`hidden_apps` rỗng) hành vi như cũ. Dùng `hidden_apps` làm dấu thay vì thêm cờ vì trong M7 cách duy nhất để `launcher_items` về 0 hàng là ẩn hết. **Test tay PASS (2026-10-29).** *Giới hạn đã biết:* ẩn HẾT app rồi thoát edit mode và khởi động lại thì Home trống và không còn icon nào để nhấn giữ vào edit mode/"Thư viện" (ghi nợ M8+, cực hiếm).

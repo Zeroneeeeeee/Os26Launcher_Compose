@@ -264,8 +264,9 @@ internal class HomeWidgetPicker(
                         if (row.size == 1 && row[0].size.spanX < 4) Spacer(Modifier.weight(1f)) // ô 2×2 lẻ: nửa phải trống
                     }
                 }
-                // Danh sách nguồn: app có widget (A–Z, tải nền). TA (2026-11-27): có ở cả bảng của Today. SS D3: bảng mở cho ngăn xếp chỉ nhận widget tự vẽ.
-                if (forStack == null && repository.isSupported) AppList(q)
+                // Danh sách nguồn: app có widget (A–Z, tải nền). TA (2026-11-27): có ở cả bảng của Today. SA Q6: bảng mở cho ngăn xếp có cả widget app
+                // (chỉ app có widget đặt được đúng cỡ ngăn xếp, [stackRequest]).
+                if (repository.isSupported) AppList(q)
             }
         }
     }
@@ -323,8 +324,10 @@ internal class HomeWidgetPicker(
     private fun AppList(q: String) {
         val apps by produceState<List<AppWidgetAppEntry>?>(null) {
             val hidden = hiddenOnlyPackages() // P3-7
+            val target = forStack
             value = repository.catalog()
                 .filterNot { (it.packageName to it.userSerial) in hidden }
+                .filter { app -> target == null || app.providers.any { stackRequest(it, target) != null } } // SA Q6
                 .sortedBy { it.appLabel.lowercase() }
         }
         apps.orEmpty().filter { q.isEmpty() || normalize(it.appLabel).contains(q) }.forEach { app ->
@@ -489,7 +492,8 @@ internal class HomeWidgetPicker(
                     Box(m) { bmp?.let { Image(it.asImageBitmap(), null, modifier = Modifier.fillMaxSize()) } }
                 }
                 val g = grid()
-                pages = if (forToday) todayAppPages(app) else app.providers.map { provider ->
+                val target = forStack
+                pages = if (target != null) stackAppPages(app, target) else if (forToday) todayAppPages(app) else app.providers.map { provider ->
                     val size = if (g != null) AppWidgetSizePlanner.plan(provider, g).firstOrNull() else null
                     DetailPage(
                         title = { app.appLabel },
@@ -711,6 +715,52 @@ internal class HomeWidgetPicker(
                 }
             }
     }
+
+    /**
+     * SA Q6 — yêu cầu thêm [provider] vào CUỐI ngăn xếp [t] (cỡ = cỡ ngăn xếp), hoặc null nếu provider không đặt được đúng cỡ đó. Ngăn xếp Home: đúng
+     * `spanX × spanY` ([AppWidgetSizePlanner.fits]); ngăn xếp Today: cùng luật khối của bảng Today ([todayAppPages]: rộng ≥ 3 ô là khối 4 × 2).
+     */
+    private fun stackRequest(provider: AppWidgetProviderEntry, t: StackPickTarget): AppWidgetAddRequest? {
+        if (gambi.global.os26launcher.domain.today.TodayWidget.isTodayId(t.stackId)) {
+            val tg = todayGrid() ?: return null
+            val wide = t.spanX >= 4
+            val fits = AppWidgetSizePlanner.plan(provider, tg.grid, maxSpanX = TODAY_COLUMNS, maxSpanY = 2).any { (it.spanX >= 3) == wide }
+            if (!fits) return null
+            return AppWidgetAddRequest(
+                provider = provider.ref,
+                spanX = t.spanX,
+                spanY = t.spanY,
+                widthDp = if (wide) tg.wideDp else tg.narrowDp,
+                heightDp = tg.heightDp,
+                preferredPageIndex = 0,
+                toStackId = t.stackId
+            )
+        }
+        val g = grid() ?: return null
+        if (!AppWidgetSizePlanner.fits(provider, g, t.spanX, t.spanY)) return null
+        return AppWidgetAddRequest(
+            provider = provider.ref,
+            spanX = t.spanX,
+            spanY = t.spanY,
+            widthDp = AppWidgetSizePlanner.spanDp(t.spanX, g.cellWidthDp, g.gutterXDp),
+            heightDp = AppWidgetSizePlanner.spanDp(t.spanY, g.cellHeightDp, g.gutterYDp),
+            preferredPageIndex = pagerInfo.currentPage,
+            toStackId = t.stackId
+        )
+    }
+
+    /** SA Q6 — trang chi tiết của một app ở bảng mở cho ngăn xếp: mỗi provider đặt được đúng cỡ ngăn xếp một trang ("Thêm" vào cuối ngăn xếp). */
+    private fun stackAppPages(app: AppWidgetAppEntry, t: StackPickTarget): List<DetailPage> =
+        app.providers.mapNotNull { provider ->
+            val request = stackRequest(provider, t) ?: return@mapNotNull null
+            DetailPage(
+                title = { app.appLabel },
+                description = { stringResource(R.string.widget_size_label, t.spanX, t.spanY) },
+                preview = { m -> AppPreview(provider, m) },
+                previewSize = null,
+                add = { startAppWidget(request) }
+            )
+        }
 
     /**
      * TA — cỡ khối Today theo dp: lưới [AppWidgetSizePlanner.Grid] mà 2 ô ngang = khối 2 × 2, 4 ô = khối 4 × 2, 2 ô dọc = chiều cao khối (cùng phép
