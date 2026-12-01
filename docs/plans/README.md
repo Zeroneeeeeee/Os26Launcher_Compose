@@ -12,6 +12,7 @@
 
 | Plan | Nội dung | Trạng thái |
 |---|---|---|
+| [SA](SA-stack-app-widgets.md) | Widget app trong ngăn xếp (Home + Today), chạm ngăn xếp ở chế độ sửa mở "Sửa ngăn xếp" (B29) | Phần chính xong 2026-12-01, vòng sửa 1 đang làm |
 | [PU](PU-icon-push-rules.md) | Luật đẩy dồn icon nhất quán theo iOS 18+ / 26: đẩy dây chuyền tới khe gần nhất, tràn trang không sort cả trang, ẩn / gỡ app để lỗ (B28) | Xong 2026-12-01 |
 | [ST](ST-screen-time-and-fixes.md) | Nút cuối Onboarding về Home (+ làm nóng Home); widget Screen Time 2 × 2 / 4 × 2 + quyền truy cập dữ liệu sử dụng; log + script chẩn đoán mất danh sách app, tự hồi khi đọc danh sách lỗi / rỗng (B27) | Xong 2026-11-30 |
 | [PA](PA-permission-ask-first.md) | Hộp xin quyền của app hiện trước hộp hệ thống ("Cấp quyền" mới mở hộp hệ thống; bị chặn thì mở thẳng Cài đặt), lời nhắn ngắn lại (B24) | Xong 2026-11-29 |

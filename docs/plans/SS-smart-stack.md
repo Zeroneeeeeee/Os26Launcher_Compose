@@ -23,14 +23,14 @@
 
 - **D1 — Gộp hay đổi chỗ:** kéo widget đè lên widget khác, điểm kéo ở VÙNG GIỮA thẻ đích và hai widget CÙNG CỠ → gộp. Gần viền, hoặc khác cỡ → đổi chỗ như WS. Lúc sắp gộp, thẻ đích chỉ còn lớp kính (kính thật hoặc kính mờ tự vẽ tùy phiên bản Android, như `dsGlass(CARD)`) phóng to bằng lò xo, như khi kéo app đè app để tạo thư mục.
 - **D2 — Vuốt dọc**, tối đa 10 widget; chấm dọc không cao quá chiều cao ngăn xếp.
-- **D3 — Chỉ widget tự vẽ** ở bản này (đồng hồ, lịch, thời tiết, ảnh, app gần đây, pin). Widget của app khác (`itemType = 3`) giữ luật cũ (chỉ đổi chỗ); nghiên cứu sau.
+- **D3 — Chỉ widget tự vẽ** ở bản này (**đã thay bởi SA 2026-12-01**: widget app gộp được, xem `SA-stack-app-widgets.md`) (đồng hồ, lịch, thời tiết, ảnh, app gần đây, pin). Widget của app khác (`itemType = 3`) giữ luật cũ (chỉ đổi chỗ); nghiên cứu sau.
 - **D4 — Theo iOS:** có ở Home và Today, cùng một plan.
 - **D5 — Lưu theo hướng B:** ngăn xếp là một hàng trong `launcher_items` (như thư mục), con giữ hàng của mình; thêm bảng `widget_stacks` lưu trạng thái ngăn xếp (Room v4).
 - **D6 — Xoay vòng thông minh** nằm trong plan này, theo luật đã chốt (mục "Xoay vòng thông minh").
 - **D7 — Vùng giữa 60 %** mỗi chiều của thẻ đích (Q4).
 - **D8 — Chấm hiện thường trực trong chế độ sửa Home** (Q5); ngoài chế độ sửa vẫn hiện khi vuốt / khi trang hiện ra rồi tự ẩn.
 - **D9 — Chế độ "Sửa ngăn xếp" riêng** (tham khảo ảnh iOS chủ dự án gửi 2026-11-27): vào bằng một mục riêng trong menu nhấn giữ (shortcut) của ngăn xếp, TÁCH HẲN với chế độ sửa của Home. Hoạt ảnh vào: ngăn xếp phóng từ chỗ của nó ra giữa màn như mở thư mục, rồi các widget rung. Dấu "+" ở chế độ này mở thẳng bảng chọn widget. Chi tiết ở mục "Chế độ Sửa ngăn xếp".
-- **D11 — Ngăn xếp trong chế độ sửa Home** (chủ dự án 2026-11-27): rung, dấu "−" (xóa cả ngăn xếp, hỏi xác nhận), nhấn giữ rồi kéo = di chuyển cả ngăn xếp (đổi chỗ WS, sang trang), nhận gộp widget cùng cỡ thả vào vùng giữa, chấm thường trực. Vuốt dọc VẪN chuyển widget (kéo dọc trước khi giữ đủ lâu là vuốt; giữ đủ lâu rồi kéo là di chuyển). Chạm không làm gì. Nhấn giữ trong chế độ sửa thì kéo luôn, không mở menu.
+- **D11 — Ngăn xếp trong chế độ sửa Home** (chủ dự án 2026-11-27): rung, dấu "−" (xóa cả ngăn xếp, hỏi xác nhận), nhấn giữ rồi kéo = di chuyển cả ngăn xếp (đổi chỗ WS, sang trang), nhận gộp widget cùng cỡ thả vào vùng giữa, chấm thường trực. Vuốt dọc VẪN chuyển widget (kéo dọc trước khi giữ đủ lâu là vuốt; giữ đủ lâu rồi kéo là di chuyển). Chạm không làm gì (**SA Q10, 2026-12-01: chạm mở "Sửa ngăn xếp" như iOS**). Nhấn giữ trong chế độ sửa thì kéo luôn, không mở menu.
 - **D10 — Q1–Q3 theo đề xuất** (chủ dự án không đổi): kéo dọc trong thẻ luôn là vuốt ngăn xếp; hết widget cuối thì nảy lại, không vòng; kéo widget từ chế độ sửa ra Home để sau.
 
 ## Thiết kế
