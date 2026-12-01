@@ -123,10 +123,11 @@ class HomeDragSession(
     val spanY: Int,
     val pointerId: PointerId,
     /**
-     * P2-7: tâm ảnh kéo trừ ngón tay lúc bắt đầu. Khác 0 (widget) = ảnh giữ nguyên chỗ so với ngón tay (widget nhấn giữ ở góc vẫn nằm dưới
-     * ngón ở góc đó); đích được tính tại "điểm ảnh" = ngón tay + độ lệch. 0 = ảnh căn giữa ngón tay (icon, thư mục).
+     * P2-7: tâm ảnh kéo trừ ngón tay lúc bắt đầu = ảnh giữ nguyên chỗ so với ngón tay (nhấn giữ ở góc vẫn nằm dưới ngón ở góc đó); đích được tính
+     * tại "điểm ảnh" = ngón tay + độ lệch. Chủ dự án 2026-12-01: áp cho cả icon / thư mục (trước chỉ widget, icon căn giữa ngón tay). 0 = căn giữa
+     * ngón tay (app kéo từ Thư viện). `var`: kéo app ra khỏi bảng thư mục thì ảnh co về cỡ Home, độ lệch co theo ([shrinkToHomeIcon]).
      */
-    val grabOffset: Offset = Offset.Zero,
+    var grabOffset: Offset = Offset.Zero,
     /** PG2: phiên kéo widget tự vẽ mới từ bảng chọn (item là `PlacedWidget` tạm, id âm, chưa có hàng DB); null = item có sẵn. */
     val newWidget: WidgetKind? = null,
     /**
@@ -311,8 +312,8 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         val spanY = (hit.item as? DragItem.Widget)?.widget?.position?.spanY ?: 1
         settlingId = null // C14: lần bay trước bị cắt ngang thì coi như xong
         settlingItem = null
-        // P2-7: widget giữ nguyên chỗ so với ngón tay (độ lệch = tâm ô - ngón tay); icon/thư mục vẫn căn giữa ngón tay như cũ.
-        val grab = if (hit.item is DragItem.Widget) hit.rect.center - pos else Offset.Zero
+        // P2-7: ảnh giữ nguyên chỗ so với ngón tay (độ lệch = tâm ô / tâm icon - ngón tay). Chủ dự án 2026-12-01: cả icon / thư mục, như widget.
+        val grab = hit.rect.center - pos
         session = HomeDragSession(hit.item, hit.container, hit.pageId, hit.cell, hit.rect, spanX, spanY, pointerId, grab)
         floatSize = hit.rect.size
         finger = pos
@@ -589,6 +590,8 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         if (floatSize.width <= 0f || abs(home - floatSize.width) < 0.5f) return
         val target = LIFT_SCALE * home / floatSize.width
         if (floatScale.targetValue == target) return
+        // Ngón tay vẫn ở đúng chỗ tương đối trên icon khi ảnh co (độ lệch co theo tỉ lệ ảnh); vị trí ảnh cập nhật ở lần [move] kế tiếp.
+        session?.let { it.grabOffset = it.grabOffset * (home / floatSize.width) }
         scope.launch { floatScale.animateTo(target, SETTLE_F) }
     }
 
@@ -1105,7 +1108,10 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
 
     // ---------------------------------------------------------------- edge flip (DragHelper + HomePagerController.onDragEdge)
 
-    /** [x] ngón tay, [px] điểm ảnh. Widget (P2-7): lật khi tâm ảnh ra ngoài mép trang HOẶC ngón tay vào dải mép như icon. */
+    /**
+     * [x] ngón tay, [px] điểm ảnh. Lật khi tâm ảnh ra ngoài mép trang HOẶC ngón tay vào dải mép (P2-7; chủ dự án 2026-12-01: cả icon / thư mục, như
+     * widget — ảnh icon giờ cũng lệch khỏi ngón tay).
+     */
     private fun updateEdge(s: HomeDragSession, x: Float, px: Float) {
         if (folderPanel != null) { // FM-3: kéo trong bảng thư mục: bảng tự lật trang của nó, Home phía sau không lật
             edgeJob?.cancel()
@@ -1114,8 +1120,8 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         }
         val zone = DRAG_EDGE_ZONE_DP * density
         val dir = when {
-            x < zone || (s.isWidget && px <= pagerRect.left) -> -1
-            x > rootWidth - zone || (s.isWidget && px >= pagerRect.right) -> 1
+            x < zone || px <= pagerRect.left -> -1
+            x > rootWidth - zone || px >= pagerRect.right -> 1
             else -> 0
         }
         if (dir == edgeDir) return
