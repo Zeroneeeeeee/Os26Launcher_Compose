@@ -52,7 +52,7 @@ import gambi.global.os26launcher.core.glass.GlassTuning
 val LocalIconGlassCorner: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
 /**
- * Tấm liquid glass sau icon cỡ [sizePx]: lấy mẫu [LocalDsBackdrop] (ảnh nền), `vibrancy` → `blur` (thanh "Độ mờ") → `lens` (khúc xạ mép, thu
+ * Tấm liquid glass sau icon cỡ [sizePx]: lấy mẫu [LocalDsBackdrop] (ảnh nền), `vibrancy` → `blur` (thanh "Độ mờ" + 10 điểm, GC Task 2b) → `lens` (khúc xạ mép, thu
  * nhỏ như ô thư mục cùng cỡ). Không lớp bề mặt, không viền sáng của thư viện: bitmap kiểu Kính đã nướng sẵn lòng trắng nhạt + viền SweepGradient
  * (`IconRenderer.glassContent`), vẽ đè lên tấm này.
  *
@@ -83,7 +83,7 @@ private fun Modifier.iconGlass(source: Backdrop, sizePx: Int, corner: Int): Modi
             effects = {
                 val l = lookState.value
                 vibrancy()
-                blur(GlassTuning.backdropBlurDp(l).dp.toPx())
+                blur(GlassTuning.backdropBlurDp(GlassTuning.iconLook(l)).dp.toPx()) // GC Task 2b: mờ hơn kính chung
                 val (height, amount) = GlassTuning.backdropLensDp(l)
                 // Thư viện yêu cầu độ cao khúc xạ ≤ bán kính góc.
                 lens(minOf(height.dp.toPx() * ICON_LENS_SCALE, radius), amount.dp.toPx() * ICON_LENS_SCALE)

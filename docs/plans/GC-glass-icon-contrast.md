@@ -2,12 +2,12 @@
 
 > Làm theo `docs/AGENTS.md` và `docs/Workflow.md`: plan được duyệt rồi mới code. Code từng Task, báo cáo, chờ chủ dự án xác nhận mới tick và sang Task sau. Không có test tự động. Phiên claude.ai qua VM **không build được**: chủ dự án chạy `.\gradlew.bat assembleDebug lintDebug installDebug` và gửi lỗi. Phiên Claude Code trên máy Windows build được. Lệnh viết cho CMD/PowerShell.
 
-**Bắt đầu:** 2026-11-30 · **Plan duyệt:** 2026-11-30 (chủ dự án: "xử lý lại cái icon theo plan này"; Q1–Q4 chưa trả lời riêng, làm theo khuyến nghị) · **Bổ sung Task 2:** 2026-11-30 (chủ dự án: "Thêm vào plan"), Q5–Q8 duyệt 2026-11-30 ("Duyệt, code Task 2")
-**Trạng thái:** Task 1 và Task 2 code xong (build xanh). Chờ chủ dự án kiểm (Task 3)
+**Bắt đầu:** 2026-11-30 · **Plan duyệt:** 2026-11-30 (chủ dự án: "xử lý lại cái icon theo plan này"; Q1–Q4 chưa trả lời riêng, làm theo khuyến nghị) · **Bổ sung Task 2:** 2026-11-30 (chủ dự án: "Thêm vào plan"), Q5–Q8 duyệt 2026-11-30 ("Duyệt, code Task 2") · **Bổ sung Task 2b:** 2026-12-01 (chủ dự án: "Add option A"), Q10 = (b) 2026-12-01
+**Trạng thái:** Task 1, Task 2, Task 2b code xong (build xanh). Task 3 đang chỉnh bằng mắt
 **Nhánh:** `master` (HEAD lúc viết plan; chủ dự án chọn nhánh khác thì ghi lại) · **Máy:** Oppo PKD130 (Android 14, đường shader API 33+) + Vsmart Live 4 / máy ảo API 30 (đường không có kính, chỉ có tấm in sẵn trong bitmap) · **Đổi schema Room:** không
 
-**Goal:** Icon app kiểu "Kính" trên Home và dock không còn bị chìm vào nền. Glyph gần trắng, đặc, có bóng tách khỏi tấm. Glyph nhiều màu thành 2–3 mảng xám trắng phân biệt được, không thành một khối trắng tinh. **Tấm kính phía sau giữ nguyên**: shader, blur, lens, vibrancy 1,5, cách lấy mẫu ảnh nền đều không đổi (chủ dự án chốt 2026-11-30).
-**Architecture:** Chỉ sửa phần bitmap icon do `IconRenderer.glassContent` dựng: đổi hằng số của glyph và bóng đổ, tách riêng hằng cho icon legacy (Task 1). Glyph adaptive đổi từ duotone theo độ sáng sang phân cụm màu OKLab rồi gán mỗi cụm một bậc xám, trong file mới `GlyphToneMapper.kt` (Task 2). Thêm hậu tố phiên bản vào tên file cache đĩa của kiểu Kính để bitmap cũ không bị dùng lại.
+**Goal:** Icon app kiểu "Kính" trên Home và dock không còn bị chìm vào nền. Glyph gần trắng, đặc, có bóng tách khỏi tấm. Glyph nhiều màu thành 2–3 mảng xám trắng phân biệt được, không thành một khối trắng tinh. **Tấm kính phía sau giữ nguyên**: shader, blur, lens, vibrancy 1,5, cách lấy mẫu ảnh nền đều không đổi (chủ dự án chốt 2026-11-30). Ngoại lệ (chủ dự án 2026-12-01): độ mờ của kính sau icon luôn hơn kính chung 10 điểm trên thanh "Độ mờ" (Task 2b).
+**Architecture:** Chỉ sửa phần bitmap icon do `IconRenderer.glassContent` dựng: đổi hằng số của glyph và bóng đổ, tách riêng hằng cho icon legacy (Task 1). Glyph adaptive đổi từ duotone theo độ sáng sang phân cụm màu OKLab rồi gán mỗi cụm một bậc xám, trong file mới `GlyphToneMapper.kt` (Task 2). Thêm hậu tố phiên bản vào tên file cache đĩa của kiểu Kính để bitmap cũ không bị dùng lại. Task 2b: kính sau icon lấy mẫu một bản ảnh nền mờ riêng (`GlassEnvironment.iconBlurCache`) với độ mờ `blur + 10`, thay vì bản mờ dùng chung với các bề mặt kính khác.
 **Tech Stack:** Kotlin, `ColorMatrixColorFilter`, `BlurMaskFilter`, `Bitmap.getPixels`/`setPixels`. Không thêm dependency.
 **Spec:** Chẩn đoán 2026-11-30 (Claude Doc "Chẩn đoán icon kiểu Kính bị chìm", Sheet "Icon kiểu Kính — sửa glyph, giữ backdrop"); `plans/GI-glass-icons.md` (kiểu Kính gốc, repo XML); `BACKLOG.md` D4 (kính sau icon của anh dvha, chưa có docs).
 
@@ -66,7 +66,8 @@ Nguyên nhân (đọc code, tính tay): duotone của Task 1 đưa độ sáng `
 |---|---|---|
 | D1 | Giữ nguyên tấm kính sau icon (shader, ảnh chụp, blur, lens, vibrancy) | Chủ dự án 2026-11-30 |
 | D2 | Không thêm lớp làm tối ảnh nền ở Home | Phương án C không có tác dụng với tấm alpha = 1 (đọc code `IconGlassShader.kt:248-251`) |
-| D3 | Glyph adaptive dùng phân cụm màu OKLab + bậc xám (T4) | Claude đề xuất, chủ dự án đồng ý thêm vào plan 2026-11-30. Chưa code |
+| D3 | Glyph adaptive dùng phân cụm màu OKLab + bậc xám (T4) | Claude đề xuất, chủ dự án đồng ý thêm vào plan 2026-11-30. Đã code (Task 2) |
+| D4 | Kính sau icon mờ hơn kính chung: phương án A, bản mờ riêng cho icon (Task 2b) | Chủ dự án hỏi 2026-12-01 "độ mờ của backdrop app luôn +10% so với liquid glass chung"; Claude đưa A (bản mờ riêng) và B (thêm mẫu trong shader, tốn GPU mỗi khung, không khuyến nghị); chủ dự án chọn A; Q10 = (b). Đã code 2026-12-01 (Task 2b) |
 
 ## Câu hỏi cho chủ dự án
 
@@ -80,6 +81,8 @@ Nguyên nhân (đọc code, tính tay): duotone của Task 1 đưa độ sáng `
 | Q6 | Cụm nào nhận trắng: cụm **đông điểm nhất** hay cụm **sáng nhất**? | Đông nhất; các cụm còn lại xếp theo độ sáng giảm dần, nhận bậc xám kế tiếp. Ví dụ glyph đen có chấm trắng nhỏ: theo "sáng nhất" thì thân đen thành `#AEB4BD` và chìm | Theo khuyến nghị (chủ dự án duyệt 2026-11-30) |
 | Q7 | Icon legacy / phủ kín giữ duotone xám (`GLASS_FALLBACK_GLYPH_LO`), không phân cụm? | Giữ. Phân cụm ảnh thật (game, ảnh chụp) ra các mảng loang kiểu poster | Theo khuyến nghị (chủ dự án duyệt 2026-11-30) |
 | Q8 | Chấp nhận `getPixels` / `setPixels` toàn ảnh khi dựng bitmap kiểu Kính? G2b Review Focus 6 từng tránh việc này cho Tô màu | Chấp nhận, vì chỉ chạy khi cache RAM và đĩa đều trượt. Cổng đo ở Task 3: thời gian phân cụm (`toneMs`) không vượt phần còn lại của `glassContent` (blur bóng, vẽ glyph, viền). Vượt thì tối ưu trước khi chốt | Theo khuyến nghị (chủ dự án duyệt 2026-11-30) |
+| Q9 | "+10%" nghĩa là +10 điểm trên thanh "Độ mờ" (0–100, kẹp 100) hay bán kính ×1,1? | +10 điểm. ×1,1 ở mặc định (Độ mờ = 0) vẫn ra 0, không khác gì | Theo khuyến nghị (chủ dự án chọn phương án A 2026-12-01, không phản đối cách hiểu này) |
+| Q10 | Đường shader (API 33+) làm tròn bán kính về số nguyên px: đúng +10 điểm thì icon giống hệt kính chung ở thanh 0 (mặc định), 20, 40 (bảng ở Task 2b). Chọn (a) đúng +10 điểm, chấp nhận bậc nhảy; hay (b) +10 điểm nhưng ít nhất +1 px? | (b). Khớp ý "luôn mờ hơn": chỉ trùng ở thanh 100 (trần 8 px). Đổi lại, ở mức thấp kính icon mờ hơn "+10 điểm" một chút | (b) (chủ dự án 2026-12-01) |
 
 ## Ngoài phạm vi / ghi để sau
 
@@ -95,12 +98,18 @@ Nguyên nhân (đọc code, tính tay): duotone của Task 1 đưa độ sáng `
 | `app/src/main/java/gambi/global/os26launcher/data/apps/IconRenderer.kt` | Sửa | Task 1: 5 hằng số glyph và bóng; thêm `GLASS_FALLBACK_GLYPH_LO`, `GLASS_RENDER_VERSION`; nhánh legacy của `drawGlassGlyph` dùng bộ lọc riêng. Task 2: nhánh adaptive của `drawGlassGlyph` vẽ foreground gốc rồi gọi `GlyphToneMapper`; `GLASS_RENDER_VERSION` = 3 |
 | `app/src/main/java/gambi/global/os26launcher/data/apps/GlyphToneMapper.kt` | Tạo | Task 2: phân cụm OKLab, gán bậc xám, tô lại từng điểm; hằng "CHỈNH TAY" của phân cụm |
 | `app/src/main/java/gambi/global/os26launcher/data/apps/IconLoader.kt` | Sửa | `diskName`: thêm hậu tố `|glass=<version>` chỉ khi kiểu là Kính |
+| `app/src/main/java/gambi/global/os26launcher/core/glass/GlassTuning.kt` | Sửa | Task 2b: `iconLook`, `iconBlurRadiusPx`, `ICON_BLUR_EXTRA` |
+| `app/src/main/java/gambi/global/os26launcher/core/glass/GlassEnvironment.kt` | Sửa | Task 2b: `iconBlurCache` (bán kính, `trim`, đổi ảnh nền) |
+| `app/src/main/java/gambi/global/os26launcher/core/glass/compose/IconGlassShader.kt` | Sửa | Task 2b: `IconGlassWallpaper` lấy bản mờ riêng |
+| `app/src/main/java/gambi/global/os26launcher/core/glass/compose/IconGlass.kt` | Sửa | Task 2b: đường sống dùng `iconLook` |
+| `app/src/main/java/gambi/global/os26launcher/ui/home/compose/HomeScreen.kt` | Sửa | Task 2b: nơi gọi `rememberIconGlassWallpaper` |
+| `app/src/main/java/gambi/global/os26launcher/ui/home/HomeWarmup.kt` | Sửa | Task 2b: làm nóng `iconBlurCache` |
 | `docs/plans/GC-glass-icon-contrast.md` | Tạo | File này |
 | `docs/lessons/icons-and-app-list.md`, `docs/AGENTS.md`, `docs/plans/BACKLOG.md`, `docs/plans/README.md` | Sửa | Task 4 |
 
 ## Global Constraints
 
-- Không đụng `core/glass/*` (vùng nóng), không đụng shader.
+- Không đụng `core/glass/*` (vùng nóng), không đụng shader. **Ngoại lệ Task 2b (chủ dự án 2026-12-01):** chỉ sửa phần Kotlin của `GlassTuning.kt`, `GlassEnvironment.kt`, `IconGlass.kt`, `IconGlassShader.kt` như Task 2b ghi. AGSL không đổi. Các bề mặt kính khác không đổi.
 - Kiểu Mặc định, Tô màu, 3D giữ nguyên từng điểm ảnh, và tên file cache của chúng không đổi (không làm mất cache của các kiểu này).
 - Không cấp phát mới trong đường vẽ khung hình. `glassContent` chạy lúc dựng bitmap, không phải mỗi khung.
 - `IconRenderer` được gọi song song từ nhiều coroutine IO: `GlyphToneMapper` không giữ trạng thái dùng chung (chỉ mảng cục bộ), không dùng số ngẫu nhiên (cùng icon luôn ra cùng bitmap).
@@ -116,6 +125,8 @@ Nguyên nhân (đọc code, tính tay): duotone của Task 1 đưa độ sáng `
 5. **Dải chuyển màu:** glyph có gradient không bị cắt thành vạch dải xấu; mép giữa hai mảng không răng cưa.
 6. **Tất định:** đổi kiểu icon qua lại rồi về Kính, cùng icon ra cùng hình.
 7. **Chi phí dựng icon** qua cổng đo Q8.
+8. **Độ mờ kính icon (Task 2b):** kính sau icon mờ hơn kính chung ở cả hai đường (shader API 33+, đường sống API 31–32), theo bảng ở Task 2b. Dock, thư mục, widget, ô Tìm kiếm giữ nguyên độ mờ.
+9. **Bản mờ riêng (Task 2b):** có ngay khung đầu sau khởi động (prewarm); đổi ảnh nền hoặc kéo thanh "Độ mờ" thì kính icon cập nhật; `trim` bộ nhớ không làm kính icon mất hẳn.
 
 ---
 
@@ -181,9 +192,53 @@ Nguyên nhân (đọc code, tính tay): duotone của Task 1 đưa độ sáng `
 - [ ] **Step 5: log đo tạm (cổng Q8).** Đo bằng `System.nanoTime()`: thời gian phân cụm (`toneMs`: `getPixels` + `map` + `setPixels`, đo trong `drawGlassGlyph`) và thời gian cả `glassContent` (`glassMs`). In `Log.d("GcTone", "clusters=<n> toneMs=<x> glassMs=<y>")` ở cuối `glassContent`, chỉ khi `BuildConfig.DEBUG` (đã dùng ở `core/perf/HomePerfLog.kt`). `IconRenderer` không biết tên gói, nên log không có tên app. Ghi chú `// GC: log đo tạm, gỡ trước khi chốt`. Gỡ ở Task 4.
 - [ ] **Step 6:** `.\gradlew.bat assembleDebug` (Claude chạy nếu phiên build được). Tự rà diff theo Global Constraints (CRLF, `/*`, không trạng thái dùng chung, không ngẫu nhiên). Ghi Nhật ký. Báo chủ dự án.
 
+### Task 2b: Kính sau icon mờ hơn kính chung 10 điểm (phương án A, thêm 2026-12-01)
+**Bắt buộc kiểm tay:** không (kiểm gộp ở Task 3)
+**Files:** `core/glass/GlassTuning.kt`, `core/glass/GlassEnvironment.kt`, `core/glass/compose/IconGlass.kt`, `core/glass/compose/IconGlassShader.kt`, `ui/home/compose/HomeScreen.kt`, `ui/home/HomeWarmup.kt`
+**Interfaces:** Produces: `GlassTuning.iconLook(look: GlassLook): GlassLook`; `GlassTuning.iconBlurRadiusPx(look: GlassLook): Int`; `GlassEnvironment.iconBlurCache: BlurredBackdropCache`. Consumes: `GlassTuning.blurRadiusPx`, `GlassTuning.backdropBlurDp`, `rememberSmallBlur(source, size, cache)` (`DsFrosted.kt`, `internal`), `BlurredBackdropCache.prewarm` / `trim` / `notifyBackdropChanged`.
+
+**Hiện trạng (đọc code 2026-12-01):** kính icon có hai đường vẽ, cả hai đọc "Độ mờ" chung:
+- **API 33+, ảnh nền đã có bản mờ:** shader `IconGlassShaderPlate` lấy mẫu `IconGlassWallpaper`. Lớp này đọc `frosted.small`, tức bản mờ nhỏ (25% cỡ cửa sổ, trần 640 px) của `GlassEnvironment.blurCache`. Bản mờ đó dùng chung với mọi bề mặt kính mờ tĩnh của Home. Bán kính box blur là số nguyên: `GlassTuning.blurRadiusPx` ra 0..2 px khi thanh 0..50 và 2..8 px khi thanh 50..100.
+- **API 31–32, hoặc chưa có bản mờ:** `iconGlassPlate` gọi `blur(GlassTuning.backdropBlurDp(l))` (`IconGlass.kt:86`), độ mờ liên tục theo dp (0 → 0 dp, 50 → 16 dp, 100 → 32 dp).
+
+Có tiền lệ cache riêng: màn chào dùng `HelloBlur.cache` (`HomeHello.kt:317`), làm nóng ở `HomeWarmup.kt:128`.
+
+- [ ] **Step 1: `GlassTuning`.**
+  - Thêm `fun iconLook(look: GlassLook): GlassLook = look.copy(blur = (look.blur + ICON_BLUR_EXTRA).coerceAtMost(GlassLook.MAX))`.
+  - Thêm `fun iconBlurRadiusPx(look: GlassLook): Int`. Theo Q10 (b): `max(blurRadiusPx(iconLook(look)), min(blurRadiusPx(look) + 1, MAX_BLUR_RADIUS_PX))`. Theo Q10 (a): chỉ `blurRadiusPx(iconLook(look))`.
+  - Hằng `private const val ICON_BLUR_EXTRA = 10`, đặt trong khối "CHỈNH TAY", comment "GC 2026-12-01".
+  - Chỉ đổi độ mờ. Khúc xạ, bo góc, độ bóng giữ nguyên.
+- [ ] **Step 2: `GlassEnvironment`.**
+  - Thêm `val iconBlurCache = BlurredBackdropCache()` cạnh `blurCache`.
+  - Trong `apply` (dòng 89–93): đặt `iconBlurCache.blurRadiusPx = GlassTuning.iconBlurRadiusPx(next.look)`, đúng mẫu main thread của `blurCache` (đặt ngay nếu đang ở main, và trong `main.post`).
+  - `onTrimMemory` (dòng 70): `iconBlurCache.trim()` cùng `blurCache`.
+  - Đổi ảnh nền (dòng 143): `iconBlurCache.notifyBackdropChanged()` cùng `blurCache`.
+- [ ] **Step 3: đường shader (`IconGlassShader.kt`).**
+  - `IconGlassWallpaper` thôi đọc `frosted.small`. Thay bằng bản mờ riêng: `rememberIconGlassWallpaper(source: Bitmap?)` gọi `rememberSmallBlur(source, size, env.iconBlurCache)`.
+  - `size` lấy từ cỡ node mà `iconGlassWallpaperOrigin` đặt. Node này vẫn ở `FrostedWallpaperLayer` của Home (`HomeScreen.kt:525`), không đổi.
+  - `ready` = bản mờ riêng đã có và ảnh nền gốc khác null.
+  - Bỏ tham số `frosted`, sửa nơi gọi `HomeScreen.kt:371`. Sửa KDoc dòng 41 ("Dùng chính bản mờ nhỏ của FrostedBackdrop" → bản mờ riêng `iconBlurCache`).
+  - `rememberSmallBlur` xin lại khi `look.blur` đổi. `iconLook` chỉ đổi khi `look.blur` đổi, nên đúng.
+- [ ] **Step 4: đường sống / ảnh chụp (`IconGlass.kt:86`).** `blur(GlassTuning.backdropBlurDp(GlassTuning.iconLook(l)).dp.toPx())`. Khóa ảnh chụp `IconGlassKey` vẫn chứa `look`, nên kéo thanh thì chụp lại như cũ.
+- [ ] **Step 5: làm nóng (`HomeWarmup.kt:127`).** Thêm `glass.iconBlurCache.prewarm(ready.bitmap, w, h)` sau `glass.blurCache.prewarm`. Cùng cỡ đích (`w`, `h`), để kính icon có bản mờ ngay khung đầu. Thiếu bước này thì kính icon tạm rơi về đường sống (RenderEffect) tới khi bản mờ dựng xong.
+- [ ] **Step 6: không đổi.** AGSL, khúc xạ, vibrancy, bo góc. `FrostedBackdrop` của Home: mọi bề mặt kính mờ tĩnh khác vẫn lấy `GlassEnvironment.blurCache`. Bitmap icon không đổi nên không tăng `GLASS_RENDER_VERSION`.
+- [ ] **Step 7:** `.\gradlew.bat assembleDebug`. Tự rà diff: chỉ các file trên trong `core/glass`; CRLF; không `/*`. Ghi Nhật ký. Báo chủ dự án.
+
+**Chi phí (suy luận chưa kiểm chứng):** thêm một bản mờ nhỏ. Trên SM-A176B (1080×2340), bản mờ ~270×585 ARGB ≈ 0,63 MB. Thêm một lần dựng bản mờ ngoài main thread mỗi khi đổi ảnh nền hoặc kéo thanh "Độ mờ". GL Task 8 đo lần dựng này 78,8 ms trên main thread của Oppo; nay nó đã chạy ngoài main. Mỗi khung không tốn thêm.
+
+**Bậc nhảy của đường shader (tính tay theo `blurRadiusPx`).** Bán kính px của bản mờ 25%:
+
+| Thanh "Độ mờ" | 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kính chung | 0 | 0 | 1 | 1 | 2 | 2 | 3 | 4 | 6 | 7 | 8 |
+| Icon, đúng +10 điểm (Q10 a) | 0 | 1 | 1 | 2 | 2 | 3 | 4 | 6 | 7 | 8 | 8 |
+| Icon, ít nhất +1 px (Q10 b) | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 6 | 7 | 8 | 8 |
+
+Với (a), icon giống hệt kính chung ở 0 (mặc định), 20, 40, 100. Với (b), chỉ giống ở 100: bán kính đã chạm trần 8 px, không mờ hơn được nữa. Đường sống (API 31–32) luôn +3,2 dp, trừ khi thanh ở 91–100 (kẹp 100).
+
 ### Task 3: Kiểm tay và chỉnh bằng mắt (chủ dự án)
 **Bắt buộc kiểm tay:** có — độ tương phản chỉ đánh giá được bằng mắt trên máy thật và trên ảnh nền thật (`Workflow.md` mục 3)
-**Files:** chỉ hằng số ở Task 1 và Task 2 nếu cần chỉnh
+**Files:** chỉ hằng số ở Task 1, Task 2 và Task 2b (`ICON_BLUR_EXTRA`) nếu cần chỉnh
 
 - [ ] **Step 1: Chuẩn bị.**
   - Ghi vào Nhật ký tên các app bị trắng tinh ở bản Task 1. Đây là bộ app kiểm Review Focus 3.
@@ -198,6 +253,7 @@ Nguyên nhân (đọc code, tính tay): duotone của Task 1 đưa độ sáng `
   - (f) Đổi sang kiểu khác rồi về Kính: icon giống lần đầu (Review Focus 6).
   - (g) Thư mục, Thư viện, tìm kiếm, menu nhấn giữ, Cài đặt → Kiểu icon, Onboarding (Review Focus 4).
   - (h) Gửi `gc-tone.txt`. Claude tính trung bình `toneMs` so với `glassMs − toneMs` (cổng Q8, Review Focus 7).
+  - (i) Task 2b: đặt "Độ mờ" ở 0, 50, 80. Mỗi mức so kính sau icon với ô thư mục / dock cạnh nó: kính icon mờ hơn (Review Focus 8). Kéo thanh rồi về Home: kính icon cập nhật theo. Khởi động lại launcher (`adb shell am force-stop gambi.global.os26launcher`): kính icon có ngay, không nháy (Review Focus 9).
 - [ ] **Step 3: Live 4 hoặc máy ảo API 30.** Không có tấm kính, chỉ có lòng ô trắng 8%: glyph vẫn đọc được.
 - [ ] **Step 4: Hồi quy.** Đổi sang Mặc định, Tô màu, 3D: ảnh chụp giống trước khi sửa.
 - [ ] **Step 5: Chỉnh bằng mắt** (nếu cần). Mỗi lần đổi hằng số thì tăng `GLASS_RENDER_VERSION`. Ghi số chốt vào "Quyết định đã chốt".
@@ -235,6 +291,8 @@ Gồm Task 3 Step 1–4, theo đúng thứ tự trên.
 | 2026-11-30 | 3 (Step 5) | Chủ dự án: "tạm bỏ cái làm trong suốt đi. Có một vài cái icon màu tương phản nó hơi đậm, có thể giảm mức tương phản xuống một chút". `GLASS_GLYPH_ALPHA` 0.8f → 1.0f (như Task 1, KDoc về "đặc"). Bậc xám `GlyphToneMapper` sáng hơn: `TONE_2_LOW` `C8CDD4` → `D6DAE0`, `TONE_3_MID` `D8DCE2` → `E2E5EA`, `TONE_3_LOW` `AEB4BD` → `C6CBD2`. `GLASS_RENDER_VERSION` 6 → 7. Build xanh (2m) | Claude hiểu "icon màu tương phản đậm" là mảng xám của icon nhiều màu (adaptive). Icon legacy / phủ kín (dải `GLASS_FALLBACK_GLYPH_LO` `#8A9099`) không đổi. Tương phản giữa các mảng (tính tay, **suy luận chưa kiểm chứng**): trắng / bậc thấp nhất 3 cụm ~2,1:1 → ~1,6:1; trắng / bậc giữa ~1,4:1 → ~1,3:1; bậc giữa / bậc thấp ~1,5:1 → ~1,3:1; 2 cụm trắng / bậc hai ~1,6:1 → ~1,4:1 |
 | 2026-11-30 | 3 (Step 5) | Chủ dự án: "giảm cái alpha xuống còn 0.9f đi". `GLASS_GLYPH_ALPHA` 1.0f → 0.9f (KDoc "đặc" → "gần đặc"). Bậc xám giữ như dòng trên. `GLASS_RENDER_VERSION` 7 → 8. Build xanh (2m 17s) | Chủ dự án tự chọn số, chưa ghi vào "Quyết định đã chốt". Ước tính (**suy luận chưa kiểm chứng**): trắng 90% trên tấm xám 130 ra ~`#F2F2F2`, ~3,4:1 |
 | 2026-11-30 | 3 (Step 5) | Chủ dự án: "xuống 0.8f đi". `GLASS_GLYPH_ALPHA` 0.9f → 0.8f (KDoc "hơi trong"). Bậc xám sáng hơn giữ nguyên. `GLASS_RENDER_VERSION` 8 → 9. Build xanh (1m 59s) | Chủ dự án tự chọn số, chưa ghi vào "Quyết định đã chốt". Ước tính như lần 0.8f trước: ~`#E6E6E6`, ~3,1:1 (**suy luận chưa kiểm chứng**) |
+| 2026-12-01 | 2b | Chủ dự án hỏi "độ mờ của backdrop app luôn +10% so với liquid glass chung được không". Claude đọc luồng kính icon (`IconGlass.kt`, `IconGlassShader.kt`, `DsFrosted.kt`, `GlassTuning.kt`, `GlassEnvironment.kt`, `BlurredBackdropCache.kt`, `HomeWarmup.kt`), đưa phương án A / B. Chủ dự án: "Add option A". Thêm Task 2b, D4, Q9–Q10, Review Focus 8–9, ngoại lệ `core/glass` trong Global Constraints, Task 3 Step 2 (i) | Chờ Q10. Ghi chú: lần làm tối lòng ô trước đó (`GLASS_FILL_COLOR` 0x33000000, `GLASS_RENDER_VERSION` 10, 2026-11-30) không còn trên đĩa: lúc viết dòng này `IconRenderer.kt` có `GLASS_FILL_COLOR = 0x14FFFFFF`, `GLASS_RENDER_VERSION = 9`, dòng Nhật ký và ghi chú D1 của lần đó cũng không còn (file đã được khôi phục về bản trước). Không làm lại khi chưa được bảo |
+| 2026-12-01 | 2b | Chủ dự án chọn Q10 (b). Code Step 1–5: `GlassTuning.iconLook`, `GlassTuning.iconBlurRadiusPx(look, sharedRadiusPx = blurRadiusPx(look))`, hằng `ICON_BLUR_EXTRA = 10`. `GlassEnvironment.iconBlurCache`: bán kính đặt cùng `blurCache` trong `apply` (cả nhánh main ngay lẫn `main.post`), `trim` ở `TRIM_MEMORY_COMPLETE`, `notifyBackdropChanged`. `IconGlassWallpaper` bỏ tham số `FrostedBackdrop`, giữ `small` / `size` riêng; `rememberIconGlassWallpaper(source)` gọi hàm Unit riêng `IconGlassWallpaperBlur` → `rememberSmallBlur(source, wall.size, env.iconBlurCache)`; `iconGlassWallpaperOrigin` ghi thêm `size`. `IconGlass.kt:86` dùng `iconLook`. `HomeScreen.kt:371` gọi bản mới. `HomeWarmup` làm nóng `iconBlurCache`. Build xanh (2m 51s); 2 cảnh báo `GlassEnvironment.kt:87` (`onLowMemory` deprecated) và `HomeScreen.kt:715` có từ trước, không nằm trong diff | **Lệch plan:** (1) `iconBlurRadiusPx` nhận thêm `sharedRadiusPx`, và `iconBlurCache` khởi tạo theo `BlurredBackdropCache.DEFAULT_BLUR_RADIUS_PX` (2 px) → 3 px. Lý do (đọc code): `apply` thoát sớm khi cấu hình đọc được trùng cấu hình mặc định, nên người chưa từng kéo thanh có `blurCache` giữ 2 px (không phải 0 như bảng Task 2b); tính icon từ `GlassLook.DEFAULT` sẽ ra 1 px, mờ KÉM kính chung. (2) Bản mờ riêng xin trong hàm Unit riêng (`IconGlassWallpaperBlur`) để `size` đổi không dựng lại cả `HomeScreen`. `IconGlass.kt`, `IconGlassShader.kt`, `HomeWarmup.kt` vốn LF ở cả index lẫn bản trên đĩa (`git ls-files --eol`), giữ LF; diff chỉ các dòng sửa. Chưa cài máy, chưa `lintDebug` |
 
 ## Bằng chứng Review Focus (điền khi chốt)
 

@@ -368,7 +368,8 @@ internal fun HomeScreen(
     val editModeNow by rememberUpdatedState(state.editMode)
     val dockIconGlassHost = remember { IconGlassHost(derivedStateOf { !editModeNow && !dockGlassLive }) }
     // LI: bản mờ của ảnh nền cho kính tự vẽ (shader) sau icon kiểu Kính: kính sống, trôi theo nền khi lướt trang.
-    val iconGlassWallpaper = rememberIconGlassWallpaper(frosted, state.backdrop)
+    // GC Task 2b: bản mờ riêng, mờ hơn kính chung (GlassEnvironment.iconBlurCache), không còn lấy từ `frosted`.
+    val iconGlassWallpaper = rememberIconGlassWallpaper(state.backdrop)
     // 2026-11-25: menu "Sửa" của edit mode cũng lấy mẫu lớp Home (thấy app bị menu đè phía sau).
     // 2026-11-25: item đang kéo / đang bay về chỗ cũng lấy mẫu lớp Home (thấy app / widget bị nó đè phía sau), không chỉ ảnh nền.
     val dragFloating = drag.session != null || drag.settlingItem != null

@@ -125,6 +125,7 @@ class HomeWarmup @Inject constructor(
             // Độ mờ ("Độ mờ" của kính) phải là giá trị đã lưu trước khi dựng: đổi độ mờ sau đó làm bộ đệm bỏ bản vừa dựng.
             glass.readConfig()
             glass.blurCache.prewarm(ready.bitmap, w, h)
+            glass.iconBlurCache.prewarm(ready.bitmap, w, h) // GC Task 2b: bản mờ riêng của kính sau icon kiểu Kính
             HelloBlur.cache.prewarm(ready.bitmap, w, h) // HH: nền mờ của màn chào
         }
     }

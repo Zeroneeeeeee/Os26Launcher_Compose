@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asComposePath
@@ -31,23 +33,33 @@ import gambi.global.os26launcher.domain.model.GlassLook
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import gambi.global.os26launcher.core.bitmap.IconShape
+import gambi.global.os26launcher.core.glass.GlassEnvironment
 import gambi.global.os26launcher.core.glass.GlassTuning
 import kotlin.math.max
 
 /**
  * LI (chủ dự án 2026-11-25: kính chụp thành ảnh trông như nền đứng yên khi lướt trang) — ảnh nền ĐÃ MỜ SẴN cho kính tự vẽ sau icon.
  *
- * Dùng chính bản mờ nhỏ của [FrostedBackdrop] (mờ một lần ngoài main thread theo thanh "Độ mờ"), phủ như `drawFrosted` (Crop, căn giữa) trong
+ * GC Task 2b (chủ dự án 2026-12-01): dùng bản mờ nhỏ RIÊNG `GlassEnvironment.iconBlurCache` (mờ một lần ngoài main thread, hơn thanh "Độ mờ"
+ * chung, xem `GlassTuning.iconBlurRadiusPx`), không còn dùng chung bản mờ của [FrostedBackdrop]. Phủ như `drawFrosted` (Crop, căn giữa) trong
  * khung của node lớp nền mờ ([iconGlassWallpaperOrigin]). Các tấm kính lấy mẫu nó qua một [BitmapShader] dùng chung.
  */
 @Stable
-class IconGlassWallpaper internal constructor(private val frosted: FrostedBackdrop, private val source: State<Bitmap?>) {
+class IconGlassWallpaper internal constructor(private val source: State<Bitmap?>) {
     /** State: ô vẽ trước khi lớp nền được đặt chỗ thì vẽ lại khi có (không thì ô đứng yên sẽ không bao giờ có kính). */
     internal var coords: LayoutCoordinates? by mutableStateOf(null)
 
+    /** GC Task 2b: cỡ node lớp nền (chỉ để biết đã đo xong, như `FrostedWallpaperLayer`); đọc trong [IconGlassWallpaperBlur]. */
+    internal var size: IntSize by mutableStateOf(IntSize.Zero)
+
+    /** GC Task 2b: bản mờ riêng của kính icon; [IconGlassWallpaperBlur] ghi. */
+    internal val small = mutableStateOf<ImageBitmap?>(null)
+
     /** Đã có bản mờ và ảnh nền gốc (đọc trong pha dựng: ô dựng lại một lần khi bản mờ tới / mất). */
-    val ready: Boolean get() = frosted.small.value != null && source.value != null
+    val ready: Boolean get() = small.value != null && source.value != null
 
     private var cachedImage: Any? = null
     private var cachedW = 0
@@ -56,7 +68,7 @@ class IconGlassWallpaper internal constructor(private val frosted: FrostedBackdr
 
     /** Shader ảnh nền mờ theo toạ độ của node lớp nền; null = chưa sẵn. Gọi trong pha vẽ (đọc state bản mờ → vẽ lại khi nó đổi). */
     internal fun inputShader(): BitmapShader? {
-        val img = frosted.small.value ?: return null
+        val img = small.value ?: return null
         val src = source.value ?: return null
         val c = coords ?: return null
         val w = c.size.width
@@ -84,13 +96,29 @@ class IconGlassWallpaper internal constructor(private val frosted: FrostedBackdr
 }
 
 @Composable
-fun rememberIconGlassWallpaper(frosted: FrostedBackdrop, source: Bitmap?): IconGlassWallpaper {
+fun rememberIconGlassWallpaper(source: Bitmap?): IconGlassWallpaper {
     val sourceState = rememberUpdatedState(source)
-    return remember(frosted) { IconGlassWallpaper(frosted, sourceState) }
+    val wall = remember { IconGlassWallpaper(sourceState) }
+    IconGlassWallpaperBlur(wall, source)
+    return wall
+}
+
+/**
+ * GC Task 2b: xin bản mờ riêng ([GlassEnvironment.iconBlurCache]) cho [wall]. Hàm Unit riêng để có phạm vi dựng lại riêng: [IconGlassWallpaper.size]
+ * đổi (lần đặt chỗ đầu, xoay) chỉ dựng lại hàm này, không dựng lại cả `HomeScreen` đang gọi [rememberIconGlassWallpaper].
+ */
+@Composable
+private fun IconGlassWallpaperBlur(wall: IconGlassWallpaper, source: Bitmap?) {
+    val env = GlassEnvironment.from(LocalContext.current)
+    val small = rememberSmallBlur(source, wall.size, env.iconBlurCache)
+    LaunchedEffect(small) { wall.small.value = small }
 }
 
 /** Đặt trên node lớp nền mờ ([FrostedWallpaperLayer]): gốc toạ độ + cỡ khung mà bản mờ phủ vào. */
-fun Modifier.iconGlassWallpaperOrigin(wall: IconGlassWallpaper): Modifier = onPlaced { wall.coords = it }
+fun Modifier.iconGlassWallpaperOrigin(wall: IconGlassWallpaper): Modifier = onPlaced {
+    wall.coords = it
+    wall.size = it.size // GC Task 2b: cùng giá trị thì state không đổi, không dựng lại
+}
 
 /** `null` = không có (màn khác Home): tấm kính icon dùng ảnh chụp ([CachedIconGlassPlate]). */
 val LocalIconGlassWallpaper: ProvidableCompositionLocal<IconGlassWallpaper?> = compositionLocalOf { null }
