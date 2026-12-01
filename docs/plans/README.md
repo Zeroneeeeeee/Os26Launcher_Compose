@@ -12,6 +12,7 @@
 
 | Plan | Nội dung | Trạng thái |
 |---|---|---|
+| [PU](PU-icon-push-rules.md) | Luật đẩy dồn icon nhất quán theo iOS 18+ / 26: đẩy dây chuyền tới khe gần nhất, tràn trang không sort cả trang, ẩn / gỡ app để lỗ (B28) | Chờ duyệt plan |
 | [ST](ST-screen-time-and-fixes.md) | Nút cuối Onboarding về Home (+ làm nóng Home); widget Screen Time 2 × 2 / 4 × 2 + quyền truy cập dữ liệu sử dụng; log + script chẩn đoán mất danh sách app, tự hồi khi đọc danh sách lỗi / rỗng (B27) | Xong 2026-11-30 |
 | [PA](PA-permission-ask-first.md) | Hộp xin quyền của app hiện trước hộp hệ thống ("Cấp quyền" mới mở hộp hệ thống; bị chặn thì mở thẳng Cài đặt), lời nhắn ngắn lại (B24) | Xong 2026-11-29 |
 | [SS](SS-smart-stack.md) | Ngăn xếp widget (Smart Stack) trên Home và Today, xoay vòng thông minh (B25) | Xong 2026-11-30 |
