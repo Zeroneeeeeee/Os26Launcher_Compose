@@ -117,8 +117,10 @@ object GridInsertPlanner {
             bothWays = false
         }
 
-        val changed =
-            result.values.filter { original[it.itemId] != Triple(it.pageIndex, it.x, it.y) }
+        // Item đang kéo đứng đầu (như trước PU), phần còn lại theo trang rồi thứ tự đọc.
+        val changed = result.values
+            .filter { original[it.itemId] != Triple(it.pageIndex, it.x, it.y) }
+            .sortedBy { if (it.itemId == movingItemId) 0 else 1 }
         return Plan(changed, newPages)
     }
 
