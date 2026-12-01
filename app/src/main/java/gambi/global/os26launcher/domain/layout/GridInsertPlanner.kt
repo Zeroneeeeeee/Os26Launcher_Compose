@@ -5,26 +5,27 @@ package gambi.global.os26launcher.domain.layout
  * Dùng chung cho đường ghi thật (`LayoutReconciler.moveItem`) và cập nhật lạc quan ở UI (`HomeViewModel`), để
  * hai nơi không bao giờ lệch nhau.
  *
- * **Quy tắc (chốt 2026-10-28 sau khảo sát iPhone XS Max, thay bản "đẩy occupant sang ô trống gần nhất"):**
- * - Item đang kéo ([movingItemId]) bị gỡ khỏi chỗ cũ (để lại 1 ô trống, KHÔNG dồn — Task 1 Ruling 2) rồi đặt vào ô đích.
+ * **Quy tắc (PU, chủ dự án chốt 2026-12-01, thay luật "dồn sát cả đuôi" 2026-10-28):** chỉ dịch icon khi buộc phải dịch, dịch ít
+ * nhất; khe trống là chỗ chặn dây chuyền. "Ô trống" = ô tự do (xem G2c dưới) không có icon.
+ * - Item đang kéo ([movingItemId]) bị gỡ khỏi chỗ cũ (để lại 1 ô trống, KHÔNG dồn — M7 Task 1 Ruling 2) rồi đặt vào ô đích.
  * - Ô đích trống: chỉ item đó đổi chỗ.
- * - Ô đích có item khác (occupant): occupant và MỌI item sau nó theo thứ tự đọc (`y` rồi `x`) được **xếp sát nhau** từ ô
- *   kế sau ô đích (occupant vào ô đích + 1, item sau nó vào ô đích + 2, ...). Khe trống nằm SAU ô đích vì vậy bị dồn mất;
- *   item TRƯỚC ô đích giữ nguyên (bảo toàn khe trống đang có). (G2c Task 1: KDoc cũ ghi "dịch đúng 1 bậc", nhưng code
- *   — và xem trước đẩy-dồn của `IconGridView.applyPreview` — luôn dồn sát; KDoc này đã sửa cho khớp code.)
- * - Phần xếp tràn ngoài các ô của trang (luôn đúng 1 item, vì 1 trang không bao giờ quá đầy trước khi chèn) được đẩy sang
- *   ô tự do đầu tiên của trang kế theo cùng quy tắc (lặp); hết trang thì cần tạo thêm trang ở cuối ([Plan.newPages]).
+ * - **R1 — ô đích có icon:** so ô trống gần nhất phía SAU (`f`) và phía TRƯỚC (`b`) ô đích, cùng trang. Phía sau gần hơn hoặc bằng
+ *   (hoặc chỉ có phía sau): icon từ ô đích tới trước `f` dịch +1 ô. Phía trước gần hơn hẳn (hoặc chỉ có phía trước): icon từ sau `b` tới
+ *   ô đích lùi 1 ô. Mọi icon khác đứng yên, khe khác giữ nguyên. Kéo trong cùng trang: ô cũ của item là một ô trống như mọi ô khác.
+ * - **R2 — trang kín (không còn ô trống):** icon từ ô đích tới cuối trang dịch +1, icon cuối tràn vào ô tự do đầu tiên của trang kế theo
+ *   R1 chỉ chiều sau (lặp nếu trang kế cũng kín); hết trang thì tạo trang mới ở cuối ([Plan.newPages]). Không bao giờ xếp lại cả trang,
+ *   không bao giờ đẩy ngược về trang trước. Xem [chainInsert].
  * - Kéo về đúng ô đang đứng: không đổi gì ([Plan.placements] rỗng). Kéo về ô cũ đã trống: chỉ item đó đổi chỗ,
- *   các item từng bị dồn trước đó KHÔNG tự dồn lại (hành vi chốt, để lại khe trống).
+ *   các item từng bị đẩy trước đó KHÔNG tự về lại (hành vi chốt, để lại khe trống).
  *
- * **G2c — item nhiều ô (widget):** xem [PageGeometry]. "Ô kế sau" và "thứ tự đọc" ở trên được hiểu trên dãy ô tự do S (ô
+ * **G2c — item nhiều ô (widget):** xem [PageGeometry]. "Ô trống", "dịch 1 ô" và "thứ tự đọc" ở trên được hiểu trên dãy ô tự do S (ô
  * không bị widget phủ); widget không bao giờ bị dịch bởi chèn icon. Ô đích bị widget phủ được đổi thành ô tự do đầu tiên có
  * chỉ số đọc lớn hơn ([PageGeometry.resolveInsertSeq]). Trang không có widget thì S là mọi ô và kết quả y hệt trước G2c.
  *
- * **FX3 (B3) — dữ liệu lệch:** hàm này chạy trên luồng chính (`HomeViewModel`, `IconGridView`) nên không được ném lỗi vì dữ liệu
- * DB lệch. (1) Item có ô ngoài `0 until columns` x `0 until rows` (`ensureFitsGrid` chữa lúc khởi động, không phải ở đây) bị
- * BỎ QUA: không chiếm ô, không bị dịch, không được tính là occupant. (2) Phần xếp tràn có thể nhiều hơn 1 item (trang có hơn
- * `columns*rows` item vì hàng trùng ô): cả khối đi sang trang kế qua [insertBlock], như [planWidget].
+ * **FX3 (B3) — dữ liệu lệch:** hàm này chạy trên luồng chính (`HomeViewModel`, `HomeDragState`) nên không được ném lỗi vì dữ liệu
+ * DB lệch. (1) Item có ô ngoài `0 until columns` x `0 until rows` (`ensureFitsGrid` chữa lúc khởi động, không phải ở đây) hoặc nằm trong
+ * ô bị widget phủ bị BỎ QUA: không chiếm ô, không bị dịch. (2) Hai icon trùng một ô: chỉ đẩy chiều sau, phần tràn có thể nhiều hơn 1
+ * icon và cả khối đi sang trang kế theo đúng thứ tự ([chainInsert]).
  */
 object GridInsertPlanner {
 
@@ -95,69 +96,101 @@ object GridInsertPlanner {
                 .toMutableList()
         val result = LinkedHashMap<Long, Placement>()
 
+        // PU R1: trang đích đẩy về ô trống gần nhất (cả hai phía). R2: phần tràn vào đầu trang kế, chỉ chiều sau, lặp tới khi hết tràn.
         var pageIndex = targetPageIndex
         var targetIndex = targetY * columns + targetX
         var newPages = 0
-        var block: List<Slot> = emptyList()
-
-        while (true) {
-            val inPage = working[pageIndex]
-            val free = PageGeometry.freeIndices(inPage, columns, rows)
-            val k = PageGeometry.resolveInsertSeq(free, targetIndex)
-            if (k < 0) {
-                // Trang bị widget phủ kín: không có chỗ cho icon, sang trang kế (ca biên; widget <= 4x2 trên lưới >= 4x5 không gây ra).
-                pageIndex++
-                if (pageIndex == working.size) {
-                    working.add(mutableListOf())
-                    newPages++
-                }
-                targetIndex = 0
-                continue
-            }
-            val cell = free[k]
-            val icons = inPage.filter { !PageGeometry.isWidget(it) && isInside(it, columns, rows) }
-            val occupant = icons.firstOrNull { it.y * columns + it.x == cell }
-            val toShift = if (occupant == null) {
-                emptyList()
-            } else {
-                listOf(occupant) + icons
-                    .filter { it.itemId != occupant.itemId && it.y * columns + it.x > cell }
-                    .sortedBy { it.y * columns + it.x }
-            }
-
-            inPage.removeAll(toShift)
-            inPage.add(Slot(movingItemId, cell % columns, cell / columns))
-            result[movingItemId] = Placement(movingItemId, pageIndex, cell % columns, cell / columns)
-            if (toShift.isEmpty()) break
-
-            // FX3 (B3): chỉ `capacity` item đầu xếp sát vào các ô tự do sau ô đích; phần còn lại (thường đúng 1 item, nhiều hơn khi
-            // trang có hàng trùng ô) thành KHỐI có thứ tự đẩy sang trang kế. Trước FX3 giả định đúng 1 item tràn nên `free[k + 1 + i]`
-            // ném ArrayIndexOutOfBounds khi tràn nhiều hơn.
-            val capacity = (free.size - (k + 1)).coerceAtLeast(0)
-            val shifted = toShift.take(capacity)
-            shifted.forEachIndexed { i, slot ->
-                val r = free[k + 1 + i]
-                inPage.add(Slot(slot.itemId, r % columns, r / columns))
-                result[slot.itemId] = Placement(slot.itemId, pageIndex, r % columns, r / columns)
-            }
-            block = toShift.drop(capacity)
-            break
-        }
-
-        // Khối tràn: vào đầu dãy ô tự do của trang kế, tạo trang mới nếu hết trang. Khối một phần tử cho kết quả y hệt vòng lặp
-        // cũ (icon tràn bay sang ô tự do đầu tiên của trang kế, dồn sát mọi icon đứng sẵn nếu ô đó đang có icon).
-        while (block.isNotEmpty()) {
-            pageIndex++
+        var carry = listOf(Slot(movingItemId, targetX, targetY))
+        var bothWays = true
+        while (carry.isNotEmpty()) {
             if (pageIndex == working.size) {
                 working.add(mutableListOf())
                 newPages++
             }
-            block = insertBlock(working[pageIndex], pageIndex, block, columns, rows, result)
+            val inPage = working[pageIndex]
+            val free = PageGeometry.freeIndices(inPage, columns, rows)
+            val k = PageGeometry.resolveInsertSeq(free, targetIndex)
+            // k < 0: trang bị widget phủ kín, không có chỗ cho icon (ca biên; widget <= 4x2 trên lưới >= 4x5 không gây ra): sang trang kế.
+            if (k >= 0) carry = chainInsert(inPage, pageIndex, free, k, carry, bothWays, columns, rows, result)
+            pageIndex++
+            targetIndex = 0
+            bothWays = false
         }
 
         val changed =
             result.values.filter { original[it.itemId] != Triple(it.pageIndex, it.x, it.y) }
         return Plan(changed, newPages)
+    }
+
+    /**
+     * PU — chèn [carry] (có thứ tự) vào vị trí [k] của dãy ô tự do [free] của [inPage] (trang [pageIndex]) theo dây chuyền; trả phần tràn
+     * khỏi trang (rỗng, hoặc đúng 1 icon khi trang kín). "Ô trống" = ô của [free] không có icon.
+     * - Chiều sau (R1 / R2): `carry[0]` vào `free[k]`; icon đang ở đó cùng phần còn lại của [carry] dời sang ô kế, cứ thế tới khi ô trống
+     *   hút hết dây chuyền hoặc hết trang (phần còn lại là tràn).
+     * - [bothWays] (R1, chỉ cho item đang thả, [carry] đúng 1 phần tử): ô đích có icon thì so ô trống gần nhất phía sau `f` và phía trước
+     *   `b`; phía trước gần hơn hẳn (`k - b < f - k`, hoặc không có `f`) thì icon ở `free[b+1..k]` lùi 1 ô. Bằng nhau: chiều sau.
+     * - FX3: icon ngoài lưới hoặc trong ô bị widget phủ bị bỏ qua (đứng yên). Trang có hai icon trùng một ô thì chỉ đẩy chiều sau (chiều
+     *   trước không chắc đủ chỗ); icon trùng ô cũng dời theo dây chuyền nên tràn có thể nhiều hơn 1.
+     */
+    private fun chainInsert(
+        inPage: MutableList<Slot>,
+        pageIndex: Int,
+        free: IntArray,
+        k: Int,
+        carry: List<Slot>,
+        bothWays: Boolean,
+        columns: Int,
+        rows: Int,
+        result: MutableMap<Long, Placement>
+    ): List<Slot> {
+        val n = free.size
+        val occ = Array(n) { ArrayList<Slot>(1) }
+        val indexed = HashSet<Long>()
+        for (s in inPage) {
+            if (PageGeometry.isWidget(s) || !isInside(s, columns, rows)) continue
+            val seq = PageGeometry.seqOf(free, s.y * columns + s.x)
+            if (seq < 0) continue
+            occ[seq].add(s)
+            indexed.add(s.itemId)
+        }
+        for (cell in occ) cell.sortBy { it.itemId }
+
+        val backward = bothWays && carry.size == 1 && occ[k].isNotEmpty() && occ.none { it.size > 1 } && run {
+            val f = (k + 1 until n).firstOrNull { occ[it].isEmpty() }
+            val b = (k - 1 downTo 0).firstOrNull { occ[it].isEmpty() }
+            b != null && (f == null || k - b < f - k)
+        }
+        var rest: List<Slot>
+        if (backward) {
+            rest = occ[k].toList()
+            occ[k] = arrayListOf(carry[0])
+            var s = k - 1
+            while (rest.isNotEmpty() && s >= 0) { // luôn gặp ô trống b trước khi s < 0
+                val next = rest.drop(1) + occ[s]
+                occ[s] = arrayListOf(rest[0])
+                rest = next
+                s--
+            }
+        } else {
+            rest = carry
+            var s = k
+            while (rest.isNotEmpty() && s < n) {
+                val next = rest.drop(1) + occ[s]
+                occ[s] = arrayListOf(rest[0])
+                rest = next
+                s++
+            }
+        }
+
+        inPage.removeAll { it.itemId in indexed }
+        occ.forEachIndexed { seq, cell ->
+            val r = free[seq]
+            for (slot in cell) {
+                inPage.add(Slot(slot.itemId, r % columns, r / columns))
+                result[slot.itemId] = Placement(slot.itemId, pageIndex, r % columns, r / columns)
+            }
+        }
+        return rest
     }
 
     /**
@@ -168,7 +201,7 @@ object GridInsertPlanner {
      * - Hình chữ nhật không phủ icon nào: chỉ đặt widget, không icon nào đổi chỗ.
      * - Phủ >= 1 icon (đổi chỗ: phủ bởi widget kéo HOẶC widget bị đổi; "neo" = neo nhỏ hơn trong hai neo mới):
      *   ĐUÔI (mọi icon có chỉ số đọc >= chỉ số đọc của neo, kể cả icon bị phủ) xếp sát nhau theo thứ tự đọc vào
-     *   các ô tự do (sau khi có widget mới) từ ô tự do đầu tiên có chỉ số đọc >= neo — cùng luật "dồn sát đuôi" của chèn icon.
+     *   các ô tự do (sau khi có widget mới) từ ô tự do đầu tiên có chỉ số đọc >= neo — luật "dồn sát đuôi" (PU chỉ đổi luật chèn icon, widget giữ luật này).
      *   Icon vượt hết ô tự do của trang (có thể nhiều) thành một KHỐI có thứ tự sang trang kế ([insertBlock], lặp, tạo trang nếu cần).
      */
     private fun planWidget(
@@ -305,8 +338,8 @@ object GridInsertPlanner {
         slot.x in 0 until columns && slot.y in 0 until rows
 
     /**
-     * Chèn KHỐI icon [block] (có thứ tự) vào đầu dãy ô tự do của [inPage] (trang [pageIndex]). Giống chèn 1 icon vào ô tự do đầu
-     * tiên (block có 1 phần tử cho kết quả y hệt vòng lặp của [plan]): nếu có icon đứng trong các ô được block chiếm thì block rồi
+     * Chỉ [planWidget] dùng (PU giữ nguyên luật widget; icon tràn đi [chainInsert]).
+     * Chèn KHỐI icon [block] (có thứ tự) vào đầu dãy ô tự do của [inPage] (trang [pageIndex]): nếu có icon đứng trong các ô được block chiếm thì block rồi
      * MỌI icon của trang xếp sát nhau từ ô tự do đầu tiên, ngược lại chỉ đặt block. Trả phần vượt hết ô tự do (rỗng nếu vừa).
      */
     private fun insertBlock(
