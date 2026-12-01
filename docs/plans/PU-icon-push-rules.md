@@ -1,6 +1,6 @@
 # PU — Luật đẩy dồn icon nhất quán (theo iOS 18+ / 26) — Plan
 
-**Mục backlog:** B28 (chủ dự án 2026-12-01). **Bắt đầu:** 2026-12-01. **Trạng thái:** code xong 3 task (commit local), chờ chủ dự án build + chạy test + kiểm tay.
+**Mục backlog:** B28 (chủ dự án 2026-12-01). **Bắt đầu:** 2026-12-01. **Trạng thái:** Xong 2026-12-01 (chủ dự án kiểm trên máy).
 **Đổi schema Room:** không. **Đổi định dạng DataStore:** không.
 
 **Goal:** Một nguyên tắc duy nhất cho icon trên lưới chính: chỉ dịch icon khi buộc phải dịch, và dịch ít nhất có thể; khe trống là chỗ chặn dây chuyền đẩy. Hết cảnh "lúc trông như tự sort, lúc không".
@@ -66,10 +66,10 @@ Mọi luật tính trên **dãy ô tự do S** của trang (ô không bị widge
 
 Không phải sửa nơi gọi: `LayoutReconciler.moveItem` (ghi thật), `HomeViewModel` (lạc quan), `HomeDragState.applyGridPreview` (xem trước) dùng chung planner.
 
-- [ ] **Step 1:** R1 bước 1–3 (trang còn ô trống).
-- [ ] **Step 2:** R1 bước 4 + R2 (trang kín, tràn dây chuyền, tạo trang mới, khối tràn FX3).
-- [ ] **Step 3:** KDoc khớp code.
-- [ ] **Step 4:** Chủ dự án build `.\gradlew.bat :app:assembleDebug`, chạy `.\gradlew :app:testDebugUnitTest` (sửa `GridInsertPlannerTest`; 4 test `GridMetricsTest` hỏng từ trước, B9), kiểm tay T1–T7, T10, T11.
+- [x] **Step 1:** R1 bước 1–3 (trang còn ô trống).
+- [x] **Step 2:** R1 bước 4 + R2 (trang kín, tràn dây chuyền, tạo trang mới, khối tràn FX3).
+- [x] **Step 3:** KDoc khớp code.
+- [x] **Step 4:** Chủ dự án build `.\gradlew.bat :app:assembleDebug`, chạy `.\gradlew :app:testDebugUnitTest` (sửa `GridInsertPlannerTest`; 4 test `GridMetricsTest` hỏng từ trước, B9), kiểm tay T1–T7, T10, T11.
 
 ### Task 2: R3b — bỏ dồn khi item rời trang
 
@@ -82,17 +82,17 @@ Không phải sửa nơi gọi: `LayoutReconciler.moveItem` (ghi thật), `HomeV
 - Modify: `domain/layout/NewAppPlacementPlanner.kt` — KDoc dòng 6 (còn ghi "Gỡ app vẫn dồn ô").
 - Modify: `domain/layout/GridRemovePlanner.kt` — KDoc ghi chỉ còn AG dùng (nếu Q1 = giữ dồn).
 
-- [ ] **Step 1:** Reconciler (ẩn, xóa khỏi Màn hình chính, gỡ cài đặt).
-- [ ] **Step 2:** ViewModel (lạc quan khớp đường ghi thật).
-- [ ] **Step 3:** KDoc, theo Q1.
-- [ ] **Step 4:** Chủ dự án build, kiểm tay T8, T9.
+- [x] **Step 1:** Reconciler (ẩn, xóa khỏi Màn hình chính, gỡ cài đặt).
+- [x] **Step 2:** ViewModel (lạc quan khớp đường ghi thật).
+- [x] **Step 3:** KDoc, theo Q1.
+- [x] **Step 4:** Chủ dự án build, kiểm tay T8, T9.
 
 ### Task 3: Tài liệu
 
-- [ ] `docs/lessons/drag-and-layout.md`: luật R1 / R2 / R3b, ví dụ.
-- [ ] Rà các chỗ mô tả luật dồn còn hiệu lực và sửa cho khớp: `docs/Launcher-Features.md`, `docs/room-schema.md`, `docs/project_structure.md`, `docs/lessons/settings-and-data.md` (plan cũ trong `plans/`, `knowledgements/`, `report/` là lịch sử, không sửa).
-- [ ] `docs/AGENTS.md`: kinh nghiệm rút ra (nếu có).
-- [ ] `plans/BACKLOG.md` (B28 sang "Đã xong"), `plans/README.md`.
+- [x] `docs/lessons/drag-and-layout.md`: luật R1 / R2 / R3b, ví dụ.
+- [x] Rà các chỗ mô tả luật dồn còn hiệu lực và sửa cho khớp: `docs/Launcher-Features.md`, `docs/room-schema.md`, `docs/project_structure.md`, `docs/lessons/settings-and-data.md` (plan cũ trong `plans/`, `knowledgements/`, `report/` là lịch sử, không sửa).
+- [x] `docs/AGENTS.md`: kinh nghiệm rút ra (nếu có).
+- [x] `plans/BACKLOG.md` (B28 sang "Đã xong"), `plans/README.md`.
 
 ## Kịch bản kiểm tay (lưới 4 × 6)
 
@@ -120,4 +120,5 @@ Ký hiệu: hàng cách nhau bằng ` / `, `_` = ô trống; chỉ ghi các hàn
 | 2026-12-01 | 1 | Code R1 / R2: `GridInsertPlanner.plan` nhánh icon + `chainInsert`; `planWidget` giữ `insertBlock` cũ | Harness tạm (kotlinc, ngoài repo) 14/14 ca: T1–T7, T10, thả về chỗ cũ, thả ô trống, khác trang, khe sau gần hơn, ô đích bị widget phủ, FX3 trùng ô. Chờ chủ dự án build + kiểm tay |
 | 2026-12-01 | 2 | Code R3b: `removePlacementInTransaction` thôi dồn (xóa `compactPageAfterRemoval`); `deleteAndCompact` → `deleteAndPrune` (chỉ xóa hàng + dọn trang trống); bỏ tham số `grid` thừa ở `removePlacementInTransaction`, `deleteAppsAndFixFolders`; `HomeViewModel.removeAndCompact` → `removeFromPages`; KDoc `GridRemovePlanner` (chỉ còn AG dùng, Q1), `NewAppPlacementPlanner` | Rà diff tay (không build được trong máy ảo). Chờ chủ dự án build + kiểm T8, T9 |
 | 2026-12-01 | 1 | Sửa ruling "không test": AGENTS cho phép unit test `domain/layout` và đã có `GridInsertPlannerTest`. Đổi tên 4 test mô tả luật cũ, thêm 5 test PU; kết quả `plan` để item đang kéo đứng đầu như trước PU | `kotlinc` + shim JUnit ngoài repo (Maven bị chặn): 60/60 pass (GridInsert, GridRemove, GridReflow, NewAppPlacement, PageGeometry); 4 test PU FAIL trên planner cũ `4e28791` |
-| 2026-12-01 | 3 | Docs: `lessons/drag-and-layout.md` mục PU, `AGENTS.md`, `Launcher-Features.md` (mục 8), `room-schema.md` (Q8) | BACKLOG / README chuyển "Đã xong" sau khi chủ dự án xác nhận |
+| 2026-12-01 | 3 | Docs: `lessons/drag-and-layout.md` mục PU, `AGENTS.md`, `Launcher-Features.md` (mục 8), `room-schema.md` (Q8) | |
+| 2026-12-01 | — | Chủ dự án build, kiểm trên máy: ổn. Đóng plan, B28 sang "Đã xong" | |

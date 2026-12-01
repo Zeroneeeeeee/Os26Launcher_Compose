@@ -13,7 +13,6 @@
 | B8 | Nhãn tên dưới widget tự vẽ như iOS (dùng phần đáy để trống của thẻ vuông) | Tính năng | — | `PW-menu-block-widget-square-font.md` (ngoài phạm vi), FL Q9 | |
 | B9 | `GridMetricsTest` hỏng 4/112 test (default sizing, dock cap, measure at density one, cellAt): test do Claude viết ở JH1 Task 1 (2026-11-19, ngoại lệ "không test" chủ dự án cho phép, `AGENTS.md`); `git blame` ghi dvha vì `2615d5d` "Initial commit" (2026-11-23) là lần chép code sang repo Compose, lịch sử repo XML không có file này; chưa cập nhật theo `5d96e78` của anh Nam (icon scale 1, nhãn 12,5 sp, `ROW_GUTTER_SCALE = 0.5` nên `gutterY` 8 → 4, hàng thấp hơn); code đúng thiết kế, cần sửa số trong test | Test | Thấp | `.\gradlew.bat :app:testDebugUnitTest` (chủ dự án chạy 2026-11-26, sau merge `016c6d0`) | Chủ dự án 2026-11-26: bỏ qua, để anh Nam sửa; `master` cũng hỏng đúng 4 test này |
 | B26 | Widget Screen Time 4 × 4 như ảnh mẫu (thêm lưới 6 app: icon, tên, thời gian; `ScreenTimeSnapshot.topApps` đã có) | Tính năng | — | `ST-screen-time-and-fixes.md` Y3 | Chờ phần cỡ / bo widget của anh dvha vào `master` (khung thẻ hiện chưa có 4 × 4) |
-| B28 | Luật đẩy dồn icon nhất quán: thả vào ô có icon thì đẩy dây chuyền tới khe gần nhất (R1), tràn trang không sort lại cả trang (R2), ẩn / gỡ app để lỗ (R3b) | Hành vi | — | Chủ dự án 2026-12-01 (lúc tự sort, lúc không) | `PU-icon-push-rules.md`, code xong, chờ kiểm tay |
 
 ## Chờ anh dvha (tick khi merge lên `master`)
 
@@ -42,6 +41,7 @@
 
 | Việc | Plan |
 |---|---|
+| B28: Luật đẩy dồn icon nhất quán: thả lên icon thì đẩy dây chuyền tới ô trống gần nhất (R1), trang kín tràn đúng 1 icon sang đầu trang kế, không sắp lại cả trang (R2), ẩn / gỡ / "Xóa khỏi Màn hình chính" để lại ô trống (R3b); Gom nhóm ứng dụng vẫn dồn (chủ dự án kiểm 2026-12-01) | `PU-icon-push-rules.md` |
 | B27: Khởi động lại máy thì mất hết danh sách app (máy sếp): log `AppListDiag` + script `tools/debug/app-list-diag.ps1`; tái hiện bằng lỗi giả lập (đọc danh sách lỗi / rỗng) và sửa tự đọc lại; nút cuối Onboarding về Home; widget Screen Time 2 × 2 / 4 × 2 (chủ dự án kiểm 2026-11-30) | `ST-screen-time-and-fixes.md` |
 | B24: Bấm xin quyền (Vị trí / Danh bạ / Thông báo) thì luôn hiện hộp của app trước, "Cấp quyền" mới mở hộp hệ thống; đã từ chối 2 lần thì "Cấp quyền" mở thẳng Cài đặt như cũ; lời nhắn xin quyền ngắn lại (chủ dự án kiểm 2026-11-29) | `PA-permission-ask-first.md` |
 | B25: Ngăn xếp widget (Smart Stack) trên Home và Today: gộp khi thả vào giữa widget cùng cỡ, vuốt dọc, chấm, menu + chế độ Sửa ngăn xếp, Xoay vòng thông minh (chủ dự án kiểm 2026-11-30) | `SS-smart-stack.md` |
