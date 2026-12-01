@@ -48,6 +48,15 @@ class GlassEnvironment @Inject constructor(
     /** Bộ đệm bitmap mờ nhỏ dùng chung cho mọi kính tại chỗ. */
     val blurCache = BlurredBackdropCache()
 
+    /**
+     * GC Task 2b (chủ dự án 2026-12-01): bản mờ RIÊNG mà kính tự vẽ sau icon kiểu Kính lấy mẫu (`IconGlassWallpaper`), mờ hơn [blurCache]
+     * ([GlassTuning.iconBlurRadiusPx]). Bán kính đổi cùng lúc với [blurCache] ([apply]); khởi tạo theo bán kính mặc định của [blurCache],
+     * vì cấu hình đọc được trùng cấu hình mặc định thì [apply] không chạy và [blurCache] giữ số đó.
+     */
+    val iconBlurCache = BlurredBackdropCache().apply {
+        blurRadiusPx = GlassTuning.iconBlurRadiusPx(GlassLook.DEFAULT, BlurredBackdropCache.DEFAULT_BLUR_RADIUS_PX)
+    }
+
     /** GS: mức kính + công tắc người dùng đặt. Khởi tạo mặc định, cập nhật khi cài đặt phát hoặc khi [readConfig]. */
     @Volatile
     var config: GlassConfig = GlassConfig.of(GlassLevelOverride.AUTO, GlassCustom.NONE)
@@ -67,7 +76,10 @@ class GlassEnvironment @Inject constructor(
         context.registerComponentCallbacks(object : ComponentCallbacks2 {
             @Suppress("DEPRECATION") // mức nền có thể không còn được gửi từ Android 15 (chưa kiểm chứng); Android 11 của Live 4 vẫn gửi
             override fun onTrimMemory(level: Int) {
-                if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) blurCache.trim()
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+                    blurCache.trim()
+                    iconBlurCache.trim() // GC Task 2b
+                }
             }
 
             override fun onConfigurationChanged(newConfig: Configuration) {}
@@ -87,9 +99,14 @@ class GlassEnvironment @Inject constructor(
         // GT: độ mờ đổi -> bản nhỏ dựng lại ở lần xin kế tiếp. Bộ đệm chỉ đụng từ main thread; đang ở main (readConfig lúc dựng Home)
         // thì đặt NGAY để lần vẽ đầu của view mới không xin phải bản cũ.
         val radius = GlassTuning.blurRadiusPx(next.look)
-        if (Looper.myLooper() == Looper.getMainLooper()) blurCache.blurRadiusPx = radius
+        val iconRadius = GlassTuning.iconBlurRadiusPx(next.look, radius) // GC Task 2b
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            blurCache.blurRadiusPx = radius
+            iconBlurCache.blurRadiusPx = iconRadius
+        }
         main.post {
             blurCache.blurRadiusPx = radius
+            iconBlurCache.blurRadiusPx = iconRadius
             listeners.forEach { it() }
         }
     }
@@ -141,6 +158,7 @@ class GlassEnvironment @Inject constructor(
      */
     fun notifyBackdropChanged() {
         blurCache.notifyBackdropChanged()
+        iconBlurCache.notifyBackdropChanged() // GC Task 2b
         backdropListeners.forEach { it() }
     }
 

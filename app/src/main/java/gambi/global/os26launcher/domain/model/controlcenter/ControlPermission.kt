@@ -20,6 +20,9 @@ enum class ControlPermission(val required: Boolean) {
     /** Quyền Không làm phiền. */
     DND_ACCESS(false),
 
-    /** API 31+: 31-32 bật/tắt Bluetooth trực tiếp; 33+ mở hộp thoại bật Bluetooth của hệ thống. */
-    BLUETOOTH_CONNECT(false)
+    /**
+     * API 31+: 31-32 bật/tắt Bluetooth trực tiếp; 33+ mở hộp thoại bật Bluetooth của hệ thống. Bắt buộc (2026-12-01): thiếu thì switch
+     * Trung tâm điều khiển không bật được. Dưới API 31 không nằm trong [ControlPermissionsPort.applicable] nên không chặn.
+     */
+    BLUETOOTH_CONNECT(true)
 }
