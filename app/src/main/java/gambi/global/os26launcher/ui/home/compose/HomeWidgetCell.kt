@@ -97,7 +97,7 @@ internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null,
 
 /**
  * SS (D1) + vòng sửa R1 (chủ dự án 2026-11-30): widget / ngăn xếp đang là đích gộp ngăn xếp: widget vẫn hiện nguyên, một tấm kính lớn hơn thẻ
- * ([STACK_HOVER_PLATE_SCALE]) hiện SAU nó, phóng 0,6 → 1 bằng lò xo HOVER (900 / 0.6), cùng kiểu kính với tấm sau app đích khi sắp tạo thư mục
+ * (dư ĐỀU bốn phía, mỗi phía [STACK_HOVER_MARGIN] × cạnh ngắn — SA vòng sửa R1: phóng theo tỉ lệ thì thẻ dẹt dư ngang dày hơn dư dọc) hiện SAU nó, phóng 0,6 → 1 bằng lò xo HOVER (900 / 0.6), cùng kiểu kính với tấm sau app đích khi sắp tạo thư mục
  * (`dsFrosted(GlassRole.FOLDER_CELL)`, `HomeAppCell`). Hết hover thì thu về. Tấm kính tràn ra ngoài ô (không bị cắt).
  */
 @Composable
@@ -106,8 +106,9 @@ internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
     // Chỉ tấm kính căn giữa; nội dung giữ căn trên-trái: ở Today, dấu "−" của widget nằm TRONG [content] (căn giữa thì dấu lệch vào giữa thẻ).
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (t > 0f) {
-            val w = maxWidth * STACK_HOVER_PLATE_SCALE
-            val h = maxHeight * STACK_HOVER_PLATE_SCALE
+            val margin = minOf(maxWidth, maxHeight) * STACK_HOVER_MARGIN
+            val w = maxWidth + margin * 2
+            val h = maxHeight + margin * 2
             Box(
                 Modifier
                     .align(Alignment.Center)
@@ -125,8 +126,11 @@ internal fun StackHoverCard(hover: Boolean, content: @Composable () -> Unit) {
     }
 }
 
-/** SS R1: tấm kính hover gộp lớn hơn thẻ chừng này (tấm của thư mục là 1,25 × icon; thẻ widget lớn nên ít hơn). */
-private const val STACK_HOVER_PLATE_SCALE = 1.1f
+/**
+ * SS R1 + SA R1: tấm kính hover gộp dư ra mỗi phía chừng này × cạnh ngắn của thẻ (thẻ vuông: lớn hơn thẻ 1,1 lần như trước; tấm của thư mục là
+ * 1,25 × icon, thẻ widget lớn nên ít hơn).
+ */
+private const val STACK_HOVER_MARGIN = 0.05f
 
 @Composable
 internal fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {

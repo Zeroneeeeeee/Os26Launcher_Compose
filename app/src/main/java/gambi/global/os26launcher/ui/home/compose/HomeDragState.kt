@@ -889,12 +889,11 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         return abs(pos.x - (card.left + r / 2f)) <= reach && abs(pos.y - (card.top + r / 2f)) <= reach
     }
 
-    /** SA: khung thẻ thật của [item] ở [p]: widget app phủ cả vùng ô; ngăn xếp theo [stackCardFrame] (C1); widget tự vẽ như [cardRect]. */
+    /** SA: khung thẻ thật của [item] ở [p]: widget app và ngăn xếp theo [stackCardFrame] (R2: cùng khung); widget tự vẽ như [cardRect]. */
     fun cardRectOf(item: PlacedItem, p: GridPosition = item.position): Rect {
         val c = cells ?: return Rect.Zero
         return when (item) {
-            is PlacedAppWidget -> cellRect(p)
-            is PlacedStack -> {
+            is PlacedAppWidget, is PlacedStack -> {
                 val area = cellRect(p)
                 val f = stackCardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, p.spanY, c.gutterX)
                 Rect(area.left + f.left, area.top + f.top, area.left + f.right, area.top + f.bottom)

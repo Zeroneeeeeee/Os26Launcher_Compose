@@ -1,6 +1,6 @@
 # SA — Widget của app khác trong ngăn xếp widget (Smart Stack) — Plan
 
-**Mục backlog:** B29 (chủ dự án 2026-12-01). **Bắt đầu:** 2026-12-01. **Trạng thái:** Task 1–5 xong (chủ dự án kiểm 2026-12-01). Vòng sửa 1 đang làm.
+**Mục backlog:** B29 (chủ dự án 2026-12-01). **Bắt đầu:** 2026-12-01. **Trạng thái:** Task 1–5 xong (chủ dự án kiểm 2026-12-01). Vòng sửa 1: R1, R2 chủ dự án kiểm ổn; R3 chờ kiểm.
 **Đổi schema Room:** không (con của ngăn xếp vẫn là hàng `launcher_items`, nay nhận cả `itemType = 3`). **Đổi định dạng DataStore:** có (`today_widgets`: con của ngăn xếp có thể là widget app).
 
 **Goal:** Gộp được widget của app khác (`AppWidgetHostView`) vào ngăn xếp như widget tự vẽ, trộn lẫn hai loại, trên Home và Today; Home / Today đang ở chế độ sửa thì chạm ngăn xếp mở "Sửa ngăn xếp" như iOS.
@@ -104,6 +104,7 @@
 |---|---|---|---|
 | R1 | Kính phóng (đích gộp ngăn xếp) của widget không vuông lệch: hai bên dày hơn trên dưới | `StackHoverCard` phóng tấm kính THEO TỈ LỆ 1,1 cả hai chiều: phần dư mỗi phía = 5 % cạnh đó, thẻ 4 × 2 dư ngang gấp đôi dư dọc (có từ SS R1, lộ rõ với widget app cỡ dẹt) | Dư ĐỀU bốn phía: 0,05 × cạnh ngắn mỗi phía (thẻ vuông như cũ) |
 | R2 | Widget app và ngăn xếp đứng cùng hàng lệch nhau (đáy, cạnh); widget app trong ngăn xếp nhỏ hơn khi đứng riêng | Hai luật khung: ngăn xếp 2 × 2 / 4 × 2 dùng `widgetCardFrame` (thẻ vuông kiểu iOS, neo trên), ô widget app phủ CẢ vùng ô (C1 chọn sai phía) | Mọi widget trên Home cùng khung `stackCardFrame`: 2 × 2 / 4 × 2 thẻ vuông kiểu iOS cả cho widget app; cỡ khác cả vùng ô. Đổi theo: ô widget app, ảnh kéo, `cardRectOf`, dấu "−" của widget app. Today không lệch (ô nào cũng phủ kín khối) |
+| R3 | Kéo widget app: bóng (nền sau ảnh kéo) chưa khớp thẻ | `HomeDragLayer` chỉ tính khung bóng cho widget tự vẽ / ngăn xếp bằng `widgetCardFrame`; widget app rơi vào nhánh cả vùng ô (lệch sau R2), ngăn xếp cỡ lạ cũng lệch (C1) | Khung bóng của mọi widget = `stackCardFrame` (cùng hàm với ô, ảnh kéo, `cardRectOf`) |
 
 ## Kịch bản kiểm tay
 
@@ -133,3 +134,5 @@
 | 2026-12-01 | 4 | Today: kho đọc / ghi con widget app (`cid:app:…`), `stack()` nhận widget app, `addAppWidgetToStack`; `todayAppWidgetIds` gồm con; `asParticipant` / `asPlacedStack`; Q10 Today (`todayGestures` → `onStackEditTap`, `inCornerBadge`) | |
 | 2026-12-01 | 5 | Docs: `config-schema.md` 4b, `room-schema.md` (itemType 5), `SS-smart-stack.md` (D3, D11), `lessons/widgets.md`, BACKLOG (B29, B30, B31), README | Kiểm chứng trong VM: `kotlinc` + shim JUnit, `StackPlannerTest` + `StackRelevanceTest` + `AppWidgetSizePlannerTest` 20/20 pass. Phần UI / data chưa biên dịch được trong VM |
 | 2026-12-01 | — | Chủ dự án build, kiểm trên máy: ổn. Báo 2 lỗi hiển thị → vòng sửa 1 (R1, R2) | Commit phần chính |
+| 2026-12-01 | R1, R2 | R1: `StackHoverCard` dư đều `STACK_HOVER_MARGIN` (0,05 × cạnh ngắn) mỗi phía, thay tỉ lệ 1,1. R2: `HomeAppWidgetCell(gapXPx)` trên lưới Home đặt trong `StackFramed` (khung `stackCardFrame`), ảnh kéo widget app cùng khung, `cardRectOf(PlacedAppWidget)` theo `stackCardFrame`, dấu "−" của mọi widget theo `stackCardFrame` | Chủ dự án kiểm trên máy: ổn |
+| 2026-12-01 | R3 | `HomeDragLayer`: khung bóng của mọi widget theo `stackCardFrame` | Rà lại: mọi khung widget trên lưới Home (ô, ảnh kéo, bóng, dấu "−", `cardRectOf`, neo menu) cùng `stackCardFrame`; chưa kiểm trên máy |
