@@ -84,7 +84,9 @@ fun HomeDragLayer(drag: HomeDragState, cells: GridMetrics.Cells?, icons: HomeIco
                 is PlacedWidget -> HomeWidgetCell(w, gapXPx = c.gutterX) // PW: thẻ vuông như trên lưới
                 is PlacedAppWidget -> HomeAppWidgetDragPreview(w)
                 // SS Task 4: ảnh kéo của ngăn xếp = widget đang hiện (thẻ vuông như trên lưới, không chấm, không vuốt).
-                is PlacedStack -> drag.shownChild(w)?.let { child -> HomeWidgetCell(child.copy(position = w.position), gapXPx = c.gutterX) }
+                is PlacedStack -> drag.shownChild(w)?.let { child ->
+                    StackFramed(w.position.spanX, w.position.spanY, c.gutterX) { StackChildSnapshot(child) } // SA: con có thể là widget app
+                }
                 else -> Unit
             }
         }

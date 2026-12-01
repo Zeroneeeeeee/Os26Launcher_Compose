@@ -54,6 +54,23 @@ object AppWidgetSizePlanner {
         return (listOf(default, smallest, largest) + sameSide).distinct().take(MAX_CHIPS)
     }
 
+    /**
+     * SA Q6: provider [entry] đặt được ĐÚNG cỡ [spanX] × [spanY] trên [grid] không (cùng luật trục như [plan] nhưng xét cả dải, không rút gọn còn
+     * [MAX_CHIPS]): "+" của Sửa ngăn xếp chỉ liệt kê widget app vừa đúng cỡ ngăn xếp.
+     */
+    fun fits(entry: AppWidgetProviderEntry, grid: Grid, spanX: Int, spanY: Int): Boolean {
+        if (!AppWidgetLimits.allows(spanX, spanY)) return false
+        val x = axis(
+            entry.minWidthDp, entry.minResizeWidthDp, entry.maxResizeWidthDp, entry.targetCellWidth,
+            entry.resizeHorizontal, grid.cellWidthDp, grid.gutterXDp, AppWidgetLimits.MAX_SPAN_X
+        ) ?: return false
+        val y = axis(
+            entry.minHeightDp, entry.minResizeHeightDp, entry.maxResizeHeightDp, entry.targetCellHeight,
+            entry.resizeVertical, grid.cellHeightDp, grid.gutterYDp, AppWidgetLimits.MAX_SPAN_Y
+        ) ?: return false
+        return spanX in x.low..x.high && spanY in y.low..y.high
+    }
+
     private class Axis(val low: Int, val def: Int, val high: Int)
 
     /** Một trục (ngang hoặc dọc); null = không có cỡ hợp lệ. */

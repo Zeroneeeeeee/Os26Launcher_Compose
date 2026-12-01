@@ -53,7 +53,13 @@ val LocalHostedWidgets: ProvidableCompositionLocal<HostedWidgetViews?> = staticC
  * (gỡ, tắt, id vô hiệu) thì hiện chữ "không dùng được"; hàng không bị xóa (G3c D14).
  */
 @Composable
-internal fun HomeAppWidgetCell(widget: PlacedAppWidget) {
+internal fun HomeAppWidgetCell(widget: PlacedAppWidget, stackHover: Boolean = false) {
+    // SA: đích gộp ngăn xếp: tấm kính phóng sau thẻ như widget tự vẽ ([StackHoverCard]).
+    StackHoverCard(stackHover) { AppWidgetCellContent(widget) }
+}
+
+@Composable
+private fun AppWidgetCellContent(widget: PlacedAppWidget) {
     val hosted = LocalHostedWidgets.current
     val density = LocalDensity.current
     val inset = dimensionResource(R.dimen.aw_card_inset)

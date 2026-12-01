@@ -42,11 +42,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import android.appwidget.AppWidgetManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
+import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import gambi.global.os26launcher.domain.model.PlacedStack
 import gambi.global.os26launcher.domain.model.PlacedWidget
+import gambi.global.os26launcher.domain.model.StackChild
 import gambi.global.os26launcher.domain.model.StackState
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -60,7 +65,11 @@ import kotlin.time.Duration.Companion.milliseconds
  *   bắt cử chỉ ở pass Initial ([stackSwipe]) — trước pager Home, khung cuộn Today và ô widget — thay cho cử chỉ có sẵn của pager dọc (pager
  *   ngang của Home dò slop trên cùng chuỗi chạm và hay thắng trước khi ngón lệch ngang). Tìm kiếm cũng bỏ qua chạm bắt đầu trên ngăn xếp
  *   ([HomeDragState.stackClaims]). Hết đầu / cuối thì dừng, không vòng.
- * - Chạm = chạm widget con đang hiện ([onChildClick]; null ở edit mode và ảnh kéo: chạm không làm gì, D11).
+ * - Chạm = chạm widget con đang hiện ([onChildClick]; null ở edit mode và ảnh kéo: chạm không làm gì). SA: con là widget app tự xử lý chạm (nút
+ *   của chính widget); [onChildClick] null thì một lớp trên cùng chặn chạm vào host view. Chạm ngăn xếp ở edit mode mở "Sửa ngăn xếp" do cử chỉ
+ *   gốc của Home / Today lo (SA Q10), không ở đây.
+ * - SA: con là widget app của app đang ẩn ([hiddenWidgetPackages], P3-7) không hiện; không còn con nào hiện được thì không vẽ gì (giữ chỗ).
+ *   Có con là widget app thì pager dựng sẵn mọi trang (C2): host view của mọi con được gắn, báo cỡ và có ảnh chụp cho "Sửa ngăn xếp".
  * - Chấm dọc mép phải (D2, D8): ngoài thẻ (giữa khe ô), thẻ 4 × 2 thì sát mép trong; cỡ chấm cố định, khoảng cách co lại để cột chấm không
  *   cao hơn thẻ. Hiện thường trực khi [editMode]; ngoài đó hiện khi vuốt và khi trang có ngăn xếp vừa dừng trên màn ([isPageSettled]),
  *   ẩn sau [DOTS_VISIBLE_MS].
@@ -81,10 +90,13 @@ internal fun HomeStackCell(
     onChildClick: ((PlacedWidget) -> Unit)? = null,
     onPageChanged: (childId: Long, manual: Boolean) -> Unit = { _, _ -> },
     /** SS Task 7: trang có ngăn xếp vừa dừng trên màn (Xoay vòng thông minh chọn widget lúc này). */
-    onArrive: () -> Unit = {}
+    onArrive: () -> Unit = {},
+    /** SA C3 (P3-7): (package, userSerial) của app đang ẩn: widget app của các app này không hiện. */
+    hiddenWidgetPackages: Set<Pair<String, Long>> = emptySet()
 ) {
-    val children = stack.children
+    val children = stack.withoutHidden(hiddenWidgetPackages).children
     if (children.isEmpty()) return
+    val hostsApp = children.any { it is PlacedAppWidget }
     val childIds = children.map { it.itemId }
     val current = (state ?: StackState(stack.itemId)).resolveCurrent(childIds)
     val pagerState = rememberPagerState(initialPage = childIds.indexOf(current).coerceAtLeast(0)) { children.size }
@@ -133,7 +145,7 @@ internal fun HomeStackCell(
     )
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val frame = if (cardFrame) widgetCardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, gapXPx)
+        val frame = if (cardFrame) stackCardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, stack.position.spanY, gapXPx)
         else IntRect(0, 0, constraints.maxWidth, constraints.maxHeight)
         val density = LocalDensity.current
         val wDp = with(density) { frame.width.toDp() }
@@ -151,12 +163,21 @@ internal fun HomeStackCell(
                 VerticalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(widgetRadius(wDp, hDp))),
-                    beyondViewportPageCount = 1,
+                    beyondViewportPageCount = if (hostsApp) children.size else 1, // SA C2
                     userScrollEnabled = false, // R2: cuộn do [stackSwipe]
                     key = { latestChildren.getOrNull(it)?.itemId ?: it.toLong() }
                 ) { page ->
-                    val child = children.getOrNull(page) ?: return@VerticalPager
-                    WidgetCardContent(child, onChildClick?.let { click -> { click(child) } })
+                    when (val child = children.getOrNull(page) ?: return@VerticalPager) {
+                        is PlacedWidget -> WidgetCardContent(child, onChildClick?.let { click -> { click(child) } })
+                        is PlacedAppWidget -> Box(Modifier.fillMaxSize()) {
+                            HomeAppWidgetCell(child)
+                            // Không bấm được (edit mode, Today chưa có hành động): lớp trên cùng nhận chạm thay host view, KHÔNG tiêu thụ nên nhấn
+                            // giữ / kéo / vuốt ngăn xếp (pass Initial của cha) vẫn chạy (như ô widget app của Today).
+                            if (onChildClick == null) {
+                                Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -240,9 +261,57 @@ private fun Modifier.stackSwipe(pager: PagerState, scope: CoroutineScope, onSwip
 private const val FLING_VELOCITY_DP = 400f
 
 /** SS: widget con đang hiện của [stack] theo [state] (chưa có trạng thái / con đã mất: con đầu). */
-internal fun shownChildOf(stack: PlacedStack, state: StackState?): PlacedWidget? {
+internal fun shownChildOf(stack: PlacedStack, state: StackState?): StackChild? {
     val id = (state ?: StackState(stack.itemId)).resolveCurrent(stack.children.map { it.itemId })
     return stack.children.firstOrNull { it.itemId == id }
+}
+
+/** SA C3 (P3-7): bỏ các con là widget app của app đang ẩn ([hidden] = (package, userSerial)); hàng không bị xóa. */
+internal fun PlacedStack.withoutHidden(hidden: Set<Pair<String, Long>>): PlacedStack =
+    if (hidden.isEmpty()) this
+    else copy(children = children.filter { it !is PlacedAppWidget || (it.provider.packageName to it.provider.userSerial) !in hidden })
+
+/**
+ * SA — ảnh tĩnh của một con (thẻ nổi của menu ngăn xếp, ảnh kéo, "Sửa ngăn xếp"): widget tự vẽ vẽ thẳng (không bấm được); widget app là ảnh chụp
+ * host view ([HomeAppWidgetDragPreview]) vì mỗi id chỉ có MỘT view, gắn sang chỗ khác thì ô ngăn xếp mất view (Q5).
+ */
+@Composable
+internal fun StackChildSnapshot(child: StackChild) {
+    when (child) {
+        is PlacedWidget -> WidgetCardContent(child, onClick = null)
+        is PlacedAppWidget -> HomeAppWidgetDragPreview(child)
+    }
+}
+
+/**
+ * SA — tên dưới thẻ ở "Sửa ngăn xếp": widget tự vẽ theo loại; widget app theo nhãn provider (`AppWidgetProviderInfo.loadLabel`), không đọc được thì tên
+ * gói.
+ */
+@Composable
+internal fun stackChildLabel(child: StackChild): String = when (child) {
+    is PlacedWidget -> stringResource(widgetKindNameRes(child.kind))
+    is PlacedAppWidget -> {
+        val context = LocalContext.current
+        remember(child.appWidgetId) {
+            runCatching {
+                AppWidgetManager.getInstance(context).getAppWidgetInfo(child.appWidgetId)?.loadLabel(context.packageManager)?.toString()
+            }.getOrNull() ?: child.provider.packageName
+        }
+    }
+}
+
+/** SA — đặt [content] vào khung thẻ của ngăn xếp cỡ [spanX] × [spanY] ([stackCardFrame]) trong vùng ô (ảnh kéo của ngăn xếp). */
+@Composable
+internal fun StackFramed(spanX: Int, spanY: Int, gapXPx: Int, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val frame = stackCardFrame(constraints.maxWidth, constraints.maxHeight, spanX, spanY, gapXPx)
+        val density = LocalDensity.current
+        Box(
+            Modifier
+                .offset { IntOffset(frame.left, frame.top) }
+                .size(with(density) { frame.width.toDp() }, with(density) { frame.height.toDp() })
+        ) { content() }
+    }
 }
 
 /** Cột chấm dọc của ngăn xếp, đặt theo [frame] (khung thẻ trong vùng ô): ngoài mép phải ở giữa khe ô, hoặc sát mép trong khi [wide]. */

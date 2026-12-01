@@ -787,12 +787,12 @@ internal fun HomeScreen(
                 hideFloating = dragFloating || homeStackEditor != null // SS Task 5: thẻ nổi đã thành thẻ của chế độ Sửa ngăn xếp
             ) { m ->
                 val stack = state.pages.firstNotNullOfOrNull { p -> p.items.firstOrNull { it.itemId == m.stackId } as? PlacedStack }
-                stack?.let { drag.shownChild(it) }?.let { child -> WidgetCardContent(child, onClick = null) }
+                stack?.let { drag.shownChild(it) }?.let { child -> StackChildSnapshot(child) } // SA: widget app = ảnh chụp
             }
             // SS Task 5 (D9): chế độ "Sửa ngăn xếp".
             HomeStackEditor(
                 editor = homeStackEditor,
-                stack = editorStack,
+                stack = editorStack?.withoutHidden(hiddenWidgetPackages), // SA C3
                 state = editorStack?.let { stackState(it.itemId) },
                 progress = stackEditorProgress,
                 iconSizePx = cells?.iconSize ?: 0,

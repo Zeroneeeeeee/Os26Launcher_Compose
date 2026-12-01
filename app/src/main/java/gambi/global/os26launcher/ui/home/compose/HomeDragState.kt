@@ -32,6 +32,8 @@ import gambi.global.os26launcher.domain.model.PlacedApp
 import gambi.global.os26launcher.domain.model.PlacedFolder
 import gambi.global.os26launcher.domain.model.PlacedItem
 import gambi.global.os26launcher.domain.model.PlacedWidgetBase
+import gambi.global.os26launcher.domain.model.StackChild
+import gambi.global.os26launcher.domain.model.PlacedAppWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -85,6 +87,9 @@ interface HomeDragActions {
 
     /** SS Task 4: nhấn giữ ngăn xếp ngoài edit mode → menu. [anchor] là khung thẻ (toạ độ gốc = cửa sổ, tràn viền). */
     fun onStackLongPressed(stackId: Long, anchor: Rect)
+
+    /** SA Q10: chạm ngăn xếp khi đang edit mode → "Sửa ngăn xếp" (như iOS). [anchor] như [onStackLongPressed]. */
+    fun onStackEditTapped(stackId: Long, anchor: Rect)
 }
 
 /** Thứ đang được kéo. App và thư mục có thể đến từ lưới hoặc dock; widget chỉ từ lưới. */
@@ -478,7 +483,7 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
     private fun dropIntoStack(s: HomeDragSession, target: PlacedItem) {
         val kind = s.newWidget
         if (kind != null) actions.onNewWidgetIntoStack(kind.id, target.itemId) else actions.onStackIntent(s.item.itemId, target.itemId)
-        val card = cardRect(visiblePosition(target))
+        val card = cardRectOf(target, visiblePosition(target))
         val scale = if (floatSize.width > 0f && card.width > 0f) min(1f, card.width / floatSize.width) else 1f
         settle(s, card, scale, 0f)
     }
@@ -817,22 +822,27 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
     }
 
     /**
-     * SS (D1, D7): widget tự vẽ / ngăn xếp cùng cỡ trên [page] mà điểm ảnh [pt] đang ở vùng giữa thẻ của nó ([StackPlanner.isInCenterZone], có trễ
-     * vào / ra); null = không gộp (rơi về đổi chỗ WS). Chỉ widget tự vẽ đang ở lưới chính hoặc thẻ mới từ bảng chọn mới gộp được (D3).
+     * SS (D1, D7): widget / ngăn xếp cùng cỡ trên [page] mà điểm ảnh [pt] đang ở vùng giữa thẻ của nó ([StackPlanner.isInCenterZone], có trễ
+     * vào / ra); null = không gộp (rơi về đổi chỗ WS). Widget (tự vẽ hoặc widget app — SA) đang ở lưới chính, hoặc thẻ mới từ bảng chọn, gộp được.
      */
     private fun stackTarget(s: HomeDragSession, page: HomePage, pt: Offset): PlacedItem? {
         if (s.sourceContainer != ContainerId.HOME && s.newWidget == null) return null
-        if ((s.item as? DragItem.Widget)?.widget !is PlacedWidget) return null
-        val dragged = StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, s.spanX, s.spanY)
+        val draggedKind = when ((s.item as? DragItem.Widget)?.widget) {
+            is PlacedWidget -> StackPlanner.Kind.BUILTIN_WIDGET
+            is PlacedAppWidget -> StackPlanner.Kind.APP_WIDGET
+            else -> return null
+        }
+        val dragged = StackPlanner.Participant(draggedKind, s.spanX, s.spanY)
         for (placed in page.items) {
             if (placed.itemId == s.item.itemId || placed.itemId in previewHidden) continue
             val target = when (placed) {
                 is PlacedWidget -> StackPlanner.Participant(StackPlanner.Kind.BUILTIN_WIDGET, placed.position.spanX, placed.position.spanY)
+                is PlacedAppWidget -> StackPlanner.Participant(StackPlanner.Kind.APP_WIDGET, placed.position.spanX, placed.position.spanY)
                 is PlacedStack -> StackPlanner.Participant(StackPlanner.Kind.STACK, placed.position.spanX, placed.position.spanY, placed.children.size)
                 else -> continue
             }
             if (!StackPlanner.canStack(dragged, target)) continue
-            val card = cardRect(visiblePosition(placed))
+            val card = cardRectOf(placed, visiblePosition(placed))
             val was = (shown.mode == HoverMode.MERGE && shown.targetId == placed.itemId) ||
                 (pending.mode == HoverMode.MERGE && pending.targetId == placed.itemId)
             if (StackPlanner.isInCenterZone(pt.x - card.center.x, pt.y - card.center.y, card.width, card.height, was)) return placed
@@ -850,7 +860,7 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         val page = currentPage() ?: return false
         val cell = c.cellAt(pos.x - pagerRect.left, pos.y - pagerRect.top) ?: return false
         val stack = page.items.firstOrNull { it is PlacedStack && covers(it.position, cell) } ?: return false
-        return cardRect(stack.position).contains(pos)
+        return cardRectOf(stack).contains(pos)
     }
 
     /** SS Task 4: trang [pageId] đang dừng hẳn trên màn (không lướt) — chấm của ngăn xếp trên trang đó hiện một lúc. */
@@ -858,7 +868,7 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         ::pagerState.isInitialized && !pagerState.isScrollInProgress && pages.getOrNull(pagerState.settledPage)?.pageId == pageId
 
     /** SS Task 4: widget con đang hiện của [stack] (ảnh kéo, menu). */
-    fun shownChild(stack: PlacedStack): PlacedWidget? = shownChildOf(stack, stackState(stack.itemId))
+    fun shownChild(stack: PlacedStack): StackChild? = shownChildOf(stack, stackState(stack.itemId))
 
     /** SS: khung THẺ (toạ độ gốc) của widget / ngăn xếp ở ô [p]: cùng hình học [widgetCardFrame] với ô lưới (thẻ vuông kiểu iOS trong vùng ô). */
     fun cardRect(p: GridPosition): Rect {
@@ -866,6 +876,31 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         val area = cellRect(p)
         val f = widgetCardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, c.gutterX)
         return Rect(area.left + f.left, area.top + f.top, area.left + f.right, area.top + f.bottom)
+    }
+
+    /**
+     * SA Q10: [pos] nằm trong vùng chạm của dấu "−" ở góc trên trái thẻ [card] (dấu vẽ tâm ở (r/2, r/2) của thẻ, r = nửa cạnh dấu; vùng chạm
+     * [BADGE_TOUCH_DP] mỗi phía như `HomeRemoveBadge`): chạm này là xóa, không mở "Sửa ngăn xếp".
+     */
+    fun inRemoveBadge(card: Rect, pos: Offset): Boolean {
+        val c = cells ?: return false
+        val r = c.iconSize * MINUS_BADGE_RATIO / 2f
+        val reach = BADGE_TOUCH_DP * density
+        return abs(pos.x - (card.left + r / 2f)) <= reach && abs(pos.y - (card.top + r / 2f)) <= reach
+    }
+
+    /** SA: khung thẻ thật của [item] ở [p]: widget app phủ cả vùng ô; ngăn xếp theo [stackCardFrame] (C1); widget tự vẽ như [cardRect]. */
+    fun cardRectOf(item: PlacedItem, p: GridPosition = item.position): Rect {
+        val c = cells ?: return Rect.Zero
+        return when (item) {
+            is PlacedAppWidget -> cellRect(p)
+            is PlacedStack -> {
+                val area = cellRect(p)
+                val f = stackCardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, p.spanY, c.gutterX)
+                Rect(area.left + f.left, area.top + f.top, area.left + f.right, area.top + f.bottom)
+            }
+            else -> cardRect(p)
+        }
     }
 
     /** WS: neo của widget đang kéo khi thả ở [at] đổi chỗ được với widget nó đè (cùng luật với DB), hoặc null nếu planner từ chối. */
@@ -1196,6 +1231,8 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         private const val PUSH_ARM_MS = 500L
         private const val PUSH_SETTLE_DP = 8f
         private const val PUSH_ANCHOR_HYST_DP = 8f
+        /** SA Q10: nửa vùng chạm của dấu "−" (`icon_badge_hit_size` / 2). */
+        private const val BADGE_TOUCH_DP = 24f
         private const val DRAG_EDGE_ZONE_DP = 24f
         private const val EDGE_HOLD_MS = 500L
         private const val EDGE_FLIP_REST_MS = 500L

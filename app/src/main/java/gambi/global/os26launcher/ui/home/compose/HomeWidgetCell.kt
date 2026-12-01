@@ -150,6 +150,14 @@ internal fun widgetCardFrame(widthPx: Int, heightPx: Int, spanX: Int, gapXPx: In
     return IntRect(left, 0, left + w, side)
 }
 
+/**
+ * SA (C1) — khung thẻ của ngăn xếp trong vùng ô: cỡ của widget tự vẽ (2 × 2, 4 × 2) dùng [widgetCardFrame] (thẻ vuông kiểu iOS); cỡ khác (chỉ widget
+ * app có) dùng cả vùng ô như ô widget app.
+ */
+internal fun stackCardFrame(widthPx: Int, heightPx: Int, spanX: Int, spanY: Int, gapXPx: Int): IntRect =
+    if (spanY == 2 && (spanX == 2 || spanX == 4)) widgetCardFrame(widthPx, heightPx, spanX, gapXPx)
+    else IntRect(0, 0, widthPx, heightPx)
+
 @Composable
 private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
     val context = LocalContext.current

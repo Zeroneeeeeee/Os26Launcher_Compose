@@ -94,6 +94,12 @@ interface LayoutRepository {
     /** SS — thêm widget mới [kind] vào ngăn xếp / widget [targetItemId] (tạo ngăn xếp nếu cần). Trả id widget mới, null nếu bị từ chối. */
     suspend fun addWidgetToStack(kind: WidgetKind, targetItemId: Long): Long?
 
+    /** SA — widget app đã gắn xong vào cuối ngăn xếp [stackId] (cỡ ngăn xếp). Trả id hàng mới; null = không ghi (người gọi giải phóng id host). */
+    suspend fun addAppWidgetToStack(provider: gambi.global.os26launcher.domain.model.AppWidgetRef, appWidgetId: Int, stackId: Long): Long?
+
+    /** SA — như [addAppWidgetToStack] cho ngăn xếp Today [stackId] (dải id Today). Trả id con mới; null = không ghi. */
+    suspend fun addTodayAppWidgetToStack(provider: gambi.global.os26launcher.domain.model.AppWidgetRef, appWidgetId: Int, stackId: Long): Long?
+
     /** SS — đổi thứ tự widget trong ngăn xếp [stackId] theo [orderedChildIds]. false nếu danh sách không hợp lệ. */
     suspend fun reorderStack(stackId: Long, orderedChildIds: List<Long>): Boolean
 

@@ -6,6 +6,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import gambi.global.os26launcher.domain.layout.StackRelevance
 import gambi.global.os26launcher.domain.model.PlacedStack
+import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.StackState
 import gambi.global.os26launcher.domain.model.weather.WeatherCondition
 import gambi.global.os26launcher.domain.model.weather.WeatherState
@@ -34,7 +35,7 @@ internal class StackSmartRotator(
         due.forEach { s ->
             val ids = s.children.map { it.itemId }
             val current = (all[s.itemId] ?: StackState(s.itemId)).resolveCurrent(ids)
-            val best = StackRelevance.pick(s.children.map { it.itemId to it.kind }, current, signals, ::weatherOf)
+            val best = StackRelevance.pick(s.children.map { it.itemId to (it as? PlacedWidget)?.kind }, current, signals, ::weatherOf) // SA Q7: widget app = null
             if (best != current) apply(s.itemId, best)
         }
     }

@@ -24,7 +24,8 @@ private val Context.todayWidgetsDataStore: DataStore<Preferences> by preferences
 
 /**
  * TV-3 — lưu danh sách widget của Today View thành một chuỗi `id|kind|w;id|kind|n;...` (w = 4 × 2, n = 2 × 2) và id kế tiếp. SS Task 6: ngăn xếp
- * là `id|s|w|cid:kind,cid:kind` (xem [readStack]); chuỗi cũ không có mục này nên đọc như trước.
+ * là `id|s|w|cid:kind,cid:kind` (xem [readStack]); chuỗi cũ không có mục này nên đọc như trước. SA: con widget app là
+ * `cid:app:appWidgetId:package:class:userSerial`.
  * Mục hỏng hoặc loại lạ bị bỏ khi đọc. Khóa [WIDGETS] chưa có = chưa sửa lần nào: phát bộ mặc định.
  *
  * TA: widget app khác ghi 7 trường `id|app|w|appWidgetId|package|class|userSerial` (tên gói / lớp Java không chứa `|` hay `;`). Bản cũ chỉ nhận
@@ -112,13 +113,14 @@ class TodayWidgetsStore @Inject constructor(
             val list = read(p)
             val dragged = list.firstOrNull { it.id == draggedId } ?: return@edit
             val target = list.firstOrNull { it.id == targetId } ?: return@edit
-            if (draggedId == targetId || dragged.builtin == null || dragged.wide != target.wide) return@edit
+            // SA: nguồn / đích là widget tự vẽ hoặc widget app (trộn được); "App gần đây" và ngăn xếp làm nguồn thì không.
+            if (draggedId == targetId || (dragged.builtin == null && !dragged.isAppWidget) || dragged.wide != target.wide) return@edit
             val merged = when {
                 target.isStack -> {
                     if (target.children.size >= StackPlanner.MAX_ITEMS) return@edit
                     target.copy(children = target.children + dragged)
                 }
-                target.builtin != null -> {
+                target.builtin != null || target.isAppWidget -> {
                     val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
                     p[NEXT_ID] = id + 1
                     TodayWidget(id, TodayWidget.STACK, target.wide, children = listOf(target, dragged))
@@ -148,6 +150,22 @@ class TodayWidgetsStore @Inject constructor(
             val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
             p[NEXT_ID] = id + 1
             val child = TodayWidget(id, kindId, stack.wide)
+            p[WIDGETS] = encode(list.map { if (it.id == stackId) it.copy(children = it.children + child) else it })
+            result = id
+        }
+        return result
+    }
+
+    override suspend fun addAppWidgetToStack(stackId: Long, appWidgetId: Int, provider: AppWidgetRef): Long? {
+        var result: Long? = null
+        context.todayWidgetsDataStore.edit { p ->
+            result = null
+            val list = read(p)
+            val stack = list.firstOrNull { it.id == stackId && it.isStack } ?: return@edit
+            if (stack.children.size >= StackPlanner.MAX_ITEMS || appWidgetId <= 0) return@edit
+            val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
+            p[NEXT_ID] = id + 1
+            val child = TodayWidget(id, TodayWidget.APP, stack.wide, appWidgetId, provider)
             p[WIDGETS] = encode(list.map { if (it.id == stackId) it.copy(children = it.children + child) else it })
             result = id
         }
@@ -213,7 +231,7 @@ class TodayWidgetsStore @Inject constructor(
 
     /**
      * SS Task 6: ngăn xếp `id|s|w/n|cid:kind,cid:kind,...`. Con hỏng / loại lạ / không phải widget tự vẽ ở cỡ đó bị bỏ; còn 1 con thì đọc thành
-     * widget thường ở chỗ ngăn xếp, không còn con nào thì bỏ cả mục.
+     * widget thường ở chỗ ngăn xếp, không còn con nào thì bỏ cả mục. SA: con widget app `cid:app:appWidgetId:package:class:userSerial` (đủ 6 phần).
      */
     private fun readStack(parts: List<String>): TodayWidget? {
         val id = parts[0].toLongOrNull()?.takeIf(TodayWidget::isTodayId) ?: return null
@@ -221,6 +239,14 @@ class TodayWidgetsStore @Inject constructor(
         val children = parts[3].split(',').mapNotNull { c ->
             val cid = c.substringBefore(':').toLongOrNull()?.takeIf(TodayWidget::isTodayId) ?: return@mapNotNull null
             val kind = c.substringAfter(':', "")
+            if (kind.startsWith(TodayWidget.APP + ":")) { // SA
+                val f = c.split(':')
+                if (f.size != CHILD_APP_PARTS) return@mapNotNull null
+                val appWidgetId = f[2].toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+                val pkg = f[3].takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                val serial = f[5].toLongOrNull() ?: return@mapNotNull null
+                return@mapNotNull TodayWidget(cid, TodayWidget.APP, wide, appWidgetId, AppWidgetRef(pkg, f[4], serial))
+            }
             val builtin = WidgetKind.fromId(kind)?.takeIf { it != WidgetKind.RECENTS && it.allows(if (wide) 4 else 2, 2) } ?: return@mapNotNull null
             TodayWidget(cid, builtin.id, wide)
         }.distinctBy { it.id }.take(StackPlanner.MAX_ITEMS)
@@ -235,7 +261,11 @@ class TodayWidgetsStore @Inject constructor(
         list.joinToString(";") { w ->
             val size = if (w.wide) WIDE else NARROW
             when {
-                w.isStack -> "${w.id}|${TodayWidget.STACK}|$size|" + w.children.joinToString(",") { "${it.id}:${it.kindId}" }
+                w.isStack -> "${w.id}|${TodayWidget.STACK}|$size|" + w.children.joinToString(",") { c ->
+                    val ref = c.provider
+                    if (c.isAppWidget && ref != null) "${c.id}:${TodayWidget.APP}:${c.appWidgetId}:${ref.packageName}:${ref.className}:${ref.userSerial}" // SA
+                    else "${c.id}:${c.kindId}"
+                }
                 // TA: widget app khác, 7 trường
                 w.kindId == TodayWidget.APP && w.appWidgetId != null && w.provider != null -> {
                     val ref: AppWidgetRef = w.provider
@@ -251,5 +281,6 @@ class TodayWidgetsStore @Inject constructor(
         const val WIDE = "w"
         const val NARROW = "n"
         const val APP_PARTS = 7 // TA: id|app|w|appWidgetId|package|class|userSerial
+        const val CHILD_APP_PARTS = 6 // SA: cid:app:appWidgetId:package:class:userSerial
     }
 }

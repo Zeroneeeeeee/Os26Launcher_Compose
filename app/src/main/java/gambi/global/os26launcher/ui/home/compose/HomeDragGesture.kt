@@ -79,6 +79,14 @@ fun Modifier.homeGestures(
             }
             if (waited != null) {
                 if (lifted && !moved && hit == HomeHit.Gap && isEditMode()) drag.actions.exitEditMode()
+                // SA Q10 (như iOS): chạm ngăn xếp ở edit mode mở "Sửa ngăn xếp"; chạm trúng dấu "−" vẫn là xóa (ô dấu tự xử lý).
+                if (lifted && !moved && isEditMode() && hit is HomeHit.Item && hit.container == ContainerId.HOME) {
+                    val stack = (hit.item as? DragItem.Widget)?.widget as? PlacedStack
+                    if (stack != null) {
+                        val card = drag.cardRectOf(stack)
+                        if (!drag.inRemoveBadge(card, down.position)) drag.actions.onStackEditTapped(stack.itemId, card)
+                    }
+                }
                 // P2-11: chạm bắt đầu trên pill dạng chấm là cử chỉ của pill, không phải vuốt mở tìm kiếm.
                 // SS Task 4: chạm bắt đầu trong thẻ ngăn xếp: kéo dọc là vuốt ngăn xếp, không mở tìm kiếm.
                 if (moved && search != null && search.enabled() && down.position.y in search.startZone() && !drag.pillClaims(down.position) &&
@@ -119,7 +127,7 @@ fun Modifier.homeGestures(
                     }
                     // SS Task 4: ngăn xếp → menu riêng ("Sửa ngăn xếp", ...); giữ rồi kéo tiếp vẫn kéo ngăn xếp (onDragStarted đóng menu).
                     hit is HomeHit.Item && hit.item is DragItem.Widget && hit.item.widget is PlacedStack && hit.container == ContainerId.HOME ->
-                        drag.actions.onStackLongPressed(hit.item.itemId, drag.cardRect(hit.item.widget.position))
+                        drag.actions.onStackLongPressed(hit.item.itemId, drag.cardRectOf(hit.item.widget))
                     else -> drag.actions.enterEditMode()
                 }
             }

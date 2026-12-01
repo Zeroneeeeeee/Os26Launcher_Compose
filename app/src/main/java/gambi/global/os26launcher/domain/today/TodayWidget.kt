@@ -20,7 +20,10 @@ data class TodayWidget(
     val wide: Boolean,
     val appWidgetId: Int? = null,
     val provider: AppWidgetRef? = null,
-    /** SS Task 6: con của ngăn xếp ([kindId] = [STACK]); rỗng với widget thường. Con là widget tự vẽ cùng cỡ, giữ id riêng (dải Today). */
+    /**
+     * SS Task 6: con của ngăn xếp ([kindId] = [STACK]); rỗng với widget thường. Con cùng cỡ, giữ id riêng (dải Today): widget tự vẽ, hoặc (SA) widget
+     * của app khác ([isAppWidget]).
+     */
     val children: List<TodayWidget> = emptyList()
 ) {
     val spanX: Int get() = if (wide) 4 else 2
@@ -84,10 +87,16 @@ interface TodayWidgetsRepository {
     suspend fun remove(id: Long): List<TodayWidget>
 
     /**
-     * SS Task 6: thả widget tự vẽ [draggedId] vào giữa widget tự vẽ / ngăn xếp [targetId] cùng cỡ: tạo ngăn xếp tại chỗ đích (id mới) hoặc thêm
-     * vào cuối ngăn xếp. Trả id ngăn xếp; null nếu không gộp được (khác cỡ, đủ 10, không phải widget tự vẽ).
+     * SS Task 6: thả widget [draggedId] vào giữa widget / ngăn xếp [targetId] cùng cỡ: tạo ngăn xếp tại chỗ đích (id mới) hoặc thêm vào cuối ngăn
+     * xếp. Trả id ngăn xếp; null nếu không gộp được (khác cỡ, đủ 10, "App gần đây"). SA: widget tự vẽ và widget app khác đều gộp được, trộn lẫn.
      */
     suspend fun stack(draggedId: Long, targetId: Long): Long?
+
+    /**
+     * SA Q6: thêm widget app đã gắn xong ([appWidgetId], [provider]) vào cuối ngăn xếp [stackId] (cỡ ngăn xếp). Trả id con mới; null nếu không thêm
+     * được (ngăn xếp không còn, đủ 10): nơi gọi giải phóng id host.
+     */
+    suspend fun addAppWidgetToStack(stackId: Long, appWidgetId: Int, provider: AppWidgetRef): Long?
 
     /** SS Task 6: thêm widget tự vẽ [kindId] (mới) vào cuối ngăn xếp [stackId]. Trả id widget mới; null nếu không thêm được. */
     suspend fun addToStack(stackId: Long, kindId: String): Long?

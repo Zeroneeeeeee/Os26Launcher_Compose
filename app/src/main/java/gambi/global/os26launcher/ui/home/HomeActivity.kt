@@ -299,7 +299,10 @@ class HomeActivity : AppCompatActivity() {
         appWidgetFlow = AppWidgetFlowController(
             this, appWidgetHost, appWidgetFlowState, appWidgetRepository,
             onCommit = { request, id ->
-                if (request.toToday) {
+                val toStack = request.toStackId
+                if (toStack != null) {
+                    viewModel.onAddAppWidgetToStack(request.provider, id, toStack) // SA Q6: "+" của Sửa ngăn xếp
+                } else if (request.toToday) {
                     viewModel.onAddTodayAppWidget(request.provider, id, wide = request.spanX >= 4) // TA: viên "+" của Today
                 } else {
                     viewModel.onAddAppWidget(request.provider, id, request.spanX, request.spanY, request.preferredPageIndex)
@@ -642,6 +645,9 @@ class HomeActivity : AppCompatActivity() {
         override fun onStackLongPressed(stackId: Long, anchor: Rect) = viewModel.onStackLongPressed(
             stackId, ScreenRect(anchor.left.roundToInt(), anchor.top.roundToInt(), anchor.right.roundToInt(), anchor.bottom.roundToInt())
         ) // SS Task 4
+        override fun onStackEditTapped(stackId: Long, anchor: Rect) = viewModel.openStackEditorAt(
+            stackId, ScreenRect(anchor.left.roundToInt(), anchor.top.roundToInt(), anchor.right.roundToInt(), anchor.bottom.roundToInt())
+        ) // SA Q10
     }
 
     /** Như `HomeActivity.handleEvent`. */
@@ -745,6 +751,7 @@ class HomeActivity : AppCompatActivity() {
             onReorder = viewModel::reorderTodayWidgets,
             onStackIntent = viewModel::stackTodayWidgets,
             onStackLongPress = viewModel::onStackLongPressed,
+            onStackEditTap = viewModel::openStackEditorAt, // SA Q10
             stackState = { stackStatesRef?.value?.get(it) },
             onStackPageChanged = viewModel::onStackPageChanged,
             onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
@@ -811,7 +818,7 @@ class HomeActivity : AppCompatActivity() {
             hideFloating = editor != null || todayModel.dragId.value != null
         ) {
             stack?.let { s -> gambi.global.os26launcher.ui.home.compose.shownChildOf(s, states[s.itemId]) }?.let { child ->
-                gambi.global.os26launcher.ui.home.compose.WidgetCardContent(child, onClick = null)
+                gambi.global.os26launcher.ui.home.compose.StackChildSnapshot(child) // SA: widget app = ảnh chụp
             }
         }
         gambi.global.os26launcher.ui.home.compose.HomeStackEditor(

@@ -48,12 +48,21 @@ object StackRelevance {
     }
 
     /**
-     * Widget nên hiện trong ngăn xếp có [children] (id, loại) đang hiện [currentId]: id có điểm cao nhất nếu cao HƠN điểm của [currentId]
-     * (nhiều id cùng cao nhất: id đứng trước), không thì [currentId]. [weatherOf] trả thời tiết của một widget Thời tiết theo id.
+     * SA Q7: điểm cố định của widget app khác (không có tín hiệu liên quan như WidgetKit) = mức nền thấp nhất của widget tự vẽ. Không bao giờ cao HƠN
+     * widget nào nên không bao giờ được xoay tới; widget tự vẽ có điểm cao hơn hẳn thì xoay đi khỏi nó.
      */
-    fun pick(children: List<Pair<Long, WidgetKind>>, currentId: Long, s: Signals, weatherOf: (Long) -> Weather?): Long {
+    const val APP_WIDGET_SCORE = 1 // = BASE_LOW (khai báo trước BASE_LOW nên không tham chiếu được)
+
+    /**
+     * Widget nên hiện trong ngăn xếp có [children] (id, loại; loại null = widget app khác, điểm [APP_WIDGET_SCORE]) đang hiện [currentId]: id có điểm
+     * cao nhất nếu cao HƠN điểm của [currentId] (nhiều id cùng cao nhất: id đứng trước), không thì [currentId]. [weatherOf] trả thời tiết của một
+     * widget Thời tiết theo id.
+     */
+    fun pick(children: List<Pair<Long, WidgetKind?>>, currentId: Long, s: Signals, weatherOf: (Long) -> Weather?): Long {
         if (children.isEmpty()) return currentId
-        val scored = children.map { (id, kind) -> id to score(kind, s, if (kind == WidgetKind.WEATHER) weatherOf(id) else null) }
+        val scored = children.map { (id, kind) ->
+            id to if (kind == null) APP_WIDGET_SCORE else score(kind, s, if (kind == WidgetKind.WEATHER) weatherOf(id) else null)
+        }
         val currentScore = scored.firstOrNull { it.first == currentId }?.second ?: Int.MIN_VALUE
         val best = scored.maxBy { it.second } // maxBy: phần tử ĐẦU trong các phần tử bằng nhau
         return if (best.second > currentScore) best.first else currentId
