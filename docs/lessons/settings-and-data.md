@@ -1,7 +1,7 @@
 # Bài học: Cài đặt và dữ liệu
 
 Nằm trong bộ bài học của dự án (mục lục: [README.md](README.md); quy ước chung: [../AGENTS.md](../AGENTS.md)). Nội dung: Màn Cài đặt, ảnh nền, đồng bộ bố cục với Room khi cài/gỡ app, catch-up lúc khởi động.
-Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đọc tài liệu / suy luận chưa kiểm chứng) và thẻ mốc như lúc ghi; xếp theo thứ tự thời gian. Plan và knowledgement gốc của mốc nằm ở [../plans/](../plans/) và [../knowledgements/](../knowledgements/) (tên file bắt đầu bằng thẻ mốc, vd `GL-glass-pass.md`). Bài học mới: điều phối thêm vào cuối file này.
+Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đọc tài liệu / suy luận chưa kiểm chứng) và thẻ mốc như lúc ghi; xếp theo thứ tự thời gian. Plan và knowledgement gốc của mốc nằm ở [../plans/](../plans) và [../knowledgements/](../knowledgements) (tên file bắt đầu bằng thẻ mốc, vd `GL-glass-pass.md`). Bài học mới: điều phối thêm vào cuối file này.
 
 ## Đồng bộ bố cục khi cài và gỡ app (M4 Task 3, 2026-10-27, đo trên Vsmart Live 4)
 
@@ -116,7 +116,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 - **(2026-11-17, đọc nguồn, CF Task 3) SQLite trên API 26 không có UPSERT** (`INSERT ... ON CONFLICT DO UPDATE` cần SQLite 3.24, Android 11+): dùng `INSERT OR IGNORE` + `UPDATE` trong `@Transaction`.
 - **(2026-11-17, quy trình, CF Task 2) Git trong VM không có `core.autocrlf`**: cây làm việc CRLF, index LF nên `git diff`/`git status` báo cả file đổi. Xem diff thật bằng `git diff --ignore-cr-at-eol`; ghi file bằng Python `newline=''` và giữ nguyên kiểu xuống dòng của file.
-- **(2026-11-17, quy tắc, CF) Thêm/đổi khóa config phải sửa `docs/config-schema.md` trong cùng commit.** `update` của repository nhóm chỉ ghi khóa có giá trị đổi; muốn ghi đủ một bộ (vd gieo kính tùy chỉnh) thì cần hàm riêng (`seedGlassCustom`).
+- **(2026-11-17, quy tắc, CF) Thêm/đổi khóa config phải sửa `docs/reference/config-schema.md` trong cùng commit.** `update` của repository nhóm chỉ ghi khóa có giá trị đổi; muốn ghi đủ một bộ (vd gieo kính tùy chỉnh) thì cần hàm riêng (`seedGlassCustom`).
 
 ## LG — ngôn ngữ app (2026-11-18)
 

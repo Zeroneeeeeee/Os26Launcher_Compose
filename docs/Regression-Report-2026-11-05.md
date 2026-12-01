@@ -1,5 +1,7 @@
 # Báo cáo hồi quy — 2026-11-05
 
+> **Lịch sử (DO 2026-12-01):** giữ để tra, không cập nhật. Mục lục: [README.md](README.md).
+
 **Bản kiểm:** `main` sau đợt 1 (GP, LC, G2c, GS, M8d) cộng nhánh dọn mã `chore/cl-cleanup-unused` (`717a69e`, PR #13), APK debug.
 **Máy:** Vsmart Live 4 (Android 11, mức kính Ép cao) và Oppo A3x (Android 14, mức kính Ép cao, 345 app). Hai máy đều không đặt Os26Launcher làm launcher mặc định.
 **Cách chạy:** script tự động trên máy thật. Mỗi lần chạm đều kiểm Os26Launcher đang ở trước, kết quả đọc từ giao diện và từ DB. Dữ liệu sao lưu trước khi chạy, trả lại sau khi chạy và đã so khớp với bản sao lưu.

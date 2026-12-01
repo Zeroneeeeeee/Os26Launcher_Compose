@@ -11,7 +11,7 @@
 **Architecture:** Mở rộng đường nạp icon duy nhất của TL2. `IconRenderer.render(drawable, sizePx, config)` giữ `flatten → [bước kiểu icon] → mask`; bước kiểu icon: *Tô màu* là một lượt `ColorMatrix` (xám hóa theo độ sáng, ánh xạ hai tông) trên ảnh đầy kín, *3D* là ba lớp gradient vẽ lên bitmap đã cắt (vẽ bằng chính path của `IconShape` nên chống răng cưa, không lòi ra góc trong suốt). Một `IconStyleSource` (`@Singleton`, data) giữ cấu hình kiểu hiện tại trong `StateFlow` lấy từ DataStore; `IconLoader` chờ giá trị thật đầu tiên rồi đọc `.value` (không đọc DataStore mỗi icon) và đưa cấu hình vào khóa cache; `IconStyleSource` tự `IconCache.clear()` khi cấu hình đổi. Màn Cài đặt thêm hàng "Kiểu icon" (+ hàng "Màu tô" khi chọn Tô màu). Làm mới các view của Home (chúng giữ cache bitmap riêng) dùng đúng mẫu `recreateIfGlassOverrideChanged` của `HomeActivity`: `recreate()` xóa cache view, ViewModel giữ trạng thái nên trang và edit mode còn nguyên. Hook đó ở pha B vì `HomeActivity` đang thuộc R1.
 
 **Tech Stack:** Kotlin, `android.graphics` (`ColorMatrixColorFilter`, `LinearGradient`, `Path`), DataStore Preferences có sẵn. Không thêm dependency.
-**Spec:** TT#12, TT#20 trong `docs/Launcher-Features.md`; `docs/plans/TL2-icon-shape.md` + `docs/knowledgements/TL2-icon-shape.md` (đường nạp icon); `docs/plans/M8a-settings.md` (hàng Cài đặt, khóa DataStore).
+**Spec:** TT#12, TT#20 trong `docs/reference/Launcher-Features.md`; `docs/plans/TL2-icon-shape.md` + `docs/knowledgements/TL2-icon-shape.md` (đường nạp icon); `docs/plans/M8a-settings.md` (hàng Cài đặt, khóa DataStore).
 
 ## Vì sao chọn thiết kế này
 

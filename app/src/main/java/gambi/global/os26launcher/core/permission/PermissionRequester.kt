@@ -95,7 +95,7 @@ fun usageAccessGranted(context: Context): Boolean {
 
 /**
  * PM R1, R5 — nhớ quyền nào ĐÃ bị người dùng từ chối rõ ràng (SharedPreferences `permission_denials`, khóa = [PermissionKind.key]; đọc đồng bộ
- * lúc bấm). Không lưu gì khác. Xem `docs/config-schema.md`.
+ * lúc bấm). Không lưu gì khác. Xem `docs/reference/config-schema.md`.
  */
 object PermissionDenials {
     private const val FILE = "permission_denials"

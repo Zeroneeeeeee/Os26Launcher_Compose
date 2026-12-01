@@ -61,7 +61,7 @@ Không còn (chủ dự án 2026-11-26: "không còn gì để chốt").
 | `domain/search/SearchCapacity.kt` (bỏ `calculateTypingCapacity`) | Sửa | 2 |
 | `core/perf/PerfSwitches.kt` (`flatSearchCards`), `core/perf/HomePerfLog.kt` (ngữ cảnh `spot`) | Sửa | 2 |
 | `tools/perf/measure-home.ps1` (kịch bản `spotlight`) | Sửa | 3 |
-| `docs/Launcher-Features.md`, `docs/lessons/search.md`, `docs/plans/BACKLOG.md`, `docs/plans/README.md`, `docs/AGENTS.md` (dòng đo hiệu năng) | Sửa | 4 |
+| `docs/reference/Launcher-Features.md`, `docs/lessons/search.md`, `docs/plans/BACKLOG.md`, `docs/plans/README.md`, `docs/AGENTS.md` (dòng đo hiệu năng) | Sửa | 4 |
 
 ## Global Constraints
 

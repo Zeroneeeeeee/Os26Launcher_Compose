@@ -9,7 +9,7 @@
 **Goal:** Ba công tắc cho Màn hình chính, áp ngay khi quay về Home, không cần khởi động lại launcher: (1) "Vuốt xuống để tìm kiếm", (2) "Nút Tìm kiếm trên màn hình" (hai hàng mới ở đầu màn 3.3 Cài đặt tìm kiếm, mục "Cách mở"), (3) "Hiện chấm trang" (màn 3.1 Lướt màn hình, tạo mới ở nhánh này, chỉ có hàng này). Mặc định giữ đúng hành vi hiện tại (cả ba bật). **"Lướt vòng" đã bỏ** (chủ dự án, 2026-11-13, xem mục "Lướt vòng"): không có hàng, không có Task.
 **Architecture:** Một repository nhỏ `HomeTogglesRepository` (cùng mẫu `SearchPreferencesRepository` và WU) giữ ba khóa DataStore. Màn Cài đặt ghi qua `HomeTogglesViewModel`. Phía Home, **một controller mới `HomeTogglesController`** thu flow bằng `lifecycleScope` rồi đẩy giá trị vào hai chỗ đang sở hữu hành vi tương ứng: `SearchPillView` (nút tìm kiếm và chấm) và `SearchOverlayController` (cổng cử chỉ vuốt xuống). Không dựng lại Activity: cả ba thứ chỉ là cờ lúc chạy.
 **Tech Stack:** View/XML, DataStore Preferences có sẵn, Hilt. Không dependency mới.
-**Spec:** `docs/Figma-Draft.md` mục 3 (màn 3.1, 3.3), `Launcher-Features.md` TT#9; plan [M8b](M8b-search.md), [M8c](M8c-search-pill.md), [PL](PL-dots-and-launch.md), [AP](AP-applib-animations.md), [LB](LB-library-back-swipe.md), `docs/report/FX7-home-gestures.md`; plan và knowledgement [G2d](G2d-settings-hub.md) (công thức thêm màn/hàng).
+**Spec:** `docs/reference/Figma-Draft.md` mục 3 (màn 3.1, 3.3), `Launcher-Features.md` TT#9; plan [M8b](M8b-search.md), [M8c](M8c-search-pill.md), [PL](PL-dots-and-launch.md), [AP](AP-applib-animations.md), [LB](LB-library-back-swipe.md), `docs/report/FX7-home-gestures.md`; plan và knowledgement [G2d](G2d-settings-hub.md) (công thức thêm màn/hàng).
 
 ## Vì sao chọn thiết kế này
 

@@ -46,7 +46,7 @@
 | `ui/widget/WidgetRenderer.kt` (`create`), `ui/home/compose/HomeWidgetCell.kt` (đếm tham chiếu hub), `ui/home/HomeViewModel.kt` (`onWidgetTapped`), `ui/home/HomeActivity.kt` (`openBatteryUsage`), `res/values/colors.xml` (`battery_ring_*`) | Sửa | 1 |
 | `ui/home/compose/HomeWidgetPicker.kt` (`FEATURED`: Pin chỗ Ảnh, Ảnh 4 × 2; tên / tiêu đề / mô tả; xem trước Pin dùng hub) | Sửa | 2 |
 | `res/values*/strings.xml` (9 file) | Sửa | 2 |
-| `docs/Launcher-Features.md`, `docs/room-schema.md` (`className = "battery"`), `docs/project_structure.md`, `lessons/widgets.md`, `plans/BACKLOG.md` | Sửa | 3 |
+| `docs/reference/Launcher-Features.md`, `docs/reference/room-schema.md` (`className = "battery"`), `docs/reference/project_structure.md`, `lessons/widgets.md`, `plans/BACKLOG.md` | Sửa | 3 |
 
 ## Global Constraints
 

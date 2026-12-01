@@ -20,7 +20,7 @@
 - `IconGridView` và `DockView` quyết định ô nào được cấp kính, theo kiểu icon và `GlassBudget`.
 
 **Tech Stack:** Kotlin, View/Canvas, `ColorMatrixColorFilter`, `BitmapShader`. Không dependency mới.
-**Spec:** `docs/LauncherOS-LiquidGlass-RE.md` (mục 2 "Icons", mục 3 bảng tham số, mục 4 "Áp dụng cho Os26Launcher").
+**Spec:** `docs/research/LauncherOS-LiquidGlass-RE.md` (mục 2 "Icons", mục 3 bảng tham số, mục 4 "Áp dụng cho Os26Launcher").
 
 ---
 
@@ -106,7 +106,7 @@ Tách phần dựng `ColorMatrix` theo khoảng màu ra khỏi `tintGlyphTile` *
 | `app/src/main/java/gambi/global/os26launcher/core/glass/GlassBudget.kt`, `.../core/glass/GlassEnvironment.kt` | Sửa: `maxIconPlatesPerPage`, `iconPlatesPerPage` | Có | 4 |
 | `app/src/main/java/gambi/global/os26launcher/ui/home/view/IconGridView.kt`, `.../ui/home/view/DockView.kt` | Sửa: `glassIcons`, `glassIconIds`, truyền `plate` | Không | 4 |
 | `app/src/main/java/gambi/global/os26launcher/ui/home/controller/HomePagerController.kt`, `.../ui/home/controller/DockController.kt` | Sửa: gán `glassIcons` | Không | 4 |
-| `docs/plans/GI-glass-icons.md`, `docs/LauncherOS-LiquidGlass-RE.md`, `docs/knowledgements/GI-glass-icons.md` | Tạo | Không | 0, 6 |
+| `docs/plans/GI-glass-icons.md`, `docs/research/LauncherOS-LiquidGlass-RE.md`, `docs/knowledgements/GI-glass-icons.md` | Tạo | Không | 0, 6 |
 
 **Không sửa:** `GlassPolicy.kt`, `GlassRole.kt`, `RealGlassSurface.kt`, `StaticBlurSurface.kt`, widget G2c, schema, plan LQ.
 
@@ -128,7 +128,7 @@ Tách phần dựng `ColorMatrix` theo khoảng màu ra khỏi `tintGlyphTile` *
 ## Tasks
 
 ### GI1 — Kiểu icon Kính
-- [ ] **Task 0 — Plan + spec.** File này và `docs/LauncherOS-LiquidGlass-RE.md`. Commit `docs: add GI plan and Launcher OS glass analysis`.
+- [ ] **Task 0 — Plan + spec.** File này và `docs/research/LauncherOS-LiquidGlass-RE.md`. Commit `docs: add GI plan and Launcher OS glass analysis`.
 - [ ] **Task 1 — `IconStyle.GLASS` + renderer + Cài đặt.** Theo mục "IconStyle.GLASS" và "IconRenderer". Màu `icon_glass_plate` thêm ở task này. Build xanh. Commit `feat: add glass icon style with white glyphs`.
 - [ ] **Task 2 — `BackdropBlurDrawable.shapePath`.** Theo mục cùng tên. Mọi nơi gọi cũ không đặt `shapePath`, nên không đổi. Build xanh. Commit `feat: let in-place glass follow a custom path`.
 - [ ] **Task 3 — Kính sau icon trong `IconCellView`.** Theo mục cùng tên. Thêm màu `icon_glass_tint`, `icon_glass_border`, `icon_glass_flat`, khởi đầu bằng giá trị của `gl_cell_*`. Build xanh. Commit `feat: draw a glass plate behind app icons`.
@@ -149,5 +149,5 @@ Tách phần dựng `ColorMatrix` theo khoảng màu ra khỏi `tintGlyphTile` *
 ## Nhật ký
 | Ngày | Task | Việc đã làm | Commit | Ghi chú |
 |---|---|---|---|---|
-| 2026-11-10 | Phân tích | REA/JADX trên APK Launcher OS 7.0.1 lấy từ SM-A176B qua adb; viết `docs/LauncherOS-LiquidGlass-RE.md` | — | Chỉ phân tích tĩnh |
+| 2026-11-10 | Phân tích | REA/JADX trên APK Launcher OS 7.0.1 lấy từ SM-A176B qua adb; viết `docs/research/LauncherOS-LiquidGlass-RE.md` | — | Chỉ phân tích tĩnh |
 | 2026-11-10 | 0 | Viết plan | — | Chờ chủ dự án duyệt |

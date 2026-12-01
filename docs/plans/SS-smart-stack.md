@@ -95,12 +95,12 @@ Một lớp phủ riêng trong cửa sổ Home (như bảng thư mục), dùng c
 
 ## Task (mỗi task một commit, báo cáo xong từng task)
 
-- [x] **Task 1 — Dữ liệu Home.** `WidgetStackEntity` + DAO, `MIGRATION_3_4`, `itemType = 5`; domain `PlacedStack(itemId, position, children, currentChildId, smartRotate)`; `LayoutRepository` + `LayoutReconciler`: tạo ngăn xếp, thêm vào ngăn xếp, đổi thứ tự, xóa con (giải tán), xóa ngăn xếp, đặt widget đang hiện, công tắc. Rà MỌI chỗ đang hiểu "`container > 0` là thư mục" và mọi `when` trên `PlacedItem` / guard `PlacedWidgetBase` (bài học G2c); liệt kê trong Nhật ký. Cập nhật `docs/room-schema.md`.
+- [x] **Task 1 — Dữ liệu Home.** `WidgetStackEntity` + DAO, `MIGRATION_3_4`, `itemType = 5`; domain `PlacedStack(itemId, position, children, currentChildId, smartRotate)`; `LayoutRepository` + `LayoutReconciler`: tạo ngăn xếp, thêm vào ngăn xếp, đổi thứ tự, xóa con (giải tán), xóa ngăn xếp, đặt widget đang hiện, công tắc. Rà MỌI chỗ đang hiểu "`container > 0` là thư mục" và mọi `when` trên `PlacedItem` / guard `PlacedWidgetBase` (bài học G2c); liệt kê trong Nhật ký. Cập nhật `docs/reference/room-schema.md`.
 - [x] **Task 2 — `StackPlanner`** (vùng giữa, `canStack`, giới hạn 10) dùng chung Home / Today.
 - [x] **Task 3 — Kéo thả Home.** `HomeDragState`: hover gộp widget (vùng giữa, cùng cỡ) tách khỏi đổi chỗ WS; hiệu ứng lớp kính phóng to; thả ghi gộp; thả thẻ từ bảng chọn vào ngăn xếp.
 - [x] **Task 4 — Hiển thị Home.** `StackCell` (pager dọc, cắt khung thẻ, chấm, cử chỉ thắng Spotlight), chạm / nhấn giữ / menu, dấu "−" xóa ngăn xếp, ảnh kéo của ngăn xếp.
 - [x] **Task 5 — Chế độ Sửa ngăn xếp** (D9): mục "Sửa ngăn xếp" trong menu nhấn giữ; lớp phủ riêng (nền mờ, phóng ra giữa như mở thư mục, rung); danh sách dọc có "−", tên, chấm; "+" mở thẳng bảng chọn widget và thêm vào ngăn xếp; "Xong"; nút Xoay vòng thông minh; đổi thứ tự bằng kéo; thoát thu về đúng khung. Chuỗi hiển thị đủ 9 file `strings.xml`.
-- [x] **Task 6 — Today.** Định dạng DataStore mới (đọc được chuỗi cũ, ghi `docs/config-schema.md`), gộp khi kéo trong chế độ sửa Today, vẽ ngăn xếp trong lưới Today, cử chỉ thắng cuộn Today, dùng lại chế độ Sửa ngăn xếp (vào từ menu nhấn giữ trên Today).
+- [x] **Task 6 — Today.** Định dạng DataStore mới (đọc được chuỗi cũ, ghi `docs/reference/config-schema.md`), gộp khi kéo trong chế độ sửa Today, vẽ ngăn xếp trong lưới Today, cử chỉ thắng cuộn Today, dùng lại chế độ Sửa ngăn xếp (vào từ menu nhấn giữ trên Today).
 - [x] **Task 7 — Xoay vòng thông minh.** `StackRelevance`, kích hoạt (Home resume, lật tới trang, mở Today), chặn khi vừa vuốt tay, lưu `currentChildId` / `manualAt`.
 - [x] **Task 8 — Kiểm trên máy và tài liệu.** Live 4 (API 30, kính mờ tĩnh) và Oppo (API 34, kính thật); bài học `docs/lessons/widgets.md`, `drag-and-layout.md`; đánh dấu Xong khi chủ dự án kiểm ổn.
 

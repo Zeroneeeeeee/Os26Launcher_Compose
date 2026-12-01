@@ -3,7 +3,7 @@ package gambi.global.os26launcher.domain.config
 /**
  * CF — nhóm "Màn hình nền" (3.1–3.4). Ba công tắc đầu là `HomeToggles` cũ (HT): mặc định bật hết = hành vi trước HT.
  * [swipeDownSearch]: vuốt xuống ở giữa màn hình mở tìm kiếm. [searchPill]: nút "Tìm kiếm" phía trên Dock. [pageDots]: chấm chỉ vị trí trang.
- * `docs/config-schema.md` mục 3.3.
+ * `docs/reference/config-schema.md` mục 3.3.
  */
 data class HomeScreenConfig(
     val pageDots: Boolean = true,

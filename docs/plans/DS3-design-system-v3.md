@@ -12,7 +12,7 @@
 
 **Tech Stack:** Kotlin, Views/XML, Material Components 1.14.0 (đã có), AppCompat 1.8.0 (đã có). **Không dependency mới.** Thêm 4 file font Be Vietnam Pro (OFL) vào `res/font`.
 
-**Spec:** `docs/Figma-Draft.md` mục 2 và mục 4 (V1: v3 là thiết kế chính thức). Figma v3 trang "v3 · Thiết kế mới": section **v3 · Components** (`302:3330`) và Figma styles của file (`Core/*`, `v3/*`, kiểu chữ), đọc bằng `figma-bridge` 2026-11-16. Không có mục TT# trong `Launcher-Features.md`. Yêu cầu của chủ dự án (2026-11-16): plan gồm cả bước nhập màu, quy ước padding/margin chung và mọi thành phần nền (dialog, switch, progress bar, ...).
+**Spec:** `docs/reference/Figma-Draft.md` mục 2 và mục 4 (V1: v3 là thiết kế chính thức). Figma v3 trang "v3 · Thiết kế mới": section **v3 · Components** (`302:3330`) và Figma styles của file (`Core/*`, `v3/*`, kiểu chữ), đọc bằng `figma-bridge` 2026-11-16. Không có mục TT# trong `Launcher-Features.md`. Yêu cầu của chủ dự án (2026-11-16): plan gồm cả bước nhập màu, quy ước padding/margin chung và mọi thành phần nền (dialog, switch, progress bar, ...).
 
 ## Vì sao chọn thiết kế này
 

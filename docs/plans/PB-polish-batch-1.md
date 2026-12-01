@@ -36,7 +36,7 @@
 | `ui/settings/GeneralSettingsScreen.kt`, `SettingsViewModel.kt`, `SettingsUiState.kt`, `SettingsRow.kt`, `ui/home/controller/SystemBarsController.kt`, `ui/home/HomeActivity.kt` | công tắc + áp ẩn thanh | 4 |
 | `ui/widget/WeatherWidgetRenderers.kt` | bố cục mới (nền kính giữ nguyên) | 5 |
 | `res/values*/strings.xml` (9 file) | chuỗi mới / đổi / bỏ | 2–5 |
-| `docs/config-schema.md` | `navBarHidden` thành "đã dùng" | 4 |
+| `docs/reference/config-schema.md` | `navBarHidden` thành "đã dùng" | 4 |
 
 ## Review Focus
 - Task 2: hàng `Switch` không được bind lại thành tắt rồi bật nháy khi đang chờ hộp quyền (`rerender` sau kết quả).

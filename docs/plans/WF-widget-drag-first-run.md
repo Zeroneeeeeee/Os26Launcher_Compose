@@ -44,7 +44,7 @@
 | `ui/home/compose/HomeRecentsWidget.kt` (`LocalHomeRecents`, widget trên lưới), `ui/home/compose/HomeWidgetCell.kt`, `ui/home/HomeActivity.kt` (cung cấp dữ liệu; `dispatchTouchEvent` bỏ qua bộ vuốt khi bảng chọn mở) | Tạo / Sửa | 1 |
 | `domain/usecase/BuildDefaultLayoutUseCase.kt` (ô bị chiếm trên trang 1, app ghim đầu) | Sửa | 2 |
 | `data/layout/LayoutReconciler.kt` (`seedIfEmpty` ghi 2 widget + ghim app launcher) | Sửa | 2 |
-| `docs/Launcher-Features.md`, `docs/room-schema.md` (nếu cần), `lessons/*` | Sửa | 3 |
+| `docs/reference/Launcher-Features.md`, `docs/reference/room-schema.md` (nếu cần), `lessons/*` | Sửa | 3 |
 
 ## Global Constraints
 

@@ -62,7 +62,7 @@
 ### Task 2: Ảnh + nguồn nền PRESET ✅
 - Thêm ảnh theo quyết định 2 (Claude chuyển đổi, đặt tệp). `app/build.gradle.kts`: thêm các ảnh WI vào `checkNoStoreTestWallpaper.testWallpapers`.
 - `ui/wallpaper/WallpaperPresets.kt` (mới): `data class WallpaperPreset(id: String, @StringRes name, @DrawableRes full, @DrawableRes thumb, isNew)`, `object WallpaperPresets { list; fun of(id): WallpaperPreset? }`.
-- `AppearanceConfig.wallpaperPreset: String?` + khóa DataStore `wallpaper_preset` (`ConfigKeys`, repository), ghi vào `docs/config-schema.md`.
+- `AppearanceConfig.wallpaperPreset: String?` + khóa DataStore `wallpaper_preset` (`ConfigKeys`, repository), ghi vào `docs/reference/config-schema.md`.
 - `data/backdrop/PresetBackdropSource.kt` (mới) + nhánh `PRESET` trong `BackdropRepositoryImpl` (`backdropVersion` riêng mỗi preset để Home nạp lại).
 - Kiểm: chưa có UI chọn; Task 3/4 kiểm cùng.
 
@@ -85,12 +85,12 @@
 - Kiểm: mở app bằng icon lần đầu → Onboarding → "Vào Cài đặt" → trang chủ Cài đặt, Back thoát app (không có Cài đặt thứ hai); Onboarding mở từ Home → "Vào Cài đặt" → Cài đặt, Back về Home.
 
 ### Task 5: Docs ✅
-- `docs/AGENTS.md` mục "Trước khi phát hành": thêm 5/6 ảnh WI vào việc xóa ảnh Apple. `docs/project_structure.md`, `docs/config-schema.md`, `docs/Figma-Draft.md` (0.3, 2.2).
+- `docs/AGENTS.md` mục "Trước khi phát hành": thêm 5/6 ảnh WI vào việc xóa ảnh Apple. `docs/reference/project_structure.md`, `docs/reference/config-schema.md`, `docs/reference/Figma-Draft.md` (0.3, 2.2).
 - Báo chủ dự án xóa 6 ảnh gốc trong `docs/` (đã chuyển vào `res/`) nếu không cần giữ.
 
 ## Nhật ký
 
-- 2026-11-18: Task 1–4 code (một mạch). Tệp mới: `core/wallpaper/WallpaperPresets.kt`, `data/backdrop/ResourceBackdropLoader.kt` (tách phần giải mã của `DefaultBackdropSource`), 10 ảnh `res/drawable-nodpi/wi_wallpaper_{1..5}{,_thumb}.webp`. Sửa: `AppearanceConfig` + `ConfigKeys` + `AppearanceRepositoryImpl` (`wallpaper_preset`), `ThemePresets.applyPreset` (quyết định 6), `BackdropRepositoryImpl` (nhánh PRESET), `DefaultLauncherPromptController`, `WallpaperTileView` (`setImage`, viền ở foreground), `SettingsRow/Adapter/UiState/ViewModel`, `WallpaperSettingsScreen`, `OnboardingCatalog` (bỏ `WallpaperSwatches`), `OnboardingPages`, `OnboardingViewModel`, `build.gradle.kts` (`checkNoStoreTestWallpaper`), 9 `strings.xml` (thêm `wallpaper_preset_*`, `default_prompt_set`; đổi `wallpaper_color_confirm_message`; bỏ `onboarding_wallpaper_theme/lagoon/night_bloom/sunset/prism/deep_blue`), `docs/config-schema.md`. Chờ chủ dự án xóa `ui/wallpaper/WallpaperPlaceholders.kt` (không còn dùng, giữ lại thì build lỗi).
+- 2026-11-18: Task 1–4 code (một mạch). Tệp mới: `core/wallpaper/WallpaperPresets.kt`, `data/backdrop/ResourceBackdropLoader.kt` (tách phần giải mã của `DefaultBackdropSource`), 10 ảnh `res/drawable-nodpi/wi_wallpaper_{1..5}{,_thumb}.webp`. Sửa: `AppearanceConfig` + `ConfigKeys` + `AppearanceRepositoryImpl` (`wallpaper_preset`), `ThemePresets.applyPreset` (quyết định 6), `BackdropRepositoryImpl` (nhánh PRESET), `DefaultLauncherPromptController`, `WallpaperTileView` (`setImage`, viền ở foreground), `SettingsRow/Adapter/UiState/ViewModel`, `WallpaperSettingsScreen`, `OnboardingCatalog` (bỏ `WallpaperSwatches`), `OnboardingPages`, `OnboardingViewModel`, `build.gradle.kts` (`checkNoStoreTestWallpaper`), 9 `strings.xml` (thêm `wallpaper_preset_*`, `default_prompt_set`; đổi `wallpaper_color_confirm_message`; bỏ `onboarding_wallpaper_theme/lagoon/night_bloom/sunset/prism/deep_blue`), `docs/reference/config-schema.md`. Chờ chủ dự án xóa `ui/wallpaper/WallpaperPlaceholders.kt` (không còn dùng, giữ lại thì build lỗi).
 - 2026-11-18: Task 5 docs (`AGENTS.md`, `config-schema.md`, `project_structure.md`, `Figma-Draft.md`). Chủ dự án kiểm Task 1–4, 6: ổn. Đóng plan.
 - 2026-11-18: Ghi chú lỗi Gần đây (Live 4): lỗi về launcher Vsmart xuất hiện lại trong lúc làm WI, sau Task 6 chưa tái hiện được; theo dõi riêng, không thuộc plan này.
 - 2026-11-18: Task 6 code. Hoàn tác `AndroidManifest.xml` (bỏ comment tạm khối `ControlCenterService` dùng cho APK ký tạm).

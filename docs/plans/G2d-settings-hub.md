@@ -12,7 +12,7 @@
 
 **Tech Stack:** Kotlin, Views/XML, Hilt, DataStore. Không dependency mới, không đổi Room, không đổi `HomeActivity`.
 
-**Spec:** `docs/Figma-Draft.md` mục 3–6 (nằm ở docs PR #46, **chưa có trên `main`**: nhánh này phụ thuộc PR đó để link docs đúng) + `docs/plans/M8a-settings.md` (cách dựng màn Cài đặt) + `docs/plans/GS-glass-settings.md` (khối kính tùy chỉnh). Không có mục TT# riêng trong `Launcher-Features.md`.
+**Spec:** `docs/reference/Figma-Draft.md` mục 3–6 (nằm ở docs PR #46, **chưa có trên `main`**: nhánh này phụ thuộc PR đó để link docs đúng) + `docs/plans/M8a-settings.md` (cách dựng màn Cài đặt) + `docs/plans/GS-glass-settings.md` (khối kính tùy chỉnh). Không có mục TT# riêng trong `Launcher-Features.md`.
 
 ## Vì sao chọn thiết kế này
 

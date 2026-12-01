@@ -42,7 +42,7 @@
 ## Global Constraints
 
 - Chuỗi người dùng thấy: thêm/sửa đủ 9 file `values*/strings.xml` (en, es, hi, in, ja, ko, pt, th, vi).
-- Thêm/đổi/bỏ khóa cấu hình: sửa `docs/config-schema.md` trong CÙNG commit (`AGENTS.md`).
+- Thêm/đổi/bỏ khóa cấu hình: sửa `docs/reference/config-schema.md` trong CÙNG commit (`AGENTS.md`).
 - Không đụng luồng "đặt launcher mặc định" (hero card, bước 0.4, lời nhắc ở Home).
 - Commit message tiếng Anh không dấu, kết thúc bằng dòng attribution.
 
@@ -73,13 +73,13 @@
 
 ### Task 2: Bỏ màn theme, preset, cờ nổi 3D
 
-**Files:** xóa toàn bộ danh sách "Xóa"; sửa phần còn lại của "Vùng file"; `docs/config-schema.md`.
+**Files:** xóa toàn bộ danh sách "Xóa"; sửa phần còn lại của "Vùng file"; `docs/reference/config-schema.md`.
 
 - [x] **Step 1:** Cài đặt: bỏ hàng `hub_theme` (`SettingsHubScreen`), `SettingsScreenId.THEME` + dòng giữ chỗ (R5), `themeId` ở `SettingsUiState`/`SettingsViewModel`/`SettingsRow.LauncherCard`; Hero Card theo R4; hộp chọn kiểu icon hiện cả `TRANSPARENT` (R3); `onIconStyleChosen` chỉ ghi `iconStyle`.
 - [x] **Step 2:** Cấu hình: bỏ `ThemeId` (`ConfigEnums`), `AppearanceConfig.themeId`, `iconBevel`, khóa `THEME_ID`, `ICON_BEVEL` (`ConfigKeys`, `AppearanceRepositoryImpl`).
 - [x] **Step 3:** Icon: bỏ `IconStyleKey.bevel` + `bevelFor`; `IconRenderer` chỉ nổi khi `THREE_D`; bỏ phần `+bevel`/`|bevel` trong khóa cache (`IconCache`, `IconLoader`); `IconStyleSource`, `HomeViewModel`, `IconStylePreviewViewModel`, `IconStyleChoicesViewModel` bỏ trường nổi.
 - [x] **Step 4:** Manifest (main: `ThemeSettingsActivity`; debug: `ThemeDebugReceiver`); xóa file; bỏ chuỗi `settings_hub_theme`, `settings_theme_*`, `onboarding_theme_*`, `settings_launcher_card_custom` × 9.
-- [x] **Step 5:** `docs/config-schema.md`: bỏ hai dòng khóa, cột/ghi chú "Theme ghi" và mục áp theme.
+- [x] **Step 5:** `docs/reference/config-schema.md`: bỏ hai dòng khóa, cột/ghi chú "Theme ghi" và mục áp theme.
 - [x] **Step 6:** Rà Review Focus 1 bằng grep (= 0 kết quả). Commit `refactor: remove theme presets screen and icon bevel flag`.
 
 ### Task 3: Docs

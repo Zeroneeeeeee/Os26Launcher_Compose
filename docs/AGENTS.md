@@ -12,6 +12,7 @@ File ghi lại kinh nghiệm triển khai tính năng, fix bug và viết docs, 
 - Docs trong `plans/`, `knowledgements/`, `report/`, `lessons/` là lịch sử: giữ nguyên, kể cả đường dẫn `E:\SourceTree\IosLauncher` bên trong.
 - **Tra plan và việc còn lại (DC, 2026-11-25):** mục lục `plans/README.md` (plan Compose đang mở / đã xong, plan lịch sử XML); việc chưa làm ghi một dòng ở `plans/BACKLOG.md`, chỉ tạo plan mới khi bắt đầu làm một mục đã duyệt. Không di chuyển file plan (hơn 300 đường dẫn `plans/…` trong docs và code).
 - **Kính dưới API 31 (chủ dự án 2026-11-25):** chỉ dùng kính mờ tĩnh (PG3, `DsFrosted.kt`) cho qua; không đầu tư thêm hiệu ứng cho máy dưới Android 12, tập trung cải thiện kính cho API 31+.
+- **Bố cục `docs/` (DO, chủ dự án 2026-12-01):** mục lục chung `README.md`; tài liệu đặc tả hiện hành ở `reference/` (`Launcher-Features.md`, `project_structure.md`, `room-schema.md`, `config-schema.md`, `Figma-Draft.md`); phân tích ngược app mẫu ở `research/`; tài liệu lịch sử (`LiquidGlass-*.md`, `MultiAgent-Workflow.md`, `Regression-Report-*.md`, `knowledgements/`, `report/`) giữ chỗ, có dòng đánh dấu ở đầu. Dời file trong `docs/` thì sửa link bằng script tính lại đường dẫn tương đối (cả file chứa link lẫn file đích) và chuỗi `docs/<tên>.md` trong comment code; kiểm bằng cách đếm link hỏng trước / sau (mốc 2026-12-01: 35, toàn bộ là mẫu `<ID>-<slug>`, code PowerShell, plan chỉ có ở repo XML).
 
 ## Mục lục bài học (đọc theo chủ đề)
 
@@ -27,9 +28,9 @@ File này chỉ giữ cái mọi agent cần mỗi lần. Bài học theo mốc 
 | Icon và danh sách app | [lessons/icons-and-app-list.md](lessons/icons-and-app-list.md) |
 | Quyền, hiển thị app và kiểm trên máy thật | [lessons/permissions-and-device-testing.md](lessons/permissions-and-device-testing.md) |
 | Home, pager và hoạt ảnh | [lessons/home-pager-animation.md](lessons/home-pager-animation.md) |
-| Cài đặt và dữ liệu | [lessons/settings-and-data.md](lessons/settings-and-data.md). Khóa config, kho, mặc định (preset theme đã bỏ ở TR 2026-11-26): [config-schema.md](config-schema.md) (CF 2026-11-17): **thêm/đổi/bỏ khóa phải sửa file đó trong cùng commit** |
+| Cài đặt và dữ liệu | [lessons/settings-and-data.md](lessons/settings-and-data.md). Khóa config, kho, mặc định (preset theme đã bỏ ở TR 2026-11-26): [config-schema.md](reference/config-schema.md) (CF 2026-11-17): **thêm/đổi/bỏ khóa phải sửa file đó trong cùng commit** |
 | Hệ thống thiết kế v3 (`core/designsystem`, token `ds_*`, bề mặt kính, lint API 26–27) | [lessons/design-system.md](lessons/design-system.md) |
-| Đọc thiết kế Figma (MCP chính thức không có quyền; dùng `figma-bridge`, id trang khác id frame, giải mã ảnh base64) | [Figma-Draft.md](Figma-Draft.md) mục 1 (2026-11-16, đo được) |
+| Đọc thiết kế Figma (MCP chính thức không có quyền; dùng `figma-bridge`, id trang khác id frame, giải mã ảnh base64) | [Figma-Draft.md](reference/Figma-Draft.md) mục 1 (2026-11-16, đo được) |
 
 Bài học mới: Claude chép thẳng vào cuối file chủ đề đúng ở `docs/lessons/` khi chốt plan (xem [Workflow.md](Workflow.md) bước 7).
 

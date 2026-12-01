@@ -99,7 +99,7 @@ Không có ngôn ngữ RTL nào (chủ dự án 2026-11-18: không làm RTL).
 | `ui/settings/SettingsRow.kt`, `SettingsAdapter.kt`, `SettingsScreen.kt`, `SettingsHubScreen.kt`, `SettingsCardDecoration.kt` | Sửa | hàng tìm kiếm, radio chữ động, đăng ký màn, giá trị hàng trang chủ |
 | Chỗ dùng context không phải Activity (Task 4) | Sửa | danh sách ở Task 4 |
 | `ui/onboarding/OnboardingPages.kt`, `res/layout/onboarding_welcome.xml` | Sửa | chip |
-| `docs/config-schema.md`, `docs/Figma-Draft.md`, `docs/project_structure.md`, `docs/lessons/settings-and-data.md`, `docs/AGENTS.md` | Sửa | Task 8 |
+| `docs/reference/config-schema.md`, `docs/reference/Figma-Draft.md`, `docs/reference/project_structure.md`, `docs/lessons/settings-and-data.md`, `docs/AGENTS.md` | Sửa | Task 8 |
 | `ui/library/AppLibraryViewModel.kt`, `AppLibraryActivity.kt`, `data/backdrop/WallpaperApplier.kt`, `BackdropRepositoryImpl.kt`, `ui/settings/WeatherPreviewMock.kt`, `SettingsActivity.kt` | Sửa | Task 2, 3, 4 |
 
 ## Global Constraints

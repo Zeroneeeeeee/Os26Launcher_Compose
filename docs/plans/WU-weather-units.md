@@ -11,7 +11,7 @@
 **Architecture:** Dữ liệu thời tiết luôn lưu và truyền ở **°C chính xác (Double)**, đơn vị chỉ là cách hiển thị: một enum `TemperatureUnit` ở domain có hàm `display(tempC: Double): Int` làm tròn ở bước cuối. Lựa chọn lưu trong DataStore qua một repository riêng của thời tiết (`WeatherPreferencesRepository`, cùng mẫu `SearchPreferencesRepository`). Màn `WeatherSettingsScreen` (một hàng "Đơn vị nhiệt độ", hộp thoại chọn một) đăng ký vào ô 1.4 của bảng màn G2d. `WeatherWidgetHub` thu flow đơn vị và gọi `WidgetTicker.tickNow()` khi đổi, như đang làm với `WeatherRepository.state`.
 
 **Tech Stack:** không dependency mới. Kotlin, DataStore Preferences (đã có), Hilt.
-**Spec:** màn 1.4 trong `docs/Figma-Draft.md` (mục 3, 4, 6; quyết định FD2, FD6); nền kỹ thuật G3e (`plans/G3e-weather-widget.md`, `knowledgements/G3e-weather-widget.md`); công thức thêm màn/hàng ở `plans/G2d-settings-hub.md`.
+**Spec:** màn 1.4 trong `docs/reference/Figma-Draft.md` (mục 3, 4, 6; quyết định FD2, FD6); nền kỹ thuật G3e (`plans/G3e-weather-widget.md`, `knowledgements/G3e-weather-widget.md`); công thức thêm màn/hàng ở `plans/G2d-settings-hub.md`.
 
 ## Hiện trạng đã đọc (đọc code, 2026-11-12, `main` @ b76f4bb)
 

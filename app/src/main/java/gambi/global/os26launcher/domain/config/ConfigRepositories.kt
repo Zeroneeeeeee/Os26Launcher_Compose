@@ -4,7 +4,7 @@ import gambi.global.os26launcher.domain.model.GlassCustom
 import kotlinx.coroutines.flow.Flow
 
 /**
- * CF — hợp đồng chung của mọi nhóm config trong DataStore `launcher_settings` (`docs/config-schema.md` mục 1).
+ * CF — hợp đồng chung của mọi nhóm config trong DataStore `launcher_settings` (`docs/reference/config-schema.md` mục 1).
  * [config] đã `distinctUntilChanged`, lỗi đọc file trả mặc định. [update] = một `DataStore.edit`: đọc giá trị hiện tại, áp [transform],
  * chỉ ghi khóa có giá trị đổi (khóa chưa từng chỉnh vẫn vắng); trả về SAU KHI ghi xong.
  */

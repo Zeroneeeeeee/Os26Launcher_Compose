@@ -8,7 +8,7 @@
 
 **Tech Stack:** View/XML (B1), Canvas tự vẽ như `PageIndicatorView`/`IconCellView`, `ValueAnimator`. Không thêm dependency, không đổi schema Room/DataStore.
 
-**Spec:** `docs/Launcher-Features.md` TT#9 + `docs/project_structure.md` (dòng M8c: "thành chấm khi đang lướt, về ô tìm kiếm khi dừng") + plan [M8b-search.md](M8b-search.md) (lớp tìm kiếm mà pill mở). Hành vi chi tiết bên dưới là **giả định của tôi từ mô tả đó** — mục "Quyết định đã chốt" đánh dấu ô nào cần bạn xác nhận.
+**Spec:** `docs/reference/Launcher-Features.md` TT#9 + `docs/reference/project_structure.md` (dòng M8c: "thành chấm khi đang lướt, về ô tìm kiếm khi dừng") + plan [M8b-search.md](M8b-search.md) (lớp tìm kiếm mà pill mở). Hành vi chi tiết bên dưới là **giả định của tôi từ mô tả đó** — mục "Quyết định đã chốt" đánh dấu ô nào cần bạn xác nhận.
 
 ## Quyết định đã chốt
 
@@ -96,7 +96,7 @@
 ### Task 3: Đóng M8c — rà Review Focus, đồng bộ tài liệu [HOÀN THÀNH 2026-10-30]
 
 **Files:**
-- Modify (tài liệu): `docs/Launcher-Features.md` (TT#9: M8c đã có gì, còn lại gì), `docs/project_structure.md` (dòng M8c ✅, cây `ui/home/view/SearchPillView`, đoạn "Tệp thêm ở M8c"), `docs/AGENTS.md`, file này.
+- Modify (tài liệu): `docs/reference/Launcher-Features.md` (TT#9: M8c đã có gì, còn lại gì), `docs/reference/project_structure.md` (dòng M8c ✅, cây `ui/home/view/SearchPillView`, đoạn "Tệp thêm ở M8c"), `docs/AGENTS.md`, file này.
 
 - [x] **Step 1: Rà Review Focus** — bảng bằng chứng như M8b: mỗi dòng nêu kịch bản, máy, kết quả; ca chỉ được bảo vệ bằng code mà chưa ai kiểm tay thì ghi rõ.
 - [x] **Step 2: Đồng bộ tài liệu** như danh sách Files; ghi giới hạn đã biết (đứng yên không hiện chấm nếu D1 giữ nguyên; pill chưa dùng kính) và việc để sau (kính cho pill, Dashboard, gợi ý/app gần đây).

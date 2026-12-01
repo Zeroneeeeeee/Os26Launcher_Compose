@@ -40,7 +40,7 @@ chạm ngoài). Việc "lấy vị trí một lần rồi ghi làm vị trí t�
 **Tạo:** `core/permission/PermissionRequester.kt` (+ `PermissionKind`, `PermissionDenials`, `showPermissionBlockedDialog`, `openAppDetailsSettings`),
 `domain/usecase/UpdateAutoPlaceUseCase.kt`.
 **Sửa:** `core/designsystem/compose/DsDialogs.kt` (`DsAlertDialog(dismissOnClickOutside)`), `ui/home/HomeActivity.kt` (widget thời tiết, quyền Danh bạ
-của Spotlight), `ui/settings/LocationSettingsScreen.kt`, `LocationSettingsViewModel.kt`, `SearchSettingsScreen.kt`, `strings.xml` × 9, `docs/config-schema.md`.
+của Spotlight), `ui/settings/LocationSettingsScreen.kt`, `LocationSettingsViewModel.kt`, `SearchSettingsScreen.kt`, `strings.xml` × 9, `docs/reference/config-schema.md`.
 
 ## Global Constraints
 

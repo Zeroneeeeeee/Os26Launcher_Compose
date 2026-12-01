@@ -1,7 +1,7 @@
 package gambi.global.os26launcher.domain.config
 
 /**
- * CF — enum của các trường config mới (`docs/config-schema.md`). Lưu bằng `name`; đọc bằng [enumFromName]: tên lạ hoặc null rơi về mặc
+ * CF — enum của các trường config mới (`docs/reference/config-schema.md`). Lưu bằng `name`; đọc bằng [enumFromName]: tên lạ hoặc null rơi về mặc
  * định, không crash Flow (cùng nguyên tắc `IconStyle.fromName`). Thêm giá trị mới thì thêm vào CUỐI để dữ liệu cũ vẫn đọc được.
  */
 inline fun <reified E : Enum<E>> enumFromName(name: String?, default: E): E =

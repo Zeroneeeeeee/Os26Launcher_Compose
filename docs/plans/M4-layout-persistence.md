@@ -8,11 +8,11 @@
 
 **Goal:** Bố cục lưới và dock được lưu xuống Room, sống qua lần khởi động lại, và tự đồng bộ khi người dùng cài hoặc gỡ app — kể cả khi việc đó xảy ra lúc launcher không chạy.
 
-**Architecture:** Ba bảng Room theo [room-schema.md](../room-schema.md). DB lưu **vị trí**, không lưu danh sách hay nhãn app — nhãn vẫn lấy sống từ `AppRepository` và được ghép vào vị trí lúc đọc. `LayoutReconciler` là nơi duy nhất chứa thuật toán seed / thêm / xóa / dồn ô, tách khỏi `LayoutRepositoryImpl` để đọc được.
+**Architecture:** Ba bảng Room theo [room-schema.md](../reference/room-schema.md). DB lưu **vị trí**, không lưu danh sách hay nhãn app — nhãn vẫn lấy sống từ `AppRepository` và được ghép vào vị trí lúc đọc. `LayoutReconciler` là nơi duy nhất chứa thuật toán seed / thêm / xóa / dồn ô, tách khỏi `LayoutRepositoryImpl` để đọc được.
 
 **Tech Stack:** Room 2.8.5 (`room-runtime`, `room-ktx`, `room-compiler` qua KSP 2.3.11), coroutines `Flow` + `withTransaction`, Hilt, View/XML. Không Compose (B1).
 
-**Spec:** [../room-schema.md](../room-schema.md) — toàn bộ, đặc biệt mục 0 (DB lưu gì / không lưu gì), mục 3 (từng trường), mục 5 (ví dụ dữ liệu), **mục 7 (Q6–Q9, chốt 2026-10-27)**. Kiến trúc chung: [../project_structure.md](../project_structure.md) mục 2 (A1–A9, luật phụ thuộc), mục 3 (`data/layout/`), mục 6, mục 9 (mốc M4). Tính năng: [../Launcher-Features.md](../Launcher-Features.md) **TT#4**.
+**Spec:** [../room-schema.md](../reference/room-schema.md) — toàn bộ, đặc biệt mục 0 (DB lưu gì / không lưu gì), mục 3 (từng trường), mục 5 (ví dụ dữ liệu), **mục 7 (Q6–Q9, chốt 2026-10-27)**. Kiến trúc chung: [../project_structure.md](../reference/project_structure.md) mục 2 (A1–A9, luật phụ thuộc), mục 3 (`data/layout/`), mục 6, mục 9 (mốc M4). Tính năng: [../Launcher-Features.md](../reference/Launcher-Features.md) **TT#4**.
 
 ## Global Constraints
 

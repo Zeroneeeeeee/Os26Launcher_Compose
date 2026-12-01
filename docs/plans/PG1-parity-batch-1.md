@@ -70,7 +70,7 @@
 | `ui/home/compose/HomeDragState.kt` (`dropMerge` hạ cánh vào ô nhỏ, QĐ 7) | Sửa | 3 |
 | `ui/home/compose/HomeFolderPanel.kt`, `ui/home/compose/library/HomeLibrary.kt` | Sửa | 4 |
 | `ui/settings/LiquidGlassSettingsScreen.kt`, `ui/settings/GlassTuningActivity.kt`, `ui/settings/SettingsHubScreen.kt` (theo Q2) | Sửa | 5 |
-| `docs/config-schema.md` (ghi chú khóa không còn UI), `docs/plans/PG-parity-gaps.md` (tick), `docs/AGENTS.md`, `docs/lessons/*` | Sửa | cuối |
+| `docs/reference/config-schema.md` (ghi chú khóa không còn UI), `docs/plans/PG-parity-gaps.md` (tick), `docs/AGENTS.md`, `docs/lessons/*` | Sửa | cuối |
 
 ## Global Constraints
 

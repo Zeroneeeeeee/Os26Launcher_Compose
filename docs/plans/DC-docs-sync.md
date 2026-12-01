@@ -20,8 +20,8 @@
 
 | File | Tạo / Sửa | Task |
 |---|---|---|
-| `docs/Launcher-Features.md` | Sửa | 1 |
-| `docs/project_structure.md` | Sửa | 1 |
+| `docs/reference/Launcher-Features.md` | Sửa | 1 |
+| `docs/reference/project_structure.md` | Sửa | 1 |
 | `docs/AGENTS.md` (quyết định kính dưới API 31; trỏ tới mục lục / backlog) | Sửa | 1 |
 | `docs/plans/README.md` | Tạo | 2 |
 | `docs/plans/BACKLOG.md` | Tạo | 3 |

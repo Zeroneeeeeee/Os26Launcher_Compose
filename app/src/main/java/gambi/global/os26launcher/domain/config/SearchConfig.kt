@@ -1,6 +1,6 @@
 package gambi.global.os26launcher.domain.config
 
-/** CF — nhóm "Cài đặt tìm kiếm" (3.3), thay `SearchPreferences` (M8d). Bốn nguồn đầu mặc định bật. `docs/config-schema.md` mục 3.4. */
+/** CF — nhóm "Cài đặt tìm kiếm" (3.3), thay `SearchPreferences` (M8d). Bốn nguồn đầu mặc định bật. `docs/reference/config-schema.md` mục 3.4. */
 data class SearchConfig(
     val systemSettings: Boolean = true,
     val shortcuts: Boolean = true,

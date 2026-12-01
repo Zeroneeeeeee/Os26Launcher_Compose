@@ -2,7 +2,7 @@ package gambi.global.os26launcher.domain.config
 
 import gambi.global.os26launcher.domain.model.GridPreset
 
-/** CF — nhóm "Chung" (màn 1.2) và khóa Ứng dụng ẩn (5.1). `docs/config-schema.md` mục 3.2. */
+/** CF — nhóm "Chung" (màn 1.2) và khóa Ứng dụng ẩn (5.1). `docs/reference/config-schema.md` mục 3.2. */
 data class GeneralConfig(
     /** M8a: đổi qua `LayoutReconciler.changeGridPreset` (thứ tự ghi DataStore/Room), không `update` thẳng từ UI. */
     val gridPreset: GridPreset = GridPreset.DEFAULT,

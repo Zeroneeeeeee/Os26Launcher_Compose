@@ -12,7 +12,7 @@
 
 **Tech Stack:** Views/XML, Material 1.14.0 (`MaterialAlertDialogBuilder`, đã có), `RatingBar` của platform. **Không thêm dependency mới** (xem "Vì sao chọn thiết kế này" để biết hai thư viện đã xét và bỏ).
 
-**Spec:** bản nháp Figma 6.1–6.3 trong `docs/Figma-Draft.md` mục 3 và quyết định FD2, FD5, FD9; hub: `plans/G2d-settings-hub.md`, `knowledgements/G2d-settings-hub.md`. Không có mục TT# riêng trong `Launcher-Features.md`.
+**Spec:** bản nháp Figma 6.1–6.3 trong `docs/reference/Figma-Draft.md` mục 3 và quyết định FD2, FD5, FD9; hub: `plans/G2d-settings-hub.md`, `knowledgements/G2d-settings-hub.md`. Không có mục TT# riêng trong `Launcher-Features.md`.
 
 ## Vì sao chọn thiết kế này
 

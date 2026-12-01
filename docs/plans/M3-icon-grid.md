@@ -12,7 +12,7 @@
 
 **Tech Stack:** Kotlin, View/XML, custom `ViewGroup`, ViewPager2 1.1.0, RecyclerView 1.4.0, coroutines (`Semaphore` giới hạn song song), Hilt, ViewBinding. Không Compose (B1), không kính (A9).
 
-**Spec:** [../project_structure.md](../project_structure.md) — mục 2 (A1–A9, B1–B8, luật phụ thuộc), mục 3 (`core/ui`, `ui/home/view`, `domain/usecase`), mục 7 (res, quy ước đặt tên, bảng trạng thái màn hình), mục 9 (mốc M3). Tính năng: [../Launcher-Features.md](../Launcher-Features.md) **TT#3**. Khóa dữ liệu dùng lại ở M4: [../room-schema.md](../room-schema.md) mục 3 (`gridX`, `gridY`, `spanX`, `spanY`, `rank`).
+**Spec:** [../project_structure.md](../reference/project_structure.md) — mục 2 (A1–A9, B1–B8, luật phụ thuộc), mục 3 (`core/ui`, `ui/home/view`, `domain/usecase`), mục 7 (res, quy ước đặt tên, bảng trạng thái màn hình), mục 9 (mốc M3). Tính năng: [../Launcher-Features.md](../reference/Launcher-Features.md) **TT#3**. Khóa dữ liệu dùng lại ở M4: [../room-schema.md](../reference/room-schema.md) mục 3 (`gridX`, `gridY`, `spanX`, `spanY`, `rank`).
 
 ## Global Constraints
 

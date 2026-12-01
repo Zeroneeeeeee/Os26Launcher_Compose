@@ -1,6 +1,6 @@
 # SA — Widget của app khác trong ngăn xếp widget (Smart Stack) — Plan
 
-**Mục backlog:** B29 (chủ dự án 2026-12-01). **Bắt đầu:** 2026-12-01. **Trạng thái:** Task 1–5 xong (chủ dự án kiểm 2026-12-01). Vòng sửa 1: R1, R2 chủ dự án kiểm ổn; R3 chờ kiểm.
+**Mục backlog:** B29 (chủ dự án 2026-12-01). **Bắt đầu:** 2026-12-01. **Trạng thái:** Xong 2026-12-01 (Task 1–5 và vòng sửa 1 R1–R3, chủ dự án kiểm).
 **Đổi schema Room:** không (con của ngăn xếp vẫn là hàng `launcher_items`, nay nhận cả `itemType = 3`). **Đổi định dạng DataStore:** có (`today_widgets`: con của ngăn xếp có thể là widget app).
 
 **Goal:** Gộp được widget của app khác (`AppWidgetHostView`) vào ngăn xếp như widget tự vẽ, trộn lẫn hai loại, trên Home và Today; Home / Today đang ở chế độ sửa thì chạm ngăn xếp mở "Sửa ngăn xếp" như iOS.
@@ -96,7 +96,7 @@
 
 ### Task 5: Tài liệu
 
-- [x] `docs/config-schema.md` 4b (định dạng con), `docs/room-schema.md` (con `itemType = 3`), `docs/plans/SS-smart-stack.md` (ghi chú D3 / D11 đã thay bởi SA), `docs/lessons/widgets.md`, `docs/AGENTS.md` nếu có kinh nghiệm mới, `plans/BACKLOG.md` (B29 + mục backlog "chạm widget đơn ở chế độ sửa"), `plans/README.md`.
+- [x] `docs/reference/config-schema.md` 4b (định dạng con), `docs/reference/room-schema.md` (con `itemType = 3`), `docs/plans/SS-smart-stack.md` (ghi chú D3 / D11 đã thay bởi SA), `docs/lessons/widgets.md`, `docs/AGENTS.md` nếu có kinh nghiệm mới, `plans/BACKLOG.md` (B29 + mục backlog "chạm widget đơn ở chế độ sửa"), `plans/README.md`.
 
 ## Vòng sửa 1 (chủ dự án kiểm 2026-12-01)
 

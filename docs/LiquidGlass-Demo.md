@@ -1,5 +1,7 @@
 # Demo LiquidGlass trên MainActivity (dự án XML/View)
 
+> **Lịch sử (DO 2026-12-01):** giữ để tra, không cập nhật. Mục lục: [README.md](README.md).
+
 Mục tiêu: kiểm tra nhanh thư viện `LiquidGlass-Android` có chạy ổn trong Os26Launcher hay không, trước khi dựng launcher thật.
 Tài liệu tham chiếu: [LiquidGlass-Android.md](LiquidGlass-Android.md).
 

@@ -1,6 +1,6 @@
 # Sơ đồ config: lựa chọn của người dùng nằm ở đâu
 
-Trạng thái: **đang dùng** — tạo 2026-11-17 ở plan [CF](plans/CF-config-refactor.md). Cột "Ai đọc hôm nay" đối chiếu code lúc chốt CF (2026-11-17, sau commit `06df467`): "—" = chưa nơi nào ngoài `domain/config`, `data/config` đọc trường đó.
+Trạng thái: **đang dùng** — tạo 2026-11-17 ở plan [CF](../plans/CF-config-refactor.md). Cột "Ai đọc hôm nay" đối chiếu code lúc chốt CF (2026-11-17, sau commit `06df467`): "—" = chưa nơi nào ngoài `domain/config`, `data/config` đọc trường đó.
 
 File này là **nguồn chân lý** cho mọi lựa chọn người dùng của launcher: trường nào, lưu ở kho nào, khóa gì, kiểu gì, mặc định gì, màn nào sửa, theme có ghi không. **Thêm, đổi, bỏ một khóa phải sửa file này trong cùng commit.**
 

@@ -8,7 +8,7 @@
 
 **Tech Stack:** View/XML (B1), MVVM + StateFlow (A4), Hilt (A2), Material 3, `RecyclerView` + `ListAdapter`. Không thêm dependency. `java.text.Normalizer` (JDK) để bỏ dấu.
 
-**Spec:** thiết kế duyệt qua khảo sát 2026-10-29 (bảng "Quyết định đã chốt") + `docs/Launcher-Features.md` TT#9 + `docs/project_structure.md` A6 (`adjustNothing`, overlay tự tính inset bàn phím). Pill lồng chấm trang là M8c, không nằm trong plan này.
+**Spec:** thiết kế duyệt qua khảo sát 2026-10-29 (bảng "Quyết định đã chốt") + `docs/reference/Launcher-Features.md` TT#9 + `docs/reference/project_structure.md` A6 (`adjustNothing`, overlay tự tính inset bàn phím). Pill lồng chấm trang là M8c, không nằm trong plan này.
 
 ## Quyết định đã chốt
 
@@ -126,7 +126,7 @@ Trạng thái: **Default** = danh sách kết quả; **Empty** = "Không tìm th
 ### Task 4: Đóng M8b — rà Review Focus, đồng bộ tài liệu [HOÀN THÀNH 2026-10-30]
 
 **Files:**
-- Modify (tài liệu): `docs/Launcher-Features.md` (TT#9 → `Một phần`: M8b đã có gì, M8c và các nguồn kết quả còn lại), `docs/project_structure.md` (dòng M8b ✅; cây `ui/search/`, `domain/search/`; danh sách tệp thêm ở M8b), `docs/AGENTS.md`, file này.
+- Modify (tài liệu): `docs/reference/Launcher-Features.md` (TT#9 → `Một phần`: M8b đã có gì, M8c và các nguồn kết quả còn lại), `docs/reference/project_structure.md` (dòng M8b ✅; cây `ui/search/`, `domain/search/`; danh sách tệp thêm ở M8b), `docs/AGENTS.md`, file này.
 
 - [x] **Step 1: Rà Review Focus** — mỗi dòng có bằng chứng ghi cạnh (kịch bản, máy, kết quả) như bảng của M8a; ca nào chỉ được bảo vệ bằng code, chưa ai kiểm tay thì ghi rõ.
 - [x] **Step 2: Đồng bộ tài liệu** như danh sách Files; ghi rõ giới hạn đã biết (API 26–29 chưa kiểm bàn phím; chưa gợi ý/app gần đây; không tìm app ẩn) và việc để sau (M8c, danh mục Cài đặt, shortcut).

@@ -125,7 +125,7 @@ Direction B is a 12–17 week commitment (roadmap at the end). Most of that time
 | `app/src/debug/java/gambi/global/os26launcher/debug/ComposeHomeProbeActivity.kt` | Create | Home probe (debug only) |
 | `app/src/debug/AndroidManifest.xml` | Modify | Declare the probe |
 | `docs/knowledgements/JC-compose-pilot.md` | Create | Decision report (Task 4) |
-| `docs/Launcher-Features.md`, `docs/LiquidGlass-Android.md`, `docs/AGENTS.md`, `docs/lessons/glass.md`, `docs/lessons/design-system.md` | Modify | Close-out (Workflow step 7), depending on the outcome |
+| `docs/reference/Launcher-Features.md`, `docs/LiquidGlass-Android.md`, `docs/AGENTS.md`, `docs/lessons/glass.md`, `docs/lessons/design-system.md` | Modify | Close-out (Workflow step 7), depending on the outcome |
 
 ## Global Constraints
 

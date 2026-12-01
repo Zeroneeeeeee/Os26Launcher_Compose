@@ -9,7 +9,7 @@ File này bổ sung cho [AGENTS.md](AGENTS.md). Các quy ước khác ở AGENTS
 ## 1. Nguyên tắc
 
 - **Một tính năng một lúc, làm nối tiếp.** Không chạy song song nhiều tính năng, không giao code cho agent phụ.
-- **Tính năng tiếp theo do chủ dự án quyết**, hoặc lấy theo thứ tự đã được chủ dự án chốt trước đó ([Figma-Draft.md](Figma-Draft.md) mục 6, `project_structure.md` mục 9). Claude không tự chọn tính năng ngoài danh sách đã chốt; danh sách có nhiều việc ngang hàng thì hỏi.
+- **Tính năng tiếp theo do chủ dự án quyết**, hoặc lấy theo thứ tự đã được chủ dự án chốt trước đó ([Figma-Draft.md](reference/Figma-Draft.md) mục 6, `project_structure.md` mục 9). Claude không tự chọn tính năng ngoài danh sách đã chốt; danh sách có nhiều việc ngang hàng thì hỏi.
 - **Claude trực tiếp triển khai**: viết plan, code, cập nhật docs.
 - **Chủ dự án** review, test, chốt hoặc góp ý sửa, và **tự commit/push**.
 
@@ -172,6 +172,7 @@ Tên file, tên tài nguyên viết **tiếng Anh**; nội dung mọi file trong
 | Slug | Tiếng Anh, chữ thường, gạch nối, 2–4 từ | `custom-icons` |
 | Plan | `docs/plans/<ID>-<slug>.md` | `docs/plans/CI-custom-icons.md` |
 | Knowledgement | `docs/knowledgements/<ID>-<slug>.md`, cùng tên gốc với plan | `docs/knowledgements/CI-custom-icons.md` |
+| Tài liệu đặc tả hiện hành (DO 2026-12-01) | `docs/reference/<Tên>.md`; phân tích app khác ở `docs/research/`; mục lục chung `docs/README.md` | `docs/reference/room-schema.md` |
 | Nhánh (nếu chủ dự án tạo) | `feature/<id>-<slug>`, `fix/`, `refactor/`, `docs/` | `feature/ci-custom-icons` |
 | Chuỗi, màu, dimens | Tiền tố theo tính năng, thêm thành một khối liền ở **cuối** file tài nguyên | `custom_icon_title` |
 

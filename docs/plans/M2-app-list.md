@@ -8,11 +8,11 @@
 
 > **Cập nhật 2026-10-16 sau khi Task 1 chạy:** Review Focus 1 **đã nổ**. `getActivityList` chỉ trả **9** activity trên Oppo A3x (Android 14) trong khi `adb shell cmd package query-activities` thấy đầy đủ. Task 1B (mới) phải chạy xong và chốt cách sửa **trước** Task 2, 3, 4.
 
-**Architecture:** `LauncherApps` là nguồn duy nhất của danh sách app — **không cache danh sách vào DB** (nguyên tắc ở mục 0 của [room-schema.md](../room-schema.md)). `AppRepositoryImpl` biến callback của `LauncherApps` thành một `Flow` nóng dùng chung qua `stateIn`, `ui` chỉ thấy `AppRepository` trong `domain`. Icon vẽ sẵn thành `Bitmap` ở kích thước lưới và giữ trong `LruCache` RAM.
+**Architecture:** `LauncherApps` là nguồn duy nhất của danh sách app — **không cache danh sách vào DB** (nguyên tắc ở mục 0 của [room-schema.md](../reference/room-schema.md)). `AppRepositoryImpl` biến callback của `LauncherApps` thành một `Flow` nóng dùng chung qua `stateIn`, `ui` chỉ thấy `AppRepository` trong `domain`. Icon vẽ sẵn thành `Bitmap` ở kích thước lưới và giữ trong `LruCache` RAM.
 
 **Tech Stack:** Kotlin, `android.content.pm.LauncherApps` + `UserManager`, coroutines `callbackFlow`/`stateIn`, Hilt, RecyclerView 1.4.0 (thêm ở task 3), ViewBinding. Không Compose (B1).
 
-**Spec:** [../project_structure.md](../project_structure.md) — mục 2 (A1–A7, B1–B8, luật phụ thuộc), mục 3 (`data/apps/`, `domain/model`), mục 9 (mốc M2), mục 10 (R8 — quyền xem danh sách app). Tính năng: [../Launcher-Features.md](../Launcher-Features.md) **TT#2**. Khóa dữ liệu dùng lại ở M4: [../room-schema.md](../room-schema.md) mục 3 (`packageName`, `className`, `userSerial`).
+**Spec:** [../project_structure.md](../reference/project_structure.md) — mục 2 (A1–A7, B1–B8, luật phụ thuộc), mục 3 (`data/apps/`, `domain/model`), mục 9 (mốc M2), mục 10 (R8 — quyền xem danh sách app). Tính năng: [../Launcher-Features.md](../reference/Launcher-Features.md) **TT#2**. Khóa dữ liệu dùng lại ở M4: [../room-schema.md](../reference/room-schema.md) mục 3 (`packageName`, `className`, `userSerial`).
 
 ## Global Constraints
 

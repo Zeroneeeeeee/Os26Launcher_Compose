@@ -197,7 +197,7 @@ Trạng thái màn: **Default** = danh sách hàng; **Loading** = chưa có lầ
 ### Task 7: Đóng M8a — rà Review Focus, đồng bộ tài liệu [HOÀN THÀNH 2026-10-30]
 
 **Files:**
-- Modify (tài liệu): `docs/Launcher-Features.md` (TT#20 → `Một phần`: ghi M8a đã có gì, còn gì), `docs/project_structure.md` (dòng M8 tách thành M8a / M8b / pill lồng; cây file thêm `ui/settings/`, `GridPreset`, `GridReflowPlanner`, `ChangeGridPresetUseCase`), `docs/room-schema.md` (ghi: cỡ lưới nằm ở DataStore, `ensureFitsGrid`, re-flow dùng thứ tự đọc), `docs/AGENTS.md`, file này.
+- Modify (tài liệu): `docs/reference/Launcher-Features.md` (TT#20 → `Một phần`: ghi M8a đã có gì, còn gì), `docs/reference/project_structure.md` (dòng M8 tách thành M8a / M8b / pill lồng; cây file thêm `ui/settings/`, `GridPreset`, `GridReflowPlanner`, `ChangeGridPresetUseCase`), `docs/reference/room-schema.md` (ghi: cỡ lưới nằm ở DataStore, `ensureFitsGrid`, re-flow dùng thứ tự đọc), `docs/AGENTS.md`, file này.
 
 - [x] **Step 1: Rà Review Focus** — mỗi dòng trong "Review Focus" ở đầu file này có bằng chứng ghi cạnh (kịch bản nào, máy nào, kết quả); dòng nào chưa có thì đo bổ sung.
 - [x] **Step 2: Đồng bộ tài liệu** như danh sách Files; ghi rõ các mục để sau (Dashboard, TalkBack dấu "−", kiểu icon) ở `Launcher-Features.md`.

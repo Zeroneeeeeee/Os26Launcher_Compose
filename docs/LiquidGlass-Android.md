@@ -1,5 +1,7 @@
 # LiquidGlass for Android — Tài liệu sử dụng
 
+> **Lịch sử (DO 2026-12-01):** giữ để tra, không cập nhật. Mục lục: [README.md](README.md).
+
 > **JX (2026-11-20): thư viện này đã gỡ khỏi dự án** (cùng JitPack). Kính hiện nay là Backdrop (Kyant0) cho Compose, xem mục 12b. Phần còn lại giữ làm lịch sử.
 
 > Nguồn: https://github.com/QWEA0/Liquid-Glass-Android (MIT, 196★, 90 commit, tác giả QWEA0)
