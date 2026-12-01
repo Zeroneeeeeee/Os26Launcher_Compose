@@ -56,7 +56,7 @@ import javax.inject.Singleton
  * có thể đọc cùng một "ô trống đầu tiên" trước khi lần nào ghi xong, kết quả là hai app chồng một ô
  * (Review Focus 5). Mutex xếp các lần reconcile thành hàng; mỗi lần chỉ vài chục hàng nên vẫn nhanh.
  * Các hàm công khai KHÔNG gọi lẫn nhau (Mutex không tái nhập): phần việc dùng chung nằm ở các hàm private
- * `...InTransaction` / [deleteAndCompact], không tự khóa, chỉ gọi từ trong [mutex] và transaction.
+ * `...InTransaction` / [deleteAndPrune], không tự khóa, chỉ gọi từ trong [mutex] và transaction.
  *
  * M7 (kéo-thả, ẩn icon) thêm [moveItem]/[removeItem]/[setHidden], đi qua CÙNG [mutex] để không đụng race
  * với [removePackages]/[catchUp] chạy nền khi người dùng đang kéo tay (Review Focus M7 #2).
@@ -255,16 +255,13 @@ class LayoutReconciler @Inject constructor(
     }
 
     /**
-     * Xóa hàng của các package đã GỠ THẬT (mọi container, đúng [userSerial]) rồi dồn ô (Q8) trên màn hình chính.
-     * Chỉ gọi cho `PackageEvent.Type.REMOVED`: app tạm không khả dụng KHÔNG đi qua đây (giữ nguyên hàng).
-     *
-     * Dock chỉ bị xóa hàng, KHÔNG dồn và KHÔNG tự lấp (Q10). Dồn ô chỉ áp cho lưới và chỉ khi mọi item 1x1;
-     * item nhiều ô (widget, G3) làm phép dồn tuần tự sai nên bỏ qua dồn kèm cảnh báo.
+     * Xóa hàng của các package đã GỠ THẬT (mọi container, đúng [userSerial]) rồi dọn trang trống. Ô trên lưới để trống, KHÔNG dồn
+     * (PU R3b, chủ dự án 2026-12-01; thay Q8 "dồn ô"). Chỉ gọi cho `PackageEvent.Type.REMOVED`: app tạm không khả dụng KHÔNG đi qua
+     * đây (giữ nguyên hàng). Dock chỉ bị xóa hàng, KHÔNG tự lấp (Q10).
      */
     suspend fun removePackages(packageNames: List<String>, userSerial: Long) {
         if (packageNames.isEmpty()) return
         mutex.withLock {
-            val grid = currentGrid()
             val releasedWidgetIds = ArrayList<Int>()
             db.withTransaction {
                 val names = packageNames.toHashSet()
@@ -284,7 +281,7 @@ class LayoutReconciler @Inject constructor(
                 }
                 if (doomed.isEmpty()) return@withTransaction
 
-                deleteAppsAndFixFolders(rows.filter { it !in widgets }, doomed, grid)
+                deleteAppsAndFixFolders(rows.filter { it !in widgets }, doomed)
             }
             appWidgets.release(releasedWidgetIds)
         }
@@ -292,12 +289,11 @@ class LayoutReconciler @Inject constructor(
 
     /**
      * FX5 (C10): hồ sơ [userSerial] (công việc...) đã bị bỏ: xóa MỌI hàng của user đó (không phụ thuộc danh sách package đã biết) và dọn
-     * `hidden_apps` của nó, rồi dồn ô và dọn thư mục như [removePackages]. User chính (serial 0) không bao giờ bị xóa theo đường này.
+     * `hidden_apps` của nó, rồi dọn thư mục và trang trống như [removePackages] (không dồn ô, PU R3b). User chính (serial 0) không bao giờ bị xóa theo đường này.
      */
     suspend fun removeUser(userSerial: Long) {
         if (userSerial == 0L) return
         mutex.withLock {
-            val grid = currentGrid()
             val releasedWidgetIds = ArrayList<Int>()
             db.withTransaction {
                 hiddenAppDao.deleteByUser(userSerial)
@@ -311,7 +307,7 @@ class LayoutReconciler @Inject constructor(
                     it.userSerial == userSerial && it.itemType != LauncherItemEntity.ITEM_TYPE_WIDGET
                 }
                 if (doomed.isEmpty()) return@withTransaction
-                deleteAppsAndFixFolders(rows.filter { it !in widgets }, doomed, grid)
+                deleteAppsAndFixFolders(rows.filter { it !in widgets }, doomed)
             }
             appWidgets.release(releasedWidgetIds)
         }
@@ -394,7 +390,7 @@ class LayoutReconciler @Inject constructor(
                                 (pkg to row.userSerial) in gone
                     }
                     if (doomed.isNotEmpty()) {
-                        deleteAppsAndFixFolders(before.filter { it !in widgetsGone }, doomed, grid)
+                        deleteAppsAndFixFolders(before.filter { it !in widgetsGone }, doomed)
                     }
                 }
                 if (fresh.isNotEmpty()) placeNewInTransaction(apps, fresh, grid, allowRepoint = true)
@@ -550,8 +546,9 @@ class LayoutReconciler @Inject constructor(
      * - [folderId] khác null: thêm vào cuối thư mục đó (ở lưới hoặc dock), nhận tối đa [FolderPlanner.MAX_ITEMS] trừ số con đang có;
      * - null: tạo thư mục [title] tại ô của app đầu tiên (thứ tự trang, rồi hàng, rồi cột), cần ≥ 2 app.
      * Hàng được kiểm lại tại đây (UI có thể cũ): chỉ nhận hàng còn là app `CONTAINER_HOME`. Sau khi chuyển, mỗi trang có app rời đi được
-     * dồn theo thứ tự đọc như khi ẩn app ([GridRemovePlanner], widget đứng yên, không kéo app từ trang khác sang); trang nào hết item thì gỡ
-     * (luôn giữ ≥ 1 trang). Trả số app đã chuyển; 0 = không ghi gì.
+     * dồn theo thứ tự đọc ([GridRemovePlanner], widget đứng yên, không kéo app từ trang khác sang); trang nào hết item thì gỡ (luôn giữ
+     * ≥ 1 trang). Trả số app đã chuyển; 0 = không ghi gì. PU Q1 (2026-12-01): AG GIỮ dồn vì là thao tác sắp xếp hàng loạt chủ động, dù
+     * ẩn / gỡ app đã thôi dồn (R3b).
      */
     suspend fun groupIntoFolder(title: String, itemIds: List<Long>, folderId: Long?): Int = mutex.withLock {
         val grid = currentGrid()
@@ -610,7 +607,8 @@ class LayoutReconciler @Inject constructor(
 
     /**
      * AG — dồn trang [pageId] sau khi các app [gone] (vị trí CŨ) đã rời trang. [homeNow] = hàng lưới chính hiện tại (đã không còn [gone]).
-     * Mỗi app rời đi được xử lý như một lần ẩn app ([GridRemovePlanner]), từ cuối lên đầu theo thứ tự đọc, trên dãy slot cập nhật dần.
+     * Mỗi app rời đi được dồn bằng [GridRemovePlanner] (luật dồn cũ của ẩn app, PU Q1 giữ riêng cho AG), từ cuối lên đầu theo thứ tự
+     * đọc, trên dãy slot cập nhật dần.
      * PHẢI gọi trong transaction và dưới [mutex].
      */
     private suspend fun compactAfterBulkRemoval(
@@ -705,7 +703,7 @@ class LayoutReconciler @Inject constructor(
     /**
      * M7 — xóa 1 hàng khỏi bố cục theo [itemId] (dùng khi ẩn icon qua dấu "−", hoặc khi [setHidden] cần gỡ
      * placement cũ). KHÔNG dồn ô, KHÔNG xóa trang trống: ở M7 lưới đã chấp nhận có khoảng trống (xem [moveItem]), nên xóa
-     * 1 icon chỉ để lại 1 ô trống. (Gỡ app thật đi đường [deleteAndCompact]: dồn trong cùng trang.) Trang trống do thao tác này
+     * 1 icon chỉ để lại 1 ô trống. (Gỡ app thật đi đường [deleteAndPrune], cũng không dồn: PU R3b.) Trang trống do thao tác này
      * được dọn sau bằng [pruneEmptyPages] (EP).
      */
     suspend fun removeItem(itemId: Long): List<Long> = mutex.withLock {
@@ -848,8 +846,8 @@ class LayoutReconciler @Inject constructor(
     }
 
     /**
-     * M7 — ẩn/bỏ ẩn 1 app theo [key]. Ẩn: ghi `hidden_apps`, xóa hàng placement hiện có của app đó nếu có và
-     * DỒN các icon sau nó cùng trang lên 1 bậc (Task 8 Ruling G2, [GridRemovePlanner]);
+     * M7 — ẩn/bỏ ẩn 1 app theo [key]. Ẩn: ghi `hidden_apps`, xóa hàng placement hiện có của app đó nếu có, KHÔNG dồn
+     * (PU R3b, chủ dự án 2026-12-01: ô để trống như kéo icon đi; thay Task 8 Ruling G2 "dồn icon sau lên 1 bậc");
      * việc xóa dùng thẳng logic của [removeItem] --
      * (dùng thẳng logic xóa của [removeItem], không gọi lại hàm đó để tránh lấy khóa [mutex] hai lần —
      * [mutex] không tái nhập). Bỏ ẩn: xóa khỏi `hidden_apps`, rồi đặt lại SAU icon cuối cùng (FX3 C20) bằng đúng
@@ -861,7 +859,7 @@ class LayoutReconciler @Inject constructor(
             if (hidden) {
                 db.withTransaction {
                     hiddenAppDao.insert(HiddenAppEntity(key.packageName, key.className, userSerial))
-                    removePlacementInTransaction(key, userSerial, grid)
+                    removePlacementInTransaction(key, userSerial)
                 }
             } else {
                 hiddenAppDao.delete(key.packageName, key.className, userSerial)
@@ -871,21 +869,20 @@ class LayoutReconciler @Inject constructor(
     }
 
     /**
-     * TF — "Xóa khỏi Màn hình chính" (không ẩn): ghi cờ `offHome`, gỡ hàng placement (dồn ô, giải tán thư mục như ẩn). App vẫn hiện ở Library và
+     * TF — "Xóa khỏi Màn hình chính" (không ẩn): ghi cờ `offHome`, gỡ hàng placement (ô để trống, giải tán thư mục như ẩn). App vẫn hiện ở Library và
      * tìm kiếm; bộ đặt app mới bỏ qua nó nên không "sống lại" trên Home.
      */
     suspend fun removeFromHome(key: ComponentKey, userSerial: Long) {
         mutex.withLock {
-            val grid = currentGrid()
             db.withTransaction {
                 hiddenAppDao.setOffHome(key.packageName, key.className, userSerial, true)
-                removePlacementInTransaction(key, userSerial, grid)
+                removePlacementInTransaction(key, userSerial)
             }
         }
     }
 
-    /** Thân chung của ẩn và [removeFromHome]: xóa hàng app của [key], dồn các icon sau nó cùng trang, giải tán thư mục còn ≤ 1 app. PHẢI gọi trong transaction và dưới [mutex]. */
-    private suspend fun removePlacementInTransaction(key: ComponentKey, userSerial: Long, grid: GridPreset) {
+    /** Thân chung của ẩn và [removeFromHome]: xóa hàng app của [key] (ô để trống, PU R3b), giải tán thư mục còn ≤ 1 app. PHẢI gọi trong transaction và dưới [mutex]. */
+    private suspend fun removePlacementInTransaction(key: ComponentKey, userSerial: Long) {
         val all = itemDao.getAll()
         val placed = all.firstOrNull {
             it.itemType == LauncherItemEntity.ITEM_TYPE_APP &&
@@ -893,9 +890,7 @@ class LayoutReconciler @Inject constructor(
                     it.userSerial == userSerial
         } ?: return
         itemDao.deleteByIds(listOf(placed.id))
-        // M7 Task 8 (Ruling G2): ẩn icon trong lưới thì các icon SAU nó cùng trang dồn lên 1 bậc (dock thì
-        // không cần: dock đọc theo rank rồi căn giữa). Cùng transaction/mutex với việc xóa.
-        if (placed.container == LauncherItemEntity.CONTAINER_HOME) compactPageAfterRemoval(all, placed, grid)
+        // PU R3b: ô trên lưới để trống, không dồn (thay M7 Task 8 Ruling G2). Dock đọc theo rank rồi căn giữa nên tự liền.
         // G2a A3a (D9): app nằm trong thư mục -> kiểm tra giải tán thư mục đó.
         if (placed.container > 0) dissolveFolderIfNeeded(placed.container)
     }
@@ -1075,26 +1070,6 @@ class LayoutReconciler @Inject constructor(
         )
     }
 
-    /** M7 Task 8 — dồn trang [removed].pageId sau khi hàng [removed] đã bị xóa. [allBefore] = mọi hàng TRƯỚC khi xóa. */
-    private suspend fun compactPageAfterRemoval(
-        allBefore: List<LauncherItemEntity>,
-        removed: LauncherItemEntity,
-        grid: GridPreset
-    ) {
-        val pageRows = allBefore.filter {
-            it.container == LauncherItemEntity.CONTAINER_HOME && it.pageId == removed.pageId
-        }
-        val moves = GridRemovePlanner.plan(
-            pageRows.map { it.toSlot() },
-            removed.id,
-            grid.columns,
-            grid.rows
-        )
-        if (moves.isEmpty()) return
-        val byId = pageRows.associateBy { it.id }
-        itemDao.updateAll(moves.map { byId.getValue(it.itemId).copy(gridX = it.x, gridY = it.y) })
-    }
-
     /**
      * FX3 (A3) — gom các `className` MỒ CÔI (hàng app và hàng `hidden_apps` có khóa không thuộc [live]) theo (package, user), ghép
      * tuần tự với app mới [fresh] cùng (package, user) (thứ tự: hàng theo `id`, rồi `hidden_apps`; app theo thứ tự [fresh]), và đổi
@@ -1259,13 +1234,12 @@ class LayoutReconciler @Inject constructor(
 
     /**
      * G2a A4 — gỡ app thật ([doomed] có thể gồm cả con của thư mục) rồi áp D9. Thư mục mà MỌI con đều bị gỡ được đưa vào
-     * danh sách xóa để ô của nó cũng được dồn như icon thường; thư mục còn lại ít con hơn thì [dissolveFolderIfNeeded]
+     * danh sách xóa (ô của nó để trống như icon thường, PU R3b); thư mục còn lại ít con hơn thì [dissolveFolderIfNeeded]
      * (còn 1 con → con về ô thư mục, còn ≥ 2 → giữ). PHẢI gọi trong transaction và dưới [mutex].
      */
     private suspend fun deleteAppsAndFixFolders(
         rows: List<LauncherItemEntity>,
-        doomed: List<LauncherItemEntity>,
-        grid: GridPreset
+        doomed: List<LauncherItemEntity>
     ) {
         val doomedIds = doomed.mapTo(HashSet()) { it.id }
         val touched = doomed.mapNotNullTo(LinkedHashSet()) { it.container.takeIf { c -> c > 0 } }
@@ -1273,63 +1247,29 @@ class LayoutReconciler @Inject constructor(
             f.itemType == LauncherItemEntity.ITEM_TYPE_FOLDER && f.id in touched &&
                     rows.filter { it.container == f.id }.all { it.id in doomedIds }
         }
-        deleteAndCompact(rows, doomed + emptied, grid)
+        deleteAndPrune(rows, doomed + emptied)
         val emptiedIds = emptied.mapTo(HashSet()) { it.id }
         touched.filter { it !in emptiedIds }.forEach { dissolveFolderIfNeeded(it) }
     }
 
     /**
-     * Xóa [doomed] (tập con của [rows]) rồi dồn ô trên màn hình chính. Trả về (số hàng đã dời, số trang đã xóa).
-     * PHẢI gọi trong transaction và dưới [mutex].
+     * Xóa [doomed] (tập con của [rows]) rồi dọn trang trống. Trả số trang đã xóa. PHẢI gọi trong transaction và dưới [mutex].
      *
-     * Từ 2026-10-30: dồn TRONG TỪNG TRANG như thao tác ẩn của M7 ([GridRemovePlanner]) — icon sau ô bị xóa CÙNG TRANG dịch
-     * lên, KHÔNG kéo icon của trang khác sang (bố cục "mỗi app một trang" của người dùng được giữ). Bản cũ (M4) dồn toàn bộ
-     * màn hình từ trang đầu làm mất bố cục đã xếp tay.
+     * PU R3b (chủ dự án 2026-12-01): KHÔNG dồn ô, ô của item bị xóa để lại khe trống, giống kéo icon đi. Trước PU (từ 2026-10-30) dồn
+     * trong từng trang bằng [GridRemovePlanner]; trước nữa (M4) dồn toàn màn hình.
      * EP (2026-11-17, Q4): mọi trang không còn item (cả trang ở giữa) bị xóa, luôn giữ ≥ 1 trang ([deleteEmptyPages]).
-     * Trước EP chỉ xóa các trang CUỐI.
      */
-    private suspend fun deleteAndCompact(
+    private suspend fun deleteAndPrune(
         rows: List<LauncherItemEntity>,
-        doomed: List<LauncherItemEntity>,
-        grid: GridPreset
-    ): Pair<Int, Int> {
+        doomed: List<LauncherItemEntity>
+    ): Int {
         itemDao.deleteByIds(doomed.map { it.id })
         val doomedIds = doomed.mapTo(HashSet()) { it.id }
         val pages = pageDao.getAll().sortedBy { it.rank }
-        if (pages.isEmpty()) return 0 to 0
-
-        val homeBefore = rows.filter { it.container == LauncherItemEntity.CONTAINER_HOME }
-        // G2c: dồn theo từng trang bằng GridRemovePlanner có biết widget (trang không widget cho kết quả cũ); không còn chốt chặn toàn lưới.
-        val moved = ArrayList<LauncherItemEntity>()
-        homeBefore.filter { it.id in doomedIds }.map { it.pageId }.toSet().forEach { pageId ->
-            val pageRows = homeBefore.filter { it.pageId == pageId }
-            val byId = pageRows.associateBy { it.id }
-            // Xóa lần lượt theo thứ tự đọc, mỗi lần dùng đúng GridRemovePlanner trên vị trí đã cập nhật.
-            val slots = pageRows.map { it.toSlot() }.toMutableList()
-            pageRows.filter { it.id in doomedIds }.sortedWith(compareBy({ it.gridY }, { it.gridX }))
-                .forEach { gone ->
-                    val current = slots.first { it.itemId == gone.id }
-                    val moves =
-                        GridRemovePlanner.plan(slots, current.itemId, grid.columns, grid.rows)
-                    for (m in moves) {
-                        val i = slots.indexOfFirst { it.itemId == m.itemId }
-                        slots[i] = GridInsertPlanner.Slot(m.itemId, m.x, m.y)
-                    }
-                    slots.removeAll { it.itemId == gone.id }
-                }
-            for (slot in slots) {
-                val original = byId.getValue(slot.itemId)
-                if (original.gridX != slot.x || original.gridY != slot.y) {
-                    moved.add(original.copy(gridX = slot.x, gridY = slot.y))
-                }
-            }
-        }
-        if (moved.isNotEmpty()) itemDao.updateAll(moved)
-
+        if (pages.isEmpty()) return 0
         // EP Q4: gỡ app làm trống một trang (cả trang ở giữa) thì xóa trang đó luôn, cùng luật với lúc thoát edit mode.
-        val removedPages =
-            deleteEmptyPages(pages, homeBefore.filter { it.id !in doomedIds })
-        return moved.size to removedPages
+        val homeAfter = rows.filter { it.container == LauncherItemEntity.CONTAINER_HOME && it.id !in doomedIds }
+        return deleteEmptyPages(pages, homeAfter)
     }
 
     /**

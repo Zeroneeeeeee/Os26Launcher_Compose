@@ -9,7 +9,6 @@ import gambi.global.os26launcher.core.ui.GridMetrics
 import gambi.global.os26launcher.domain.layout.DockInsertPlanner
 import gambi.global.os26launcher.domain.layout.FolderPlanner
 import gambi.global.os26launcher.domain.layout.GridInsertPlanner
-import gambi.global.os26launcher.domain.layout.GridRemovePlanner
 import gambi.global.os26launcher.domain.model.AppItem
 import gambi.global.os26launcher.domain.model.AppShortcutItem
 import gambi.global.os26launcher.domain.model.CategoryGroup
@@ -938,8 +937,8 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    // M7 Task 8: bấm dấu "−" trên 1 icon -> ẩn nhanh. Lưới: các icon SAU nó cùng trang dồn lên 1 bậc (Ruling G2, cùng
-    // GridRemovePlanner với DB); dock: bỏ item (dock đọc theo thứ tự rồi căn giữa nên tự "dồn").
+    // M7 Task 8: bấm dấu "−" trên 1 icon -> ẩn nhanh. Lưới: ô để trống, không dồn (PU R3b, khớp DB); dock: bỏ item (dock đọc
+    // theo thứ tự rồi căn giữa nên tự "dồn").
     /**
      * LD — thả app kéo từ App Library xuống lưới ([targetContainer] = HOME, trang [targetPageId], `PageId.NEW` = trang tạm) hoặc dock (slot `cell.x`).
      * KHÔNG lạc quan (như `addWidgetAt`): hàng mới chưa có id thật, DB phát lại bố cục ngay sau khi ghi. Bị từ chối thì chỉ ghi log (UI đã cho ảnh
@@ -972,7 +971,7 @@ class HomeViewModel @Inject constructor(
         launchLayoutWrite(
             optimistic = {
                 it.copy(
-                    pages = removeAndCompact(it.pages, itemId),
+                    pages = removeFromPages(it.pages, itemId),
                     dock = it.dock.filter { d -> d.itemId != itemId })
             },
             write = {
@@ -1122,34 +1121,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun removeAndCompact(pages: List<HomePage>, itemId: Long): List<HomePage> =
+    /** PU R3b: gỡ [itemId] khỏi trang, các item khác đứng yên (khớp `LayoutReconciler.removePlacementInTransaction`). */
+    private fun removeFromPages(pages: List<HomePage>, itemId: Long): List<HomePage> =
         pages.map { page ->
-            if (page.items.none { it.itemId == itemId }) return@map page
-            val moves = GridRemovePlanner.plan(
-                page.items.map {
-                    GridInsertPlanner.Slot(
-                        it.itemId,
-                        it.position.x,
-                        it.position.y,
-                        it.position.spanX,
-                        it.position.spanY
-                    )
-                },
-                itemId,
-                _uiState.value.grid.columns,
-                _uiState.value.grid.rows
-            ).associateBy { it.itemId }
-            val items = page.items.filter { it.itemId != itemId }.map { placed ->
-                moves[placed.itemId]?.let {
-                    placed.withPosition(
-                        placed.position.copy(
-                            x = it.x,
-                            y = it.y
-                        )
-                    )
-                } ?: placed
-            }
-            page.copy(items = items.sortedWith(compareBy({ it.position.y }, { it.position.x })))
+            if (page.items.none { it.itemId == itemId }) page else page.copy(items = page.items.filter { it.itemId != itemId })
         }
 
     /**

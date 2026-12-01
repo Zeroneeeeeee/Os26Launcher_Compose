@@ -3,7 +3,7 @@ package gambi.global.os26launcher.domain.layout
 /**
  * FX3 (C20) — chỗ đặt cho app MỚI cài (và app được bỏ ẩn): **sau icon cuối cùng** của trang cuối, không lấp ô trống giữa trang.
  * Hàm THUẦN, không `android.*`, không DB. Chủ dự án chốt 2026-11-11; thay quy tắc "ô trống đầu tiên" (Q7 trong `room-schema.md`,
- * kiểu Launcher3). Gỡ app vẫn dồn ô ([GridRemovePlanner], `compactPageAfterRemoval`) nên không nằm ở đây.
+ * kiểu Launcher3). Gỡ app không nằm ở đây (từ PU R3b gỡ / ẩn app để lại ô trống, không dồn).
  *
  * **Quy tắc:**
  * - Chỉ xét **trang cuối** (phần tử cuối của `pages`, người gọi đã sắp theo `rank`). Trang cuối trống vẫn là trang cuối.

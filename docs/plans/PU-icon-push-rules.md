@@ -118,3 +118,4 @@ Ký hiệu: hàng cách nhau bằng ` / `, `_` = ô trống; chỉ ghi các hàn
 |---|---|---|---|
 | 2026-12-01 | — | Viết plan; chủ dự án duyệt, Q1 = giữ dồn ở AG | |
 | 2026-12-01 | 1 | Code R1 / R2: `GridInsertPlanner.plan` nhánh icon + `chainInsert`; `planWidget` giữ `insertBlock` cũ | Harness tạm (kotlinc, ngoài repo) 14/14 ca: T1–T7, T10, thả về chỗ cũ, thả ô trống, khác trang, khe sau gần hơn, ô đích bị widget phủ, FX3 trùng ô. Chờ chủ dự án build + kiểm tay |
+| 2026-12-01 | 2 | Code R3b: `removePlacementInTransaction` thôi dồn (xóa `compactPageAfterRemoval`); `deleteAndCompact` → `deleteAndPrune` (chỉ xóa hàng + dọn trang trống); bỏ tham số `grid` thừa ở `removePlacementInTransaction`, `deleteAppsAndFixFolders`; `HomeViewModel.removeAndCompact` → `removeFromPages`; KDoc `GridRemovePlanner` (chỉ còn AG dùng, Q1), `NewAppPlacementPlanner` | Rà diff tay (không build được trong máy ảo). Chờ chủ dự án build + kiểm T8, T9 |
