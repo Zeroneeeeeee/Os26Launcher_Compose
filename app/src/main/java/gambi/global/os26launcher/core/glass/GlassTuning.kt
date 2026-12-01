@@ -27,6 +27,20 @@ object GlassTuning {
         if (look.blur <= 50) (BASE_BLUR_RADIUS_PX * look.blur / 50f).roundToInt()
         else BASE_BLUR_RADIUS_PX + ((MAX_BLUR_RADIUS_PX - BASE_BLUR_RADIUS_PX) * (look.blur - 50) / 50f).roundToInt()
 
+    /**
+     * GC Task 2b (chủ dự án 2026-12-01): thông số của kính sau icon kiểu Kính = thông số chung với độ mờ thêm [ICON_BLUR_EXTRA] điểm (kẹp
+     * [GlassLook.MAX]). Khúc xạ, bo góc, độ bóng giữ nguyên.
+     */
+    fun iconLook(look: GlassLook): GlassLook = look.copy(blur = (look.blur + ICON_BLUR_EXTRA).coerceAtMost(GlassLook.MAX))
+
+    /**
+     * GC Task 2b: bán kính box blur của bản mờ RIÊNG cho kính icon (`GlassEnvironment.iconBlurCache`). Bán kính là số nguyên nên đúng
+     * +[ICON_BLUR_EXTRA] điểm có lúc làm tròn về bằng bản chung; GC Q10 (b): luôn ít nhất [sharedRadiusPx] + 1, trừ khi đã chạm
+     * [MAX_BLUR_RADIUS_PX]. [sharedRadiusPx] = bán kính bản mờ chung đang dùng (mặc định tính từ [look]).
+     */
+    fun iconBlurRadiusPx(look: GlassLook, sharedRadiusPx: Int = blurRadiusPx(look)): Int =
+        maxOf(blurRadiusPx(iconLook(look)), minOf(sharedRadiusPx + 1, MAX_BLUR_RADIUS_PX))
+
     /** Kính thật: `blurAmount` của thư viện, 0 .. [base] (ở 50) .. [REAL_BLUR_MAX]. */
     fun blurAmount(look: GlassLook, base: Float): Float =
         if (look.blur <= 50) base * look.blur / 50f
@@ -99,6 +113,8 @@ object GlassTuning {
     private const val MAX_BLUR_RADIUS_PX = 8
     private const val REAL_BLUR_MAX = 0.25f
     private const val MAX_GLOSS_ALPHA = 0.35f // lớp trắng/đen dày nhất phủ lên tint
+    // GC 2026-12-01 (chủ dự án): kính sau icon kiểu Kính mờ hơn kính chung bấy nhiêu điểm trên thanh "Độ mờ" (0 = như kính chung)
+    private const val ICON_BLUR_EXTRA = 10
 
     // JD: kính Backdrop. Mức đầu (blur 16, lens 12/24) là số JC; mức trần chỉnh tay, kiểm bằng mắt trên Oppo (Task 2 Step 6).
     private const val BACKDROP_BLUR_DP = 16f
