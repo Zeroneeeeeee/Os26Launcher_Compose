@@ -1,9 +1,11 @@
 package gambi.global.os26launcher.domain.layout
 
 /**
- * Thuật toán "ẩn 1 icon thì các icon sau nó dồn lên" của 1 trang lưới (M7 Task 8, Ruling G2) — hàm THUẦN, không
- * `android.*`, không DB. Dùng chung cho đường ghi thật (`LayoutReconciler.setHidden`) và cập nhật lạc quan ở UI
- * (`HomeViewModel`), cùng nguyên tắc với [GridInsertPlanner]. Đối xứng với chèn: ẩn rồi chèn lại đúng ô cũ về nguyên trạng.
+ * Thuật toán "gỡ 1 icon thì các icon sau nó dồn lên" của 1 trang lưới (M7 Task 8, Ruling G2) — hàm THUẦN, không
+ * `android.*`, không DB.
+ *
+ * **PU (chủ dự án 2026-12-01):** ẩn / gỡ app / "Xóa khỏi Màn hình chính" KHÔNG còn dùng hàm này (R3b: để lại ô trống). Nơi gọi duy
+ * nhất còn lại là gom nhóm từ Cài đặt (`LayoutReconciler.groupIntoFolder` → `compactAfterBulkRemoval`, AG QĐ 8, PU Q1 giữ dồn).
  *
  * Quy tắc: mọi item đứng SAU item bị ẩn theo thứ tự đọc (`y` rồi `x`) dịch về trước đúng 1 bậc (chỉ số đọc - 1); item
  * đứng trước giữ nguyên; khe trống đang có giữ nguyên (chỉ dịch theo); KHÔNG kéo item của trang kế sang.

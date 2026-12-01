@@ -41,6 +41,7 @@
 
 | Việc | Plan |
 |---|---|
+| B28: Luật đẩy dồn icon nhất quán: thả lên icon thì đẩy dây chuyền tới ô trống gần nhất (R1), trang kín tràn đúng 1 icon sang đầu trang kế, không sắp lại cả trang (R2), ẩn / gỡ / "Xóa khỏi Màn hình chính" để lại ô trống (R3b); Gom nhóm ứng dụng vẫn dồn (chủ dự án kiểm 2026-12-01) | `PU-icon-push-rules.md` |
 | B27: Khởi động lại máy thì mất hết danh sách app (máy sếp): log `AppListDiag` + script `tools/debug/app-list-diag.ps1`; tái hiện bằng lỗi giả lập (đọc danh sách lỗi / rỗng) và sửa tự đọc lại; nút cuối Onboarding về Home; widget Screen Time 2 × 2 / 4 × 2 (chủ dự án kiểm 2026-11-30) | `ST-screen-time-and-fixes.md` |
 | B24: Bấm xin quyền (Vị trí / Danh bạ / Thông báo) thì luôn hiện hộp của app trước, "Cấp quyền" mới mở hộp hệ thống; đã từ chối 2 lần thì "Cấp quyền" mở thẳng Cài đặt như cũ; lời nhắn xin quyền ngắn lại (chủ dự án kiểm 2026-11-29) | `PA-permission-ask-first.md` |
 | B25: Ngăn xếp widget (Smart Stack) trên Home và Today: gộp khi thả vào giữa widget cùng cỡ, vuốt dọc, chấm, menu + chế độ Sửa ngăn xếp, Xoay vòng thông minh (chủ dự án kiểm 2026-11-30) | `SS-smart-stack.md` |

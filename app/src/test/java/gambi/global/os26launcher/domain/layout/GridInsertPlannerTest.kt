@@ -28,8 +28,8 @@ class GridInsertPlannerTest {
     }
 
     @Test
-    fun `occupied target packs occupant and tail tightly after the target`() {
-        // Gap at (3,0) is consumed; item 4 at (0,1) happens to land on its own cell, so it is not reported.
+    fun `occupied target pushes the run forward into the nearest gap`() {
+        // PU R1: no gap before (1,0); the gap at (3,0) absorbs the push and item 4 at (0,1) stays.
         val pages = listOf(page(100, slot(1, 0, 0), slot(2, 1, 0), slot(3, 2, 0), slot(4, 0, 1)))
         val plan = GridInsertPlanner.plan(pages, 9, 0, 1, 0, columns = 4, rows = 2)
         assertEquals(
@@ -40,14 +40,16 @@ class GridInsertPlannerTest {
     }
 
     @Test
-    fun `items before the target and their gaps stay untouched`() {
+    fun `equal distance to gaps before and after pushes forward`() {
+        // PU R1: gaps at (1,0) and (3,0) are both one cell from (2,0); ties go forward.
         val pages = listOf(page(100, slot(1, 0, 0), slot(2, 2, 0)))
         val plan = GridInsertPlanner.plan(pages, 9, 0, 2, 0, columns = 4, rows = 2)
         assertEquals(listOf(Placement(9, 0, 2, 0), Placement(2, 0, 3, 0)), plan.placements)
     }
 
     @Test
-    fun `moving within the page onto an occupied cell shifts the tail`() {
+    fun `moving within the page onto an occupied cell pushes toward the vacated cell`() {
+        // PU R1: the dragged item's old cell (2,0) is the nearest gap after (0,0), no gap before it.
         val pages = listOf(page(100, slot(1, 0, 0), slot(2, 1, 0), slot(3, 2, 0)))
         val plan = GridInsertPlanner.plan(pages, 3, 0, 0, 0, columns = 4, rows = 2)
         assertEquals(
@@ -66,7 +68,8 @@ class GridInsertPlannerTest {
     }
 
     @Test
-    fun `overflow goes to the first free cell of the next existing page`() {
+    fun `full page overflows into the head of the next existing page`() {
+        // PU R2: page 0 has no gap; item 8 overflows to (0,0) of page 1 and pushes 20 into the gap at (1,0).
         val pages = listOf(fullPage4x2(100), page(101, slot(20, 0, 0)))
         val plan = GridInsertPlanner.plan(pages, 9, 0, 0, 0, columns = 4, rows = 2)
         val expected = listOf(Placement(9, 0, 0, 0)) +
@@ -215,6 +218,60 @@ class GridInsertPlannerTest {
             ),
             plan.placements
         )
+    }
+
+    @Test
+    fun `gap after the run stops the push and later icons stay`() {
+        // PU R1 (plan T1), 4x3: A B _ C / D E F _ / G. Before PU the tail was packed and G jumped to (3,1).
+        val pages = listOf(
+            page(100, slot(1, 0, 0), slot(2, 1, 0), slot(3, 3, 0), slot(4, 0, 1), slot(5, 1, 1), slot(6, 2, 1), slot(7, 0, 2))
+        )
+        val plan = GridInsertPlanner.plan(pages, 9, 0, 1, 0, columns = 4, rows = 3)
+        assertEquals(listOf(Placement(9, 0, 1, 0), Placement(2, 0, 2, 0)), plan.placements)
+        assertEquals(0, plan.newPages)
+    }
+
+    @Test
+    fun `nearer gap before the target pulls the run backward`() {
+        // PU R1 (plan T2): 1 2 _ 3 / 4 5 6 _; drag 1 onto 3. Gap before (2,0) is 1 away, gap after (3,1) is 4 away.
+        val pages = listOf(page(100, slot(1, 0, 0), slot(2, 1, 0), slot(3, 3, 0), slot(4, 0, 1), slot(5, 1, 1), slot(6, 2, 1)))
+        val plan = GridInsertPlanner.plan(pages, 1, 0, 3, 0, columns = 4, rows = 2)
+        assertEquals(listOf(Placement(1, 0, 3, 0), Placement(3, 0, 2, 0)), plan.placements)
+    }
+
+    @Test
+    fun `only a gap before the target pulls the run backward`() {
+        // PU R1 (plan T7): page full except (0,0); drop on the last cell, the whole run slides back one cell.
+        val pages = listOf(PageSlots(100, fullPage4x2().slots.filter { it.itemId != 1L }), page(101, slot(20, 0, 0)))
+        val plan = GridInsertPlanner.plan(pages, 9, 0, 3, 1, columns = 4, rows = 2)
+        val expected = listOf(Placement(9, 0, 3, 1)) + (2..8).map { Placement(it.toLong(), 0, (it - 2) % 4, (it - 2) / 4) }
+        assertEquals(expected, plan.placements)
+        assertEquals(0, plan.newPages)
+    }
+
+    @Test
+    fun `overflow never re-sorts the next page beyond its first gap`() {
+        // PU R2: page 1 is 20 _ _ 21; before PU the whole page was packed and 21 jumped to (2,0).
+        val pages = listOf(fullPage4x2(100), page(101, slot(20, 0, 0), slot(21, 3, 0)))
+        val plan = GridInsertPlanner.plan(pages, 9, 0, 0, 0, columns = 4, rows = 2)
+        val expected = listOf(Placement(9, 0, 0, 0)) +
+                (1..7).map { Placement(it.toLong(), 0, it % 4, it / 4) } +
+                listOf(Placement(8, 1, 0, 0), Placement(20, 1, 1, 0))
+        assertEquals(expected, plan.placements)
+        assertEquals(0, plan.newPages)
+    }
+
+    @Test
+    fun `cascade over full pages is absorbed by the dragged item's hole`() {
+        // PU R2 (plan T5): two full pages; drag the last icon of page 1 to (0,0) of page 0. No new page.
+        val pages = listOf(fullPage4x2(100), PageSlots(101, (0 until 8).map { slot(11L + it, it % 4, it / 4) }))
+        val plan = GridInsertPlanner.plan(pages, 18, 0, 0, 0, columns = 4, rows = 2)
+        val expected = listOf(Placement(18, 0, 0, 0)) +
+                (1..7).map { Placement(it.toLong(), 0, it % 4, it / 4) } +
+                listOf(Placement(8, 1, 0, 0)) +
+                (1..7).map { Placement(10L + it, 1, it % 4, it / 4) }
+        assertEquals(expected, plan.placements)
+        assertEquals(0, plan.newPages)
     }
 
     @Test(expected = IllegalArgumentException::class)
