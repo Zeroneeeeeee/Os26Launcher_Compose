@@ -707,6 +707,20 @@
     <string name="wp_clock_small_desc">Menampilkan waktu saat ini.</string>
     <string name="wp_clock_wide_title">Jam digital</string>
     <string name="wp_clock_wide_desc">Waktu digital besar beserta tanggal.</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">Kota</string>
+    <string name="wp_clock_city_desc">Tambahkan jam sebuah kota untuk melihat waktu di sana.</string>
+    <string name="wp_clock_world_title">Jam Dunia</string>
+    <string name="wp_clock_world_desc">Lihat waktu di berbagai kota di seluruh dunia.</string>
+    <string name="clock_day_today">Hari ini</string>
+    <string name="clock_day_yesterday">Kemarin</string>
+    <string name="clock_day_tomorrow">Besok</string>
+    <string name="clock_offset_hours">%1$s jam</string>
+    <string name="clock_city_sheet_title">Pilih kota</string>
+    <string name="clock_world_sheet_title">Kota Jam Dunia</string>
+    <string name="clock_city_search_hint">Cari kota</string>
+    <string name="clock_city_none">Tidak ada kota yang cocok</string>
+    <string name="widget_clock_city_description">%1$s, %2$s</string>
     <string name="wp_calendar_small_title">Hari ini</string>
     <string name="wp_calendar_small_desc">Menampilkan tanggal hari ini.</string>
     <string name="wp_calendar_wide_title">Bulan</string>

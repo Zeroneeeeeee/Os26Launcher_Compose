@@ -1,6 +1,7 @@
 package gambi.global.os26launcher.ui.home.compose
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -190,6 +191,19 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
             }
         }
     }
+    // CK (chủ dự án 2026-12-02 15:01): đồng hồ có kim giây: vẽ lại ở mỗi ranh giới giây, chỉ khi màn đang hiện (STARTED); rời màn / ô rời composition
+    // thì dừng. Renderer có lối nhanh (chỉ dựng lại kim giây khi phút chưa đổi).
+    if (renderer.ticksEverySecond()) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(renderer, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(1000L - System.currentTimeMillis() % 1000L + SECOND_EDGE_MS)
+                    tick++
+                }
+            }
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
@@ -210,7 +224,15 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
         Spacer(
             Modifier
                 .fillMaxSize()
-                .dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true))
+                .then(
+                    // CK: renderer có nền đặc riêng (đồng hồ kiểu iOS) thì vẽ nền đó, không vẽ thẻ kính.
+                    renderer.cardColor()?.let { c ->
+                        Modifier.background(
+                            androidx.compose.ui.graphics.Color(c),
+                            androidx.compose.foundation.shape.RoundedCornerShape(widgetRadius(maxWidth, maxHeight))
+                        )
+                    } ?: Modifier.dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true))
+                )
                 .semantics { contentDescription = description }
                 .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, onClick = onClick) else Modifier) // JH3d D4
                 .drawBehind {
@@ -271,6 +293,7 @@ private const val REFRESH_SPIN_MS = 700
 
 /** Trễ nhỏ sau ranh giới khung đổi ảnh để giờ treo tường chắc chắn đã sang khung mới (như `WidgetTicker.EDGE_MS`). */
 private const val SWAP_EDGE_MS = 40L
+private const val SECOND_EDGE_MS = 15L // CK: vẽ kim giây ngay sau ranh giới giây
 
 /** Bán kính thẻ widget: `min(rộng, cao) × 0.12` (`IconCellView.WIDGET_CORNER_RATIO`, companion private). */
 internal fun widgetRadius(width: Dp, height: Dp): Dp = min(width, height) * WIDGET_CORNER_RATIO

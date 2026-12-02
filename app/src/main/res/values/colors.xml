@@ -49,6 +49,14 @@
     <color name="widget_glass_flat">#59FFFFFF</color>
     <color name="widget_accent">#FFFF453A</color>
     <color name="widget_text">#FFFFFFFF</color>
+    <color name="clock_accent">#FFFF9500</color> <!-- CK: chấm tâm đồng hồ kim (cam iOS) -->
+    <!-- CK (chủ dự án 2026-12-02 14:59): đồng hồ vẽ nền đặc trắng / đen như ảnh mẫu iOS, KHÔNG theo thẻ kính. Màu đo từ ảnh mẫu. -->
+    <color name="clock_light_card">#FFFFFFFF</color> <!-- Đồng hồ III, Đồng hồ số -->
+    <color name="clock_light_ink">#FF000000</color>
+    <color name="clock_dim">#FF8E8E93</color> <!-- vạch phút mảnh, mã thành phố, chữ phụ -->
+    <color name="clock_dark_card">#FF3A3A3C</color> <!-- Thành phố, Giờ quốc tế -->
+    <color name="clock_dark_face">#FF2C2C2E</color> <!-- mặt tròn trên thẻ tối; mặt nhỏ ban đêm -->
+    <color name="clock_dark_ink">#FFFFFFFF</color>
     <color name="widget_text_dim">#E6FFFFFF</color> <!-- 90%: chữ phụ đọc được trên vùng ảnh nền sáng (bài kiểm Live 4); bản đầu 70% -->
     <color name="widget_preview_bg">#FF2C2C2E</color>
     <!-- BW: vòng của widget Pin, màu hệ thống iOS (xanh lá / vàng tiết kiệm pin; đỏ dùng widget_accent), rãnh trắng mờ. -->
@@ -60,9 +68,9 @@
     <color name="st_rank_2">#FF30B0C7</color>
     <color name="st_rank_3">#FFFF9F0A</color>
     <color name="st_other">#FF8E8E93</color>
-    <color name="st_grid">#40FFFFFF</color>
-    <color name="st_icon_bg">#33FFFFFF</color>
-    <color name="st_list_bg">#14FFFFFF</color> <!-- ST4: nền lưới app (nửa dưới) của Screen Time 4 × 4 -->
+    <color name="st_grid">#FFE5E5EA</color> <!-- 2026-12-02 15:20: nền trắng như ảnh mẫu (trước #40FFFFFF trên kính) -->
+    <color name="st_icon_bg">#FFC7C7CC</color> <!-- vòng đồng hồ cát, ô icon giữ chỗ (trước #33FFFFFF) -->
+    <color name="st_list_bg">#FFF2F2F7</color> <!-- ST4: nền lưới app (nửa dưới) của Screen Time 4 × 4; xám nhạt như ảnh mẫu (trước #14FFFFFF) -->
 
     <!-- SM: menu nhấn giữ icon (kính, theo sáng/tối). Điểm xuất phát, chỉnh theo mắt trên Oppo. Bản tối: values-night/colors.xml. -->
     <color name="shortcut_menu_glass_tint">#595B5B5B</color>

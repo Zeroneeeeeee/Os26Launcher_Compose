@@ -711,6 +711,20 @@
     <string name="wp_clock_small_desc">वर्तमान समय दिखाती है।</string>
     <string name="wp_clock_wide_title">डिजिटल घड़ी</string>
     <string name="wp_clock_wide_desc">तारीख़ के साथ बड़ा डिजिटल समय।</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">शहर</string>
+    <string name="wp_clock_city_desc">किसी शहर की घड़ी जोड़ें और वहाँ का समय देखें।</string>
+    <string name="wp_clock_world_title">विश्व घड़ी</string>
+    <string name="wp_clock_world_desc">दुनिया भर के शहरों का समय देखें।</string>
+    <string name="clock_day_today">आज</string>
+    <string name="clock_day_yesterday">बीता कल</string>
+    <string name="clock_day_tomorrow">आने वाला कल</string>
+    <string name="clock_offset_hours">%1$s घंटे</string>
+    <string name="clock_city_sheet_title">शहर चुनें</string>
+    <string name="clock_world_sheet_title">विश्व घड़ी के शहर</string>
+    <string name="clock_city_search_hint">शहर खोजें</string>
+    <string name="clock_city_none">कोई शहर नहीं मिला</string>
+    <string name="widget_clock_city_description">%1$s, %2$s</string>
     <string name="wp_calendar_small_title">आज</string>
     <string name="wp_calendar_small_desc">आज की तारीख़ दिखाता है।</string>
     <string name="wp_calendar_wide_title">महीना</string>

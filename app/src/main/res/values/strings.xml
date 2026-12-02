@@ -780,6 +780,20 @@
     <string name="wp_clock_small_desc">Shows the current time.</string>
     <string name="wp_clock_wide_title">Digital clock</string>
     <string name="wp_clock_wide_desc">Large digital time with the date.</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">City</string>
+    <string name="wp_clock_city_desc">Add a clock for a city to check the time there.</string>
+    <string name="wp_clock_world_title">World Clock</string>
+    <string name="wp_clock_world_desc">See the time in cities around the world.</string>
+    <string name="clock_day_today">Today</string>
+    <string name="clock_day_yesterday">Yesterday</string>
+    <string name="clock_day_tomorrow">Tomorrow</string>
+    <string name="clock_offset_hours">%1$s hrs</string>
+    <string name="clock_city_sheet_title">Choose a city</string>
+    <string name="clock_world_sheet_title">World Clock cities</string>
+    <string name="clock_city_search_hint">Search cities</string>
+    <string name="clock_city_none">No matching city</string>
+    <string name="widget_clock_city_description">%1$s, %2$s</string>
     <string name="wp_calendar_small_title">Today</string>
     <string name="wp_calendar_small_desc">Shows today\'s date.</string>
     <string name="wp_calendar_wide_title">Month</string>

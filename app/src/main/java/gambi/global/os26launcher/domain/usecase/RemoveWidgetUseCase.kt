@@ -17,13 +17,15 @@ class RemoveWidgetUseCase @Inject constructor(
     private val layoutRepository: LayoutRepository,
     private val weatherPlaces: WeatherPlacesRepository,
     private val photoWidgets: PhotoWidgetRepository,
-    private val widgetStacks: WidgetStackRepository
+    private val widgetStacks: WidgetStackRepository,
+    private val clockCities: gambi.global.os26launcher.domain.clock.ClockCitiesRepository // CK
 ) {
     suspend operator fun invoke(itemId: Long) {
         val removed = layoutRepository.removeItem(itemId)
         for (id in (removed + itemId).distinct()) {
             weatherPlaces.forgetWidget(id)
             photoWidgets.forget(id)
+            clockCities.forget(id) // CK: thành phố của widget Đồng hồ (no-op với loại khác)
         }
         widgetStacks.forget(listOf(itemId)) // no-op nếu không phải ngăn xếp
     }

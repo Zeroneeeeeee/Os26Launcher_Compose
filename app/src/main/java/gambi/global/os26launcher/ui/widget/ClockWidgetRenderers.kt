@@ -2,116 +2,21 @@ package gambi.global.os26launcher.ui.widget
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
 import gambi.global.os26launcher.R
 import java.time.ZonedDateTime
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
 
-/** Đồng hồ kim 2x2: mặt tròn, 12 vạch, kim giờ và kim phút, không kim giây (D4/quyết định 13: cập nhật mỗi phút). */
-internal class ClockAnalogRenderer(private val context: Context) : WidgetRenderer {
-    private var cx = 0f
-    private var cy = 0f
-    private var radius = 0f
-    private val majorTicks = FloatArray(4 * 4)
-    private val minorTicks = FloatArray(8 * 4)
-    private var hourX = 0f
-    private var hourY = 0f
-    private var minuteX = 0f
-    private var minuteY = 0f
-    private var description = ""
+/* CK (2026-12-02): đồng hồ kim 2 × 2 của G2c (`ClockAnalogRenderer`, mặt tròn 12 vạch) đã thay bằng `ClockFaceIIIRenderer` (ClockStyleRenderers.kt). */
 
-    private val white = context.getColor(R.color.widget_text)
-    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = context.getColor(R.color.widget_text_dim)
-    }
-    private val minorPaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.widget_text_dim) }
-    private val majorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = white }
-    private val hourPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = white
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val minutePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = white
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val dotPaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.widget_accent) }
-    private var dotRadius = 0f
-    private var hourW = 0f
-
-    override fun prepare(
-        width: Int,
-        height: Int,
-        density: Float,
-        now: ZonedDateTime,
-        locale: Locale,
-        is24h: Boolean
-    ) {
-        val m = min(width, height).toFloat()
-        cx = width / 2f
-        cy = height / 2f
-        radius = m * 0.5f * FACE_RATIO
-        facePaint.strokeWidth = maxOf(1f, m * 0.012f)
-        minorPaint.strokeWidth = maxOf(1f, m * 0.014f)
-        majorPaint.strokeWidth = maxOf(1.5f, m * 0.028f)
-        for (i in 0 until 12) {
-            val angle = Math.toRadians(i * 30.0)
-            val dx = sin(angle).toFloat()
-            val dy = -cos(angle).toFloat()
-            val outer = radius * 0.96f
-            val inner = radius * (if (i % 3 == 0) 0.80f else 0.88f)
-            val target = if (i % 3 == 0) majorTicks else minorTicks
-            val k = if (i % 3 == 0) i / 3 else i - (i / 3 + 1)
-            target[k * 4] = cx + dx * inner
-            target[k * 4 + 1] = cy + dy * inner
-            target[k * 4 + 2] = cx + dx * outer
-            target[k * 4 + 3] = cy + dy * outer
-        }
-        val minutes = now.minute
-        val hourAngle = Math.toRadians((((now.hour % 12) + minutes / 60.0) * 30.0))
-        val minuteAngle = Math.toRadians(minutes * 6.0)
-        hourX = cx + sin(hourAngle).toFloat() * radius * 0.50f
-        hourY = cy - cos(hourAngle).toFloat() * radius * 0.50f
-        minuteX = cx + sin(minuteAngle).toFloat() * radius * 0.78f
-        minuteY = cy - cos(minuteAngle).toFloat() * radius * 0.78f
-        hourW = maxOf(2f, m * 0.05f)
-        hourPaint.strokeWidth = hourW
-        minutePaint.strokeWidth = maxOf(1.5f, m * 0.032f)
-        dotRadius = maxOf(2f, m * 0.032f)
-        description = context.getString(
-            R.string.widget_clock_description,
-            WidgetFormat.time(now, locale, is24h)
-        )
-    }
-
-    override fun draw(canvas: Canvas) {
-        if (radius <= 0f) return
-        canvas.drawCircle(cx, cy, radius, facePaint)
-        canvas.drawLines(minorTicks, minorPaint)
-        canvas.drawLines(majorTicks, majorPaint)
-        canvas.drawLine(cx, cy, hourX, hourY, hourPaint)
-        canvas.drawLine(cx, cy, minuteX, minuteY, minutePaint)
-        canvas.drawCircle(cx, cy, dotRadius, dotPaint)
-    }
-
-    override fun contentDescription(): String = description
-
-    private companion object {
-        /** CHỈNH TAY: bán kính mặt đồng hồ / nửa cạnh ngắn. */
-        const val FACE_RATIO = 0.84f
-    }
-}
-
-/** Đồng hồ số 4x2: giờ lớn (12/24 giờ theo máy) và một dòng ngày; dòng ngày ẩn khi widget quá thấp. */
+/**
+ * Đồng hồ số 4x2: giờ lớn (12/24 giờ theo máy) và một dòng ngày; dòng ngày ẩn khi widget quá thấp. CK (chủ dự án 2026-12-02 14:59): thẻ trắng chữ
+ * đen như "Đồng hồ số" của iOS, không theo thẻ kính. 15:20: kiểu này bỏ khỏi bảng chọn (thử vòng vạch quanh thẻ, không đẹp); chỉ còn để widget
+ * đã đặt tiếp tục hiện.
+ */
 internal class ClockDigitalRenderer(private val context: Context) : WidgetRenderer {
     private val timePaint =
-        newWidgetTextPaint(context, context.getColor(R.color.widget_text), WidgetFont.MEDIUM, tabular = true) // PW
-    private val datePaint = newWidgetTextPaint(context, context.getColor(R.color.widget_text_dim), WidgetFont.SEMIBOLD)
+        newWidgetTextPaint(context, context.getColor(R.color.clock_light_ink), WidgetFont.MEDIUM, tabular = true, shadow = false) // PW; CK: nền đặc, không bóng
+    private val datePaint = newWidgetTextPaint(context, context.getColor(R.color.clock_dim), WidgetFont.SEMIBOLD, shadow = false)
     private var w = 0f
     private var time = ""
     private var date = ""
@@ -149,6 +54,8 @@ internal class ClockDigitalRenderer(private val context: Context) : WidgetRender
     }
 
     override fun contentDescription(): String = description
+
+    override fun cardColor(): Int = context.getColor(R.color.clock_light_card) // CK
 
     private companion object {
         /** CHỈNH TAY (dp): thấp hơn mức này thì chỉ còn giờ (split-screen). */

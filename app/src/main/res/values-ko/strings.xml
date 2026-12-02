@@ -707,6 +707,20 @@
     <string name="wp_clock_small_desc">현재 시간을 표시합니다.</string>
     <string name="wp_clock_wide_title">디지털 시계</string>
     <string name="wp_clock_wide_desc">날짜와 함께 큰 디지털 시간.</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">도시</string>
+    <string name="wp_clock_city_desc">도시 시계를 추가해 그곳의 시간을 확인합니다.</string>
+    <string name="wp_clock_world_title">세계 시계</string>
+    <string name="wp_clock_world_desc">전 세계 도시의 시간을 확인합니다.</string>
+    <string name="clock_day_today">오늘</string>
+    <string name="clock_day_yesterday">어제</string>
+    <string name="clock_day_tomorrow">내일</string>
+    <string name="clock_offset_hours">%1$s시간</string>
+    <string name="clock_city_sheet_title">도시 선택</string>
+    <string name="clock_world_sheet_title">세계 시계 도시</string>
+    <string name="clock_city_search_hint">도시 검색</string>
+    <string name="clock_city_none">일치하는 도시가 없습니다</string>
+    <string name="widget_clock_city_description">%1$s, %2$s</string>
     <string name="wp_calendar_small_title">오늘</string>
     <string name="wp_calendar_small_desc">오늘 날짜를 표시합니다.</string>
     <string name="wp_calendar_wide_title">월</string>

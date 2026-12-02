@@ -1091,7 +1091,8 @@ class HomeViewModel @Inject constructor(
     /** G2c Task 11: bấm widget (ngoài edit mode) mở app Đồng hồ / Lịch của máy; máy không có app thì Toast chung. */
     fun onWidgetTapped(kind: WidgetKind) {
         val opened = when (kind) {
-            WidgetKind.CLOCK -> appRepository.openClock()
+            WidgetKind.CLOCK, WidgetKind.CLOCK_DIGITAL -> appRepository.openClock()
+            WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> true // CK: HomeActivity mở bảng chọn thành phố trước khi tới đây
             WidgetKind.CALENDAR -> appRepository.openCalendar()
             WidgetKind.WEATHER -> true // G3e: bấm widget thời tiết mở bảng Thời tiết, HomePagerController chặn trước khi tới đây
             WidgetKind.PHOTO -> true // HomeActivity.onPhotoWidgetClick xử lý (xin quyền ảnh / mở ảnh trong Thư viện) trước khi tới đây

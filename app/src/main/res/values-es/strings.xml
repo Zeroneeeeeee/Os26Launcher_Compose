@@ -715,6 +715,20 @@
     <string name="wp_clock_small_desc">Muestra la hora actual.</string>
     <string name="wp_clock_wide_title">Reloj digital</string>
     <string name="wp_clock_wide_desc">Hora digital grande con la fecha.</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">Ciudad</string>
+    <string name="wp_clock_city_desc">Añade el reloj de una ciudad para ver su hora.</string>
+    <string name="wp_clock_world_title">Reloj mundial</string>
+    <string name="wp_clock_world_desc">Consulta la hora en ciudades de todo el mundo.</string>
+    <string name="clock_day_today">Hoy</string>
+    <string name="clock_day_yesterday">Ayer</string>
+    <string name="clock_day_tomorrow">Mañana</string>
+    <string name="clock_offset_hours">%1$s h</string>
+    <string name="clock_city_sheet_title">Elige una ciudad</string>
+    <string name="clock_world_sheet_title">Ciudades del reloj mundial</string>
+    <string name="clock_city_search_hint">Buscar ciudades</string>
+    <string name="clock_city_none">Ninguna ciudad coincide</string>
+    <string name="widget_clock_city_description">%1$s, %2$s</string>
     <string name="wp_calendar_small_title">Hoy</string>
     <string name="wp_calendar_small_desc">Muestra la fecha de hoy.</string>
     <string name="wp_calendar_wide_title">Mes</string>

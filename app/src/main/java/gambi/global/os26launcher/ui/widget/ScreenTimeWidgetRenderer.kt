@@ -19,7 +19,8 @@ import java.util.Locale
 import kotlin.math.min
 
 /**
- * ST Task 5 — widget Screen Time kiểu iOS (ảnh mẫu chủ dự án 2026-11-30; R11: nền thẻ kính + chữ trắng như mọi widget tự vẽ). Hai cỡ:
+ * ST Task 5 — widget Screen Time kiểu iOS (ảnh mẫu chủ dự án 2026-11-30; R11 cũ: nền thẻ kính + chữ trắng — chủ dự án 2026-12-02 15:20 đổi: nền
+ * trắng đặc, chữ đen / xám như ảnh mẫu, [cardColor]). Các cỡ:
  * - **2 × 2:** vòng tròn đồng hồ cát + tổng hôm nay; biểu đồ 24 cột theo giờ (xếp chồng 3 màu nhóm + xám "khác"), nhãn trục 00 / 12 giờ; dòng
  *   cuối là nhóm hạng 1 (tên tô màu + thời gian).
  * - **4 × 2 ([medium]):** như nửa trên của bản lớn iOS: vòng tròn + tổng; biểu đồ có 3 đường lưới 0 / 30ph / 60ph (nhãn mép phải), vạch dọc nét
@@ -39,8 +40,9 @@ internal class ScreenTimeWidgetRenderer(
     /** ST4: 4 × 4 (luôn kèm [medium]). */
     private val large: Boolean = false
 ) : WidgetRenderer {
-    private val textColor = context.getColor(R.color.widget_text)
-    private val dimColor = context.getColor(R.color.widget_text_dim)
+    // Chủ dự án 2026-12-02 15:20: nền đặc trắng như ảnh mẫu (không thẻ kính, chữ đen / xám, không bóng chữ), cùng kiểu nhóm Đồng hồ (CK).
+    private val textColor = context.getColor(R.color.clock_light_ink)
+    private val dimColor = context.getColor(R.color.clock_dim)
     private val slotColors = intArrayOf(
         context.getColor(R.color.st_rank_1),
         context.getColor(R.color.st_rank_2),
@@ -48,15 +50,15 @@ internal class ScreenTimeWidgetRenderer(
         context.getColor(R.color.st_other)
     )
 
-    private val titlePaint = newWidgetTextPaint(context, textColor, WidgetFont.SEMIBOLD).apply { textAlign = Paint.Align.LEFT }
-    private val totalPaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR, tabular = true).apply { textAlign = Paint.Align.LEFT }
-    private val axisPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true).apply { textAlign = Paint.Align.LEFT }
-    private val axisRightPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true).apply { textAlign = Paint.Align.LEFT }
+    private val titlePaint = newWidgetTextPaint(context, textColor, WidgetFont.SEMIBOLD, shadow = false).apply { textAlign = Paint.Align.LEFT }
+    private val totalPaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR, tabular = true, shadow = false).apply { textAlign = Paint.Align.LEFT }
+    private val axisPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true, shadow = false).apply { textAlign = Paint.Align.LEFT }
+    private val axisRightPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true, shadow = false).apply { textAlign = Paint.Align.LEFT }
     private val legendNamePaints = Array(ScreenTimeSnapshot.MAX_TOP_GROUPS) { i ->
-        newWidgetTextPaint(context, slotColors[i], WidgetFont.SEMIBOLD).apply { textAlign = Paint.Align.LEFT }
+        newWidgetTextPaint(context, slotColors[i], WidgetFont.SEMIBOLD, shadow = false).apply { textAlign = Paint.Align.LEFT }
     }
-    private val legendTimePaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR, tabular = true).apply { textAlign = Paint.Align.LEFT }
-    private val messagePaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR).apply { textAlign = Paint.Align.LEFT }
+    private val legendTimePaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR, tabular = true, shadow = false).apply { textAlign = Paint.Align.LEFT }
+    private val messagePaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, shadow = false).apply { textAlign = Paint.Align.LEFT }
     private val barPaints = Array(ScreenTimeSnapshot.HOURLY_SLOTS) { i -> Paint(Paint.ANTI_ALIAS_FLAG).apply { color = slotColors[i] } }
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -67,7 +69,7 @@ internal class ScreenTimeWidgetRenderer(
         color = context.getColor(R.color.st_grid)
     }
     private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.st_icon_bg) }
-    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor }
+    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.clock_dark_ink) } // đồng hồ cát trắng trên vòng xám
 
     private val glyph = Path()
 
@@ -75,9 +77,9 @@ internal class ScreenTimeWidgetRenderer(
     private val listBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.st_list_bg) }
     private val skeletonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.st_icon_bg) }
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val appNamePaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR).apply { textAlign = Paint.Align.LEFT }
-    private val appTimePaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true).apply { textAlign = Paint.Align.LEFT }
-    private val emptyListPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR)
+    private val appNamePaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR, shadow = false).apply { textAlign = Paint.Align.LEFT }
+    private val appTimePaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true, shadow = false).apply { textAlign = Paint.Align.LEFT }
+    private val emptyListPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, shadow = false)
     private val listBg = Path()
     private var listShown = false
     private var skeleton = false
@@ -413,6 +415,8 @@ internal class ScreenTimeWidgetRenderer(
     }
 
     override fun contentDescription(): String = description
+
+    override fun cardColor(): Int = context.getColor(R.color.clock_light_card) // 15:20: nền trắng như ảnh mẫu
 
     /** "1g 2ph" / "53ph" / "24gi" (vi), "1h 2m" / "53m" / "24s" (en). */
     private fun formatDuration(ms: Long): String {

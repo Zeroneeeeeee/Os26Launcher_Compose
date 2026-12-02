@@ -707,6 +707,20 @@
     <string name="wp_clock_small_desc">現在の時刻を表示します。</string>
     <string name="wp_clock_wide_title">デジタル時計</string>
     <string name="wp_clock_wide_desc">日付付きの大きなデジタル時刻。</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">都市</string>
+    <string name="wp_clock_city_desc">都市の時計を追加して現地の時刻を確認します。</string>
+    <string name="wp_clock_world_title">世界時計</string>
+    <string name="wp_clock_world_desc">世界各地の都市の時刻を表示します。</string>
+    <string name="clock_day_today">今日</string>
+    <string name="clock_day_yesterday">昨日</string>
+    <string name="clock_day_tomorrow">明日</string>
+    <string name="clock_offset_hours">%1$s時間</string>
+    <string name="clock_city_sheet_title">都市を選択</string>
+    <string name="clock_world_sheet_title">世界時計の都市</string>
+    <string name="clock_city_search_hint">都市を検索</string>
+    <string name="clock_city_none">該当する都市がありません</string>
+    <string name="widget_clock_city_description">%1$s、%2$s</string>
     <string name="wp_calendar_small_title">今日</string>
     <string name="wp_calendar_small_desc">今日の日付を表示します。</string>
     <string name="wp_calendar_wide_title">月</string>

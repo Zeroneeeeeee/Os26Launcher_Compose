@@ -253,7 +253,13 @@ internal class HomeWidgetPicker(
                 // Lưới gợi ý: ô 2×2 xếp đôi, ô 4×2 chiếm cả hàng; hàng không còn ô nào khớp chuỗi tìm thì ẩn cả hàng.
                 // WF Task 1: "App gần đây" có ở cả bảng của Home. SS Task 5: bảng của ngăn xếp chỉ có loại cho phép cỡ của ngăn xếp.
                 val featured = forStack?.let { t ->
-                    WidgetKind.entries.filter { it.allows(t.spanX, t.spanY) }.map { Featured(it, WidgetSize(t.spanX, t.spanY)) }
+                    // CK: mỗi nhóm một ô: kiểu của nhóm có trong bảng chọn ([familyVariants]) ở cỡ ngăn xếp (nhóm Đồng hồ ưu tiên chính CLOCK).
+                    val size = WidgetSize(t.spanX, t.spanY)
+                    WidgetKind.entries.filter { it.family == it }.mapNotNull { fam ->
+                        val offered = familyVariants(fam).filter { it.second == size }.map { it.first }
+                        val kind = if (fam in offered) fam else offered.firstOrNull()
+                        kind?.let { Featured(it, size) }
+                    }
                 } ?: FEATURED
                 val visible = featured.filter { f ->
                     q.isEmpty() || listOf(context.getString(kindNameRes(f.kind)), context.getString(variantTitleRes(f.kind, f.size)))
@@ -305,7 +311,7 @@ internal class HomeWidgetPicker(
             modifier
                 .semantics(mergeDescendants = true) { contentDescription = "$name, $variant" }
                 .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                    openDetail(DetailSource.Builtin(f.kind, (if (forStack != null) 0 else f.kind.sizes.indexOf(f.size)).coerceAtLeast(0)))
+                    openDetail(DetailSource.Builtin(f.kind, f.size)) // CK: mở trang (kiểu, cỡ) của ô trong nhóm
                 }
                 // Đứng TRONG clickable: pass Main đi từ trong ra, cử chỉ kéo thấy sự kiện trước; arm xong nó tiêu thụ hết nên clickable huỷ (không mở chi tiết).
                 .then(if (forToday || forStack != null) Modifier else Modifier.pickerCardDrag(f.kind, f.size)), // PG2 (QĐ 3): bảng của Today / ngăn xếp không kéo
@@ -418,17 +424,27 @@ internal class HomeWidgetPicker(
             }
         }
         var preparedVersion by remember { mutableStateOf(-1) }
+        // CK (15:01): đồng hồ có kim giây: bản xem trước cũng chạy mỗi giây như widget thật (bảng chọn chỉ mở khi màn đang hiện).
+        var second by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        if (renderer.ticksEverySecond()) {
+            LaunchedEffect(renderer) {
+                while (true) {
+                    kotlinx.coroutines.delay(1000L - System.currentTimeMillis() % 1000L + 15L)
+                    second++
+                }
+            }
+        }
         Canvas(modifier) {
             val w = this.size.width.toInt()
             val h = this.size.height.toInt()
-            val version = if (battery) BatteryWidgetHub.version.intValue else 0
+            val version = (if (battery) BatteryWidgetHub.version.intValue else 0) + second // CK: đổi mỗi giây với đồng hồ có kim giây
             if (w > 0 && h > 0 && (prepared != androidx.compose.ui.unit.IntSize(w, h) || preparedVersion != version)) {
                 renderer.prepare(w, h, density, ZonedDateTime.now(), locale, DateFormat.is24HourFormat(context))
                 prepared = androidx.compose.ui.unit.IntSize(w, h)
                 preparedVersion = version
             }
             val r = minOf(this.size.width, this.size.height) * 0.12f
-            drawRoundRect(bg, cornerRadius = CornerRadius(r, r))
+            drawRoundRect(renderer.cardColor()?.let { androidx.compose.ui.graphics.Color(it) } ?: bg, cornerRadius = CornerRadius(r, r)) // CK: nền đặc của đồng hồ
             drawIntoCanvas { renderer.draw(it.nativeCanvas) }
         }
     }
@@ -436,7 +452,8 @@ internal class HomeWidgetPicker(
     // ---- P2-9b/9c: trang chi tiết (bottom sheet thứ hai đè lên bảng danh sách) ----
 
     private sealed class DetailSource {
-        class Builtin(val kind: WidgetKind, val startIndex: Int = 0) : DetailSource() // WF: gồm cả "App gần đây" (RECENTS)
+        /** WF: gồm cả "App gần đây" (RECENTS). CK: trang = mọi (kiểu, cỡ) của nhóm `kind.family` ([familyVariants]); mở ở ([kind], [size]). */
+        class Builtin(val kind: WidgetKind, val size: WidgetSize? = null) : DetailSource()
         class App(val app: AppWidgetAppEntry) : DetailSource()
     }
 
@@ -460,13 +477,13 @@ internal class HomeWidgetPicker(
         val icon: @Composable (Modifier) -> Unit
         when (source) {
             is DetailSource.Builtin -> {
-                val kind = source.kind
-                start = source.startIndex
-                name = { stringResource(kindNameRes(kind)) }
-                icon = { m -> Preview(kind, WidgetSize(2, 2), m) }
+                val family = source.kind.family
+                name = { stringResource(kindNameRes(family)) }
+                icon = { m -> Preview(family, WidgetSize(2, 2), m) }
                 val target = forStack
-                val sizes = if (target != null) kind.sizes.filter { it.spanX == target.spanX && it.spanY == target.spanY } else kind.sizes
-                pages = sizes.map { size ->
+                val variants = familyVariants(family).filter { (_, s) -> target == null || (s.spanX == target.spanX && s.spanY == target.spanY) }
+                start = variants.indexOfFirst { (k, s) -> k == source.kind && (source.size == null || s == source.size) }.coerceAtLeast(0)
+                pages = variants.map { (kind, size) ->
                     DetailPage(
                         title = { stringResource(variantTitleRes(kind, size)) },
                         description = { stringResource(variantDescRes(kind, size)) },
@@ -935,6 +952,9 @@ internal class HomeWidgetPicker(
         return when (kind) {
             WidgetKind.RECENTS -> if (wide) R.string.today_recents_wide_title else R.string.today_recents_small_title // TV-3
             WidgetKind.CLOCK -> if (wide) R.string.wp_clock_wide_title else R.string.wp_clock_small_title
+            WidgetKind.CLOCK_DIGITAL -> R.string.wp_clock_wide_title // CK: cùng kiểu "Đồng hồ số" với bản 4 × 2
+            WidgetKind.CLOCK_CITY -> R.string.wp_clock_city_title
+            WidgetKind.CLOCK_WORLD -> R.string.wp_clock_world_title
             WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_title else R.string.wp_calendar_small_title
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_title else R.string.wp_weather_small_title
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_title else R.string.wp_photo_small_title
@@ -952,6 +972,9 @@ internal class HomeWidgetPicker(
         return when (kind) {
             WidgetKind.RECENTS -> if (wide) R.string.today_recents_wide_desc else R.string.today_recents_small_desc // TV-3
             WidgetKind.CLOCK -> if (wide) R.string.wp_clock_wide_desc else R.string.wp_clock_small_desc
+            WidgetKind.CLOCK_DIGITAL -> R.string.wp_clock_small_desc // CK
+            WidgetKind.CLOCK_CITY -> R.string.wp_clock_city_desc
+            WidgetKind.CLOCK_WORLD -> R.string.wp_clock_world_desc
             WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_desc else R.string.wp_calendar_small_desc
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_desc else R.string.wp_weather_small_desc
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_desc else R.string.wp_photo_small_desc
@@ -965,6 +988,21 @@ internal class HomeWidgetPicker(
     }
 
     private fun kindNameRes(kind: WidgetKind): Int = widgetKindNameRes(kind)
+
+    /**
+     * CK — các trang (kiểu, cỡ) của nhóm [family] theo thứ tự iOS 26. Nhóm Đồng hồ: Đồng hồ số 2 × 2, Đồng hồ kim ("III") 2 × 2, Thành phố, Giờ quốc
+     * tế 2 × 2, 4 × 2 (chủ dự án 2026-12-02 15:20: bỏ Đồng hồ số 4 × 2 khỏi bảng chọn; widget đã đặt vẫn hiện). Nhóm khác: mọi cỡ của chính nó.
+     */
+    private fun familyVariants(family: WidgetKind): List<Pair<WidgetKind, WidgetSize>> = when (family) {
+        WidgetKind.CLOCK -> listOf(
+            WidgetKind.CLOCK_DIGITAL to WidgetSize(2, 2),
+            WidgetKind.CLOCK to WidgetSize(2, 2),
+            WidgetKind.CLOCK_CITY to WidgetSize(2, 2),
+            WidgetKind.CLOCK_WORLD to WidgetSize(2, 2),
+            WidgetKind.CLOCK_WORLD to WidgetSize(4, 2)
+        )
+        else -> family.sizes.map { family to it }
+    }
 
     private companion object {
         // P2-9: bảng chọn widget kiểu iOS (chỉnh tay theo video). TV-3 (chủ dự án 2026-11-20): Thời tiết và Ảnh 2×2 cùng hàng; "App gần đây" 4×2 ở
@@ -1025,7 +1063,7 @@ internal class HomeWidgetPicker(
 /** Tên hiển thị của loại widget tự vẽ (bảng chọn, SS: nhãn dưới widget trong chế độ Sửa ngăn xếp). */
 internal fun widgetKindNameRes(kind: WidgetKind): Int = when (kind) {
     WidgetKind.RECENTS -> R.string.today_recents_name // TV-3
-    WidgetKind.CLOCK -> R.string.widget_name_clock
+    WidgetKind.CLOCK, WidgetKind.CLOCK_DIGITAL, WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> R.string.widget_name_clock // CK: cả nhóm
     WidgetKind.CALENDAR -> R.string.widget_name_calendar
     WidgetKind.WEATHER -> R.string.weather_name
     WidgetKind.PHOTO -> R.string.ph_name // G3b

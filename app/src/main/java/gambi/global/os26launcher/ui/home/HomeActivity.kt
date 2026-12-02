@@ -174,6 +174,9 @@ class HomeActivity : AppCompatActivity() {
     lateinit var appWidgetRepository: AppWidgetRepository
 
     @Inject
+    lateinit var clockCities: gambi.global.os26launcher.domain.clock.ClockCitiesRepository // CK
+
+    @Inject
     lateinit var appWidgetAssets: AppWidgetAssets
 
     @Inject
@@ -199,6 +202,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var hostedWidgets: HostedWidgetViews
     private lateinit var appWidgetFlow: AppWidgetFlowController
     private lateinit var widgetPicker: HomeWidgetPicker // JS3: bảng chọn widget Compose
+    private lateinit var clockCityPicker: gambi.global.os26launcher.ui.home.compose.ClockCityPicker // CK: chạm widget Thành phố / Giờ quốc tế
     private lateinit var weatherSheet: WeatherSheetController
     private val pageScrollRequests = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     private lateinit var library: HomeLibraryState // JS4: App Library Compose
@@ -311,6 +315,7 @@ class HomeActivity : AppCompatActivity() {
             onMessage = { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
         )
         // JS3 + P2-9: bảng chọn widget Compose kiểu iOS (thay WidgetPickerController View, JH3d D1); kéo thẻ ra lưới chưa hỗ trợ (JH4 D5).
+        clockCityPicker = gambi.global.os26launcher.ui.home.compose.ClockCityPicker(this, clockCities) // CK
         widgetPicker = HomeWidgetPicker(
             this, viewModel, pagerInfo, appWidgetRepository, appWidgetAssets, icons, appWidgetFlow::start,
             hiddenOnlyPackages = { getHiddenOnlyPackages() } // P3-7: widget của app ẩn không lộ trong bảng chọn
@@ -529,6 +534,7 @@ class HomeActivity : AppCompatActivity() {
                 SearchOverlay(search, searchActions, state.backdrop, onProgress = { searchProgress.floatValue = it }, backdrop = searchBackdrop)
                 // PG2: bảng chọn widget là lớp phủ trong cửa sổ Home (không còn Dialog), trên Home / Today / Thư viện, để thẻ kéo được ra lưới.
                 widgetPicker.Render()
+                clockCityPicker.Render() // CK: bảng chọn thành phố của widget Đồng hồ
                 // PD (2026-11-25): thẻ xác nhận xóa (lưới chính, dock, thư mục, Thư viện, Today) là lớp TRÊN CÙNG: anh em phía dưới không nhận chạm
                 // (hit test dừng ở anh em trên cùng bị chạm), không còn nằm dưới `homeGestures` của HomeScreen.
                 gambi.global.os26launcher.ui.home.compose.RemoveAppOverlay(searchBackdrop)
@@ -873,6 +879,7 @@ class HomeActivity : AppCompatActivity() {
             today.closeIfOpen() // TV
             appWidgetFlow.abort() // G3c L3
             widgetPicker.closeIfOpen()
+            clockCityPicker.closeIfOpen() // CK
             weatherSheet.closeIfOpen()
         }
     }
@@ -945,6 +952,7 @@ class HomeActivity : AppCompatActivity() {
         // WF Task 1 Step 3: từ PG2 bảng chọn widget là lớp phủ trong cửa sổ này, chạm trong bảng (lướt pager trang chi tiết, kéo thẻ) không được lọt
         // vào bộ vuốt mở / đóng Thư viện, Today (trước: lướt pager ở bảng mở từ Today bị hiểu là vuốt đóng Today).
         if (::widgetPicker.isInitialized && widgetPicker.isOpen) return super.dispatchTouchEvent(ev)
+        if (::clockCityPicker.isInitialized && clockCityPicker.isOpen) return super.dispatchTouchEvent(ev) // CK: cuộn danh sách thành phố không mở Thư viện / Today
         // PD: thẻ xác nhận đang hiện chặn MỌI tương tác phía dưới, kể cả vuốt Thư viện / Today và nhấn giữ app trong Thư viện (chạy trước Compose).
         if (gambi.global.os26launcher.ui.home.compose.isRemoveDialogShown) return super.dispatchTouchEvent(ev)
         // SS Task 6: menu / chế độ Sửa của ngăn xếp (Home hay Today) là lớp phủ: vuốt ngang trong đó không mở / đóng Thư viện, Today.
@@ -1219,6 +1227,7 @@ class HomeActivity : AppCompatActivity() {
             WidgetKind.PHOTO -> onPhotoWidgetClick(itemId)
             WidgetKind.BATTERY -> if (!openBatteryUsage()) Toast.makeText(this, R.string.menu_action_failed, Toast.LENGTH_SHORT).show()
             WidgetKind.SCREEN_TIME -> onScreenTimeWidgetClick()
+            WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> clockCityPicker.show(itemId, kind) // CK: chạm widget đổi thành phố
             else -> viewModel.onWidgetTapped(kind)
         }
     }
