@@ -113,14 +113,14 @@ class TodayWidgetsStore @Inject constructor(
             val list = read(p)
             val dragged = list.firstOrNull { it.id == draggedId } ?: return@edit
             val target = list.firstOrNull { it.id == targetId } ?: return@edit
-            // SA: nguồn / đích là widget tự vẽ hoặc widget app (trộn được); "App gần đây" và ngăn xếp làm nguồn thì không.
-            if (draggedId == targetId || (dragged.builtin == null && !dragged.isAppWidget) || dragged.wide != target.wide) return@edit
+            // SA: nguồn / đích là widget tự vẽ hoặc widget app (trộn được); ngăn xếp làm nguồn thì không. Vòng sửa 5: "App gần đây" gộp được.
+            if (draggedId == targetId || (dragged.stackKind == null && !dragged.isAppWidget) || dragged.wide != target.wide) return@edit
             val merged = when {
                 target.isStack -> {
                     if (target.children.size >= StackPlanner.MAX_ITEMS) return@edit
                     target.copy(children = target.children + dragged)
                 }
-                target.builtin != null || target.isAppWidget -> {
+                target.stackKind != null || target.isAppWidget -> {
                     val id = (p[NEXT_ID] ?: TodayWidget.FIRST_FREE_ID).coerceAtLeast(TodayWidget.FIRST_FREE_ID)
                     p[NEXT_ID] = id + 1
                     TodayWidget(id, TodayWidget.STACK, target.wide, children = listOf(target, dragged))
@@ -232,6 +232,7 @@ class TodayWidgetsStore @Inject constructor(
     /**
      * SS Task 6: ngăn xếp `id|s|w/n|cid:kind,cid:kind,...`. Con hỏng / loại lạ / không phải widget tự vẽ ở cỡ đó bị bỏ; còn 1 con thì đọc thành
      * widget thường ở chỗ ngăn xếp, không còn con nào thì bỏ cả mục. SA: con widget app `cid:app:appWidgetId:package:class:userSerial` (đủ 6 phần).
+     * Vòng sửa 5: con `cid:recents` ("App gần đây") hợp lệ.
      */
     private fun readStack(parts: List<String>): TodayWidget? {
         val id = parts[0].toLongOrNull()?.takeIf(TodayWidget::isTodayId) ?: return null
@@ -247,7 +248,7 @@ class TodayWidgetsStore @Inject constructor(
                 val serial = f[5].toLongOrNull() ?: return@mapNotNull null
                 return@mapNotNull TodayWidget(cid, TodayWidget.APP, wide, appWidgetId, AppWidgetRef(pkg, f[4], serial))
             }
-            val builtin = WidgetKind.fromId(kind)?.takeIf { it != WidgetKind.RECENTS && it.allows(if (wide) 4 else 2, 2) } ?: return@mapNotNull null
+            val builtin = WidgetKind.fromId(kind)?.takeIf { it.allows(if (wide) 4 else 2, 2) } ?: return@mapNotNull null
             TodayWidget(cid, builtin.id, wide)
         }.distinctBy { it.id }.take(StackPlanner.MAX_ITEMS)
         return when (children.size) {

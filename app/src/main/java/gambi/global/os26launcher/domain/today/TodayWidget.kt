@@ -37,6 +37,12 @@ data class TodayWidget(
     /** Loại widget tự vẽ; null với thẻ app gần đây (WF: `WidgetKind.RECENTS` chỉ dùng cho lưới Home, Today vẫn đi nhánh [isRecents]). */
     val builtin: WidgetKind? get() = WidgetKind.fromId(kindId)?.takeIf { it != WidgetKind.RECENTS }
 
+    /**
+     * SS vòng sửa 5: loại dùng khi xét gộp và dựng ngăn xếp. Khác [builtin] ở chỗ GỒM `WidgetKind.RECENTS`: "App gần đây" gộp được như trên
+     * Home (con recents trong ngăn xếp vẽ qua `HomeRecentsWidget`); null với widget app và ngăn xếp.
+     */
+    val stackKind: WidgetKind? get() = WidgetKind.fromId(kindId)
+
     companion object {
         const val RECENTS = "recents"
 

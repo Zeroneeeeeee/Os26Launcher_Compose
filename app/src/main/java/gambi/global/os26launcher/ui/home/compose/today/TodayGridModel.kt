@@ -392,11 +392,11 @@ internal class TodayGridModel {
     }
 }
 
-/** SS Task 6: widget Today theo luật gộp chung ([StackPlanner]); "App gần đây" của Today không gộp được. SA: widget app gộp được. */
+/** SS Task 6: widget Today theo luật gộp chung ([StackPlanner]). SA: widget app gộp được. Vòng sửa 5: "App gần đây" gộp được ([TodayWidget.stackKind]). */
 internal fun TodayWidget.asParticipant(): StackPlanner.Participant = StackPlanner.Participant(
     kind = when {
         isStack -> StackPlanner.Kind.STACK
-        builtin != null -> StackPlanner.Kind.BUILTIN_WIDGET
+        stackKind != null -> StackPlanner.Kind.BUILTIN_WIDGET
         isAppWidget -> StackPlanner.Kind.APP_WIDGET
         else -> StackPlanner.Kind.OTHER
     },
@@ -412,7 +412,7 @@ internal fun TodayWidget.asPlacedStack(): PlacedStack? {
         val size = GridPosition(0, 0, c.spanX, c.spanY)
         val ref = c.provider
         val awid = c.appWidgetId
-        val kind = c.builtin
+        val kind = c.stackKind // vòng sửa 5: gồm RECENTS
         when {
             kind != null -> PlacedWidget(c.id, size, kind)
             c.isAppWidget && ref != null && awid != null -> PlacedAppWidget(c.id, size, awid, ref) // SA

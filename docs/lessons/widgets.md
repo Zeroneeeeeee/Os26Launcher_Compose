@@ -134,3 +134,8 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - Xóa hàng cha (ngăn xếp) mà con có tài nguyên riêng (id host) thì phải gom tài nguyên của CẢ con trước khi xóa: `removeItem` trước SA chỉ trả id host của chính hàng bị xóa (ngăn xếp không có id) nên con widget app sẽ rò id.
 - Lượt quét id host mồ côi đọc danh sách "id đang dùng" từ nhiều kho (Room + Today): thêm chỗ chứa widget app mới (con của ngăn xếp Today) mà quên thêm vào tập giữ là lượt quét XÓA widget đó (`todayAppWidgetIds` phải gồm cả `children`).
 - `AppWidgetSizePlanner.plan` rút gọn còn tối đa 6 cỡ để làm chip: hỏi "provider có đặt được đúng cỡ X không" phải dùng `fits` (xét cả dải), không tra trong danh sách chip.
+
+## SS vòng sửa 5 — "App gần đây" gộp được trên Today (2026-12-02). Plan: [../plans/SS-smart-stack.md](../plans/SS-smart-stack.md)
+
+- **Đừng ghi hiện trạng code thành luật mà không truy nguồn.** Today không gộp được "App gần đây" chỉ vì WF cho `TodayWidget.builtin` bỏ RECENTS (để Today giữ nhánh vẽ riêng), rồi SS Task 6 dùng `builtin` để xét gộp. Comment và `config-schema.md` sau đó viết thành luật, ngược với D3 của plan SS và với Home. Khi một thuộc tính bị lọc cho mục đích A (nhánh vẽ), đừng dùng lại nó cho mục đích B (xét gộp); tách thuộc tính riêng (`stackKind`).
+- Bảng chọn lọc theo `WidgetKind.entries` nhưng kho đọc lọc theo luật khác thì thêm được mà đọc lại mất: hai chỗ "loại nào hợp lệ" phải dùng chung một định nghĩa.
