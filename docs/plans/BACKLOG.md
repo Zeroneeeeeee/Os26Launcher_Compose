@@ -15,10 +15,9 @@
 | B30 | Chạm widget đơn ở chế độ sửa: mở tùy chọn của widget (Thời tiết: địa điểm; widget app có cấu hình lại) như iOS | Tính năng | — | SA Q10 (ngoài phạm vi) | |
 | B31 | Today: widget app của app đang ẩn vẫn hiện (ô đơn và con của ngăn xếp); Home đã ẩn tạm (P3-7) | Riêng tư | — | Đọc code SA 2026-12-01 | Theo luật "app ẩn không lộ ở màn nào khác" |
 | B33 | Luật ưu tiên khi kéo thả trên Home: icon / thư mục thấp nhất, widget theo diện tích; item thấp hơn bị dời, bằng / cao hơn đứng yên (thay luật "widget là vật cản, chồng ≥ 2 widget thì từ chối" của G2c / WS) | Hành vi | — | Chủ dự án 2026-12-01 | Chưa chốt: item nhỏ thả lên item lớn đi đâu, cùng ưu tiên, so theo diện tích, icon có lấp chỗ widget vừa rời |
-| B35 | CK — Đồng hồ: Đồng hồ III (c492a31a) thay mặt kim 2 × 2 hiện tại; Đồng hồ số 2 × 2; Thành phố (1 thành phố, mặt tối, mã + lệch giờ); Giờ quốc tế (4 thành phố, 2 × 2 + 4 × 2); chọn thành phố từ danh sách múi giờ offline | Tính năng | — | Khảo sát widget iOS 2026-12-02 | Sau PK |
-| B36 | CM — Lịch Tháng 2 × 2 (lưới tháng nhỏ, không cần quyền) | Tính năng | — | Khảo sát widget iOS 2026-12-02 | Sau CK, có thể gộp vào CK |
+| B36 | CM — Lịch theo ảnh mẫu iOS (chủ dự án 2026-12-02 15:12: "làm y hệt" đồng hồ — nền đặc trắng / đen, không kính, chữ không bóng): Ngày 2 × 2, Tháng 2 × 2 (lưới tháng nhỏ, không cần quyền), xem lại cả bản 4 × 2 | Tính năng | — | Khảo sát widget iOS 2026-12-02 | Sau CK |
 | B37 | Pin 4 × 2 (4 vòng như iOS): khảo sát thêm nguồn pin thiết bị ghép nối trước khi làm | Khảo sát | — | Khảo sát widget iOS 2026-12-02 | Chủ dự án gác 2026-12-02 |
-| B38 | WC — việc vặt widget / bảng chọn: nút X trang chi tiết trượt xuống; "App gần đây" + "Thời gian sử dụng" 2 × 2 cùng hàng trên widget Ảnh; ảnh mặc định widget Ảnh đẹp hơn; "App gần đây" ở Home ẩn nhãn | Việc vặt | — | Chủ dự án 2026-12-02 14:18 | Ghi ở [WC-widget-chores.md](WC-widget-chores.md), viết plan trong file đó khi làm |
+| B38 | WC — việc vặt widget / bảng chọn: nút X trang chi tiết trượt xuống; "App gần đây" + "Thời gian sử dụng" 2 × 2 cùng hàng trên widget Ảnh; ảnh mặc định widget Ảnh đẹp hơn; "App gần đây" ở Home ẩn nhãn; mặc định Today 4 × 2 là widget Ảnh | Việc vặt | — | Chủ dự án 2026-12-02 14:18 | Ghi ở [WC-widget-chores.md](WC-widget-chores.md), viết plan trong file đó khi làm |
 
 ## Chờ anh dvha (tick khi merge lên `master`)
 
@@ -47,6 +46,7 @@
 
 | Việc | Plan |
 |---|---|
+| B35: Đồng hồ kiểu iOS 26 nền đặc trắng / đen (không kính): Đồng hồ III 2 × 2 (thay mặt kim cũ), Đồng hồ số 2 × 2, Thành phố, Giờ quốc tế 2 × 2 / 4 × 2, kim giây khi widget hiện, chạm đổi thành phố (danh sách offline), bảng chọn theo kiểu × cỡ; bỏ Đồng hồ số 4 × 2 khỏi bảng chọn; Screen Time bỏ kính (chủ dự án kiểm 2026-12-02) | `CK-clock-faces.md` |
 | B34: Trang chi tiết bảng chọn widget theo iOS 26: chữ đầu trang / tiêu đề / mô tả, khung xem trước tự nghiêng 3D ±15° (4–6 giây một lượt) + bóng, về phẳng khi chạm (chủ dự án kiểm 2026-12-02) | `PK-picker-detail-ios26.md` |
 | B26: Khung widget cao 4 hàng (Home, Today mã `l`, ngăn xếp) và widget Screen Time 4 × 4 có lưới 6 app (chủ dự án kiểm 2026-12-02) | `ST4-screen-time-large.md` |
 | B32: Sắp lại `docs/`: mục lục `README.md`, tài liệu hiện hành vào `reference/` + `research/`, đánh dấu lịch sử, sửa link (chủ dự án kiểm 2026-12-01) | `DO-docs-layout.md` |

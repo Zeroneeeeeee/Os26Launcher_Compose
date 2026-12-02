@@ -154,3 +154,12 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - **Hiệu ứng phải tắt trước một cử chỉ thì canh theo mốc của cử chỉ đó:** về phẳng trong `min(180 ms, longPressTimeout)` để lúc PG2 "arm" (đủ `longPressTimeout`) thẻ đã phẳng, `localToRoot` của điểm chạm không lệch vì phép xoay.
 - Hoạt ảnh trang trí tôn trọng "Thang thời lượng hoạt ảnh = Tắt" (`Settings.Global.ANIMATOR_DURATION_SCALE == 0`): đứng yên.
 
+## CK — Đồng hồ kiểu iOS (2026-12-02, đọc code). Plan: [../plans/CK-clock-faces.md](../plans/CK-clock-faces.md)
+
+- **Kiểu = `WidgetKind` mới, nhóm = `WidgetKind.family`.** Không đổi schema (`className` mới), cấu hình riêng theo id widget như Thời tiết. Bảng chọn gom trang theo nhóm (`familyVariants`), bảng của ngăn xếp hiện mỗi nhóm một ô. Thêm kiểu mới chỉ là thêm mục vào nhóm + một nhánh `when` ở các chỗ đầy đủ (`WidgetRenderers.create`, `StackRelevance`, `onWidgetTapped`, tiêu đề / mô tả / tên của bảng chọn).
+- **Tên thành phố offline:** `java.time.ZoneId.getAvailableZoneIds()` lọc `Vùng/Thành_phố`, bỏ bí danh bằng ICU `TimeZone.getCanonicalID` (không bỏ thì có "ACT" = Sydney), tên theo ngôn ngữ máy từ `TimeZoneNames.getExemplarLocationName`; mã 3 chữ lấy từ tên TIẾNG ANH để ổn định giữa các ngôn ngữ.
+- **Nền đặc riêng cho một loại widget:** `WidgetRenderer.cardColor()` (null = thẻ kính chung); ô widget và bản xem trước của bảng chọn cùng đọc nên luôn đồng nhất. Đồng hồ rồi Screen Time bỏ luật nền kính (chủ dự án 2026-12-02: kính làm widget trông không ra iOS; Lịch sẽ theo). Nền đặc thì tắt bóng chữ (`newWidgetTextPaint(shadow = false)`): bóng chỉ để chữ trắng đọc được trên kính, trên nền đặc thành quầng mờ.
+- **Bỏ một kiểu khỏi bảng chọn mà không làm mất widget đã đặt:** gỡ khỏi danh sách trang (`familyVariants`) nhưng giữ cỡ trong `WidgetKind.sizes` (hàng có cỡ ngoài danh sách bị bỏ khi đọc); đổi cả bộ mặc định đang dùng kiểu đó (`TodayWidget.DEFAULT`).
+- **Kim giây không cần nhịp mỗi giây cho cả màn:** renderer báo `ticksEverySecond()`, ô widget chạy vòng giây trong `repeatOnLifecycle(STARTED)`; renderer giữ khóa bố cục (cỡ, phút, ngôn ngữ, thành phố) và chỉ dựng lại kim giây khi khóa không đổi, vì `prepare` lúc này chạy 60 lần một phút.
+- Đổi quyết định giữa chừng (kim giây: có → bỏ → có) thì sửa cả plan (Goal, quyết định, thiết kế, kịch bản kiểm, rủi ro) trước khi code, ghi giờ đổi.
+

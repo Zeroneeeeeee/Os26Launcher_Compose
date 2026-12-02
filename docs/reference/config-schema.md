@@ -22,6 +22,7 @@ Bố cục màn hình chính (trang, ô, thư mục, widget) không phải confi
 | DataStore `launcher_settings` | `files/datastore/launcher_settings.preferences_pb` | Mọi cài đặt dạng giá trị (mục 3) | Có |
 | DataStore `control_center` | `files/datastore/control_center.preferences_pb` | Trung tâm điều khiển (mục 4) | Có |
 | DataStore `today_widgets` | `files/datastore/today_widgets.preferences_pb` | Danh sách widget của Today View (mục 4b, TV-3) | Có |
+| DataStore `clock_cities` | `files/datastore/clock_cities.preferences_pb` | CK (2026-12-02): thành phố của từng widget Đồng hồ "Thành phố" / "Giờ quốc tế" (mục 4c) | Có |
 | SharedPreferences `permission_denials` | `shared_prefs/permission_denials.xml` | PM (2026-11-26): cờ Boolean `location`, `contacts`, `notifications` (PG 2026-11-27, API 33+), `photos` = người dùng đã từ chối rõ ràng quyền đó (quyền đặc biệt `usage` của ST không bao giờ ghi) (để biết khi nào Android không hỏi nữa và hiện hộp "Cấp quyền"). Đọc đồng bộ lúc bấm nên không dùng DataStore. Cấp quyền thì xóa cờ. Chỉ `core/permission/PermissionRequester` đọc/ghi | Có |
 | Room `launcher.db`, bảng `app_overrides` | `databases/launcher.db` | Tùy chỉnh theo app: ẩn, tên, icon (mục 5) | Có |
 | File `backdrop_image` | `files/backdrop_image` | Ảnh nền người dùng chọn (dùng khi `appearance_wallpaper_kind` = PHOTO, hoặc AUTO và file có) | Có |
@@ -164,12 +165,22 @@ Kho này ghi cả 16 khóa mỗi lần `update` (khác quy tắc "chỉ ghi khó
 
 | Trường | Khóa | Kiểu | Mặc định |
 |---|---|---|---|
-| danh sách widget theo thứ tự hiện | `widgets` | chuỗi `<id>|<kind>|<w, n hoặc l>;…` (`kind` = `WidgetKind.id` hoặc `recents`; `w` = 4 × 2, `n` = 2 × 2, `l` = 4 × 4 từ ST4) | khóa vắng = `TodayWidget.DEFAULT` (app gần đây 4 × 2, Thời tiết 2 × 2, Lịch 2 × 2, Đồng hồ 4 × 2); chuỗi rỗng = không còn widget nào |
+| danh sách widget theo thứ tự hiện | `widgets` | chuỗi `<id>|<kind>|<w, n hoặc l>;…` (`kind` = `WidgetKind.id` hoặc `recents`; `w` = 4 × 2, `n` = 2 × 2, `l` = 4 × 4 từ ST4) | khóa vắng = `TodayWidget.DEFAULT` (app gần đây 4 × 2, Thời tiết 2 × 2, Lịch 2 × 2, Giờ quốc tế 4 × 2 — trước CK 2026-12-02 là Đồng hồ số 4 × 2); chuỗi rỗng = không còn widget nào |
 | id cấp cho widget thêm mới kế tiếp | `next_id` | Long | `TodayWidget.FIRST_FREE_ID` (2^40 + 100) |
 
 SS Task 6 (2026-11-27): thêm phần tử **ngăn xếp widget** `<id>|s|<w hoặc n>|<cid>:<kind>,<cid>:<kind>,…` (tối đa 10 con, mọi con là widget tự vẽ cùng cỡ với ngăn xếp; từ SS vòng sửa 5, 2026-12-02, gồm cả `recents`). `id` của ngăn xếp và `cid` của con đều cấp từ `next_id`. Phần tử widget thường giữ nguyên dạng 3 trường nên chuỗi cũ đọc như trước; bản cũ đọc chuỗi mới thì bỏ qua mục ngăn xếp (4 trường). Khi đọc: con hỏng / loại lạ bị bỏ; còn 1 con thì đọc thành widget thường ở chỗ ngăn xếp; không còn con thì bỏ mục. SA (2026-12-01): con còn có thể là **widget app** `<cid>:app:<appWidgetId>:<package>:<class>:<userSerial>` (tên gói / lớp Java không chứa `:` `,` `|` `;`); bản trước SA đọc gặp con này thì bỏ con đó (ngăn xếp còn 1 con thì thành widget thường). Id host của con widget app được giữ khi quét mồ côi (`LayoutReconciler.todayAppWidgetIds`) và trả khi xóa (`RemoveTodayWidgetUseCase`). Widget đang hiện và Xoay vòng thông minh của ngăn xếp nằm ở Room `widget_stacks` (khóa `stackId` = id ngăn xếp Today, xem [room-schema.md](room-schema.md) mục 4b).
 
 ST4 (2026-12-02): mã cỡ **`l` = 4 × 4** (rộng cả hàng, cao 2 khối + khe dọc) cho widget thường và ngăn xếp (`<id>|s|l|…`, mọi con cùng 4 × 4). Chỉ widget tự vẽ có cỡ 4 × 4 (`WidgetKind.allows(4, 4)`, hiện là `screen_time`); mục `l` của loại khác (kể cả `app`) bị bỏ khi đọc. Bản trước ST4 đọc `l` như `n` (2 × 2): widget vẫn hiện, nhỏ lại.
+
+CK (2026-12-02): `kind` của widget Today nhận thêm `clock_digital`, `clock_city`, `clock_world` (Đồng hồ kiểu iOS); bản trước CK bỏ mục có mã lạ khi đọc.
+
+## 4c. DataStore `clock_cities` — `ClockCitiesRepository` (CK, 2026-12-02)
+
+| Trường | Khóa | Kiểu | Mặc định |
+|---|---|---|---|
+| thành phố của từng widget | `cities` | chuỗi `<id widget>|<zone>,<zone>;…` (zone id IANA, vd `Asia/Tokyo`; Thành phố 1 zone, Giờ quốc tế tối đa 4, theo thứ tự hiện) | khóa vắng / widget không có mục = mặc định của `ClockCitiesHub`: Thành phố = múi giờ máy; Giờ quốc tế = máy + Tokyo, London, New York (máy trùng thì thay bằng Sydney) |
+
+Id widget như địa điểm thời tiết: Home = id hàng `launcher_items`, Today = dải id Today. Chỉ ghi khi người dùng chọn thành phố (chạm widget). Xóa widget thì `RemoveWidgetUseCase` / `RemoveTodayWidgetUseCase` dọn mục. Zone id máy không biết: giữ trong kho, hub bỏ qua lúc vẽ.
 
 Id của widget Today nằm trong dải >= 2^40 (`TodayWidget.ID_BASE`), không có hàng `launcher_items`. Địa điểm thời tiết (`weather_places.json`) và ảnh (`photo_widgets.json`) của chúng đánh theo id này như widget trên Home; quét mồ côi của widget Ảnh bỏ qua dải này, xóa widget trên Today thì `RemoveTodayWidgetUseCase` dọn.
 
