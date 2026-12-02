@@ -444,6 +444,7 @@ private fun GroupTile(entry: CategoryGroupApps, sz: LibrarySizes, icons: HomeIco
             label,
             style = TextStyle(
                 color = Color.White,
+                fontFamily = gambi.global.os26launcher.ui.widget.SfProDisplayFamily, // WC W7: cùng font nhãn icon Home (giữ cỡ)
                 fontSize = sz.labelSp.sp,
                 textAlign = TextAlign.Center,
                 shadow = Shadow(Color(LABEL_SHADOW), blurRadius = with(density) { dimensionResource(R.dimen.icon_label_shadow_radius).toPx() })

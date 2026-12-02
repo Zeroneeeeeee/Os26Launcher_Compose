@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import gambi.global.os26launcher.R
 import gambi.global.os26launcher.core.appwidget.AppWidgetAssets
 import gambi.global.os26launcher.core.designsystem.compose.DsBottomSheetLayer
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsSheetClose
 import gambi.global.os26launcher.core.designsystem.compose.DsSearchField
 import gambi.global.os26launcher.core.designsystem.compose.DsTextStyles
 import gambi.global.os26launcher.core.ui.GridMetrics
@@ -126,7 +127,9 @@ internal class HomeWidgetPicker(
     private val icons: HomeIcons,
     private val startAppWidget: (AppWidgetAddRequest) -> Boolean,
     /** P3-7: gói chỉ còn app đã ẩn (packageName, userSerial): widget của chúng không được lộ trong bảng chọn. */
-    private val hiddenOnlyPackages: suspend () -> Set<Pair<String, Long>> = { emptySet() }
+    private val hiddenOnlyPackages: suspend () -> Set<Pair<String, Long>> = { emptySet() },
+    /** WC W3: vừa thêm widget Ảnh bằng nút "Thêm" (Home, Today, ngăn xếp): `HomeActivity` hỏi quyền đọc ảnh nếu chưa có. Thả bằng kéo đi đường riêng. */
+    private val onPhotoWidgetAdded: () -> Unit = {}
 ) {
     // PG2: trạng thái của lớp phủ (trước đây là hai DsDialogHandle). Đọc trong [Render].
     private var open by mutableStateOf(false)
@@ -382,12 +385,10 @@ internal class HomeWidgetPicker(
         when (kind) {
             WidgetKind.RECENTS -> Box(modifier.aspectRatio(ratio)) {
                 val apps by viewModel.todayApps.collectAsState()
-                val ui by viewModel.uiState.collectAsState()
-                TodayRecentsCard(
+                TodayRecentsCard( // WC W4: không nhãn
                     columns = if (size.spanX >= 4) 4 else 2,
                     apps = apps ?: emptyList(),
                     icons = icons,
-                    showLabels = ui.showLabels,
                     interactive = false,
                     flatColor = bg
                 )
@@ -396,7 +397,8 @@ internal class HomeWidgetPicker(
             WidgetKind.PHOTO -> Box(modifier.aspectRatio(ratio)) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     Image(
-                        painterResource(R.drawable.wp_ios27_1_thumb), // WI: ảnh nền mặc định wp_ios27_1 (bản nhỏ)
+                        // WC W3 (chủ dự án 2026-12-02): ảnh mặc định cắt từ wp_night_street, bản theo cỡ (trước: wp_ios27_1_thumb, WI).
+                        painterResource(if (size.spanX >= 4) R.drawable.ph_default_wide else R.drawable.ph_default_square),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(minOf(maxWidth, maxHeight) * 0.12f))
@@ -494,6 +496,7 @@ internal class HomeWidgetPicker(
                             if (target != null) viewModel.addWidgetToStackFromEditor(kind, target.stackId) // SS Task 5: thêm vào cuối ngăn xếp
                             else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4, size.spanY >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
                             else viewModel.onAddWidget(kind, size.spanX, size.spanY, pagerInfo.currentPage)
+                            if (kind == WidgetKind.PHOTO) onPhotoWidgetAdded() // WC W3
                             true
                         }
                     )
@@ -566,11 +569,13 @@ internal class HomeWidgetPicker(
                     modifier = Modifier.weight(1f).padding(start = GAP * 2)
                 )
                 val closeLabel = stringResource(R.string.wp_close)
+                // WC W1 (chủ dự án 2026-12-02): X trượt sheet xuống như vuốt / Back (hàm đóng có hoạt ảnh của DsBottomSheetLayer), không gỡ ngay.
+                val sheetClose = LocalDsSheetClose.current ?: onClose
                 Box(
                     Modifier
                         .size(TOUCH)
                         .semantics { contentDescription = closeLabel }
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClose),
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = sheetClose),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(Modifier.size(32.dp).background(colorResource(R.color.ds_surface_control), CircleShape), contentAlignment = Alignment.Center) {
@@ -1016,14 +1021,15 @@ internal class HomeWidgetPicker(
         // P2-9: bảng chọn widget kiểu iOS (chỉnh tay theo video). TV-3 (chủ dự án 2026-11-20): Thời tiết và Ảnh 2×2 cùng hàng; "App gần đây" 4×2 ở
         // hàng dưới (WF Task 1, chủ dự án 2026-11-25: có ở cả bảng của Home, trước chỉ bảng của Today). Cỡ ở trang chi tiết: `WidgetKind.sizes`.
         // BW (chủ dự án 2026-11-25): Pin 2×2 vào chỗ Ảnh (cạnh Thời tiết); Ảnh chuyển 4×2, đặt trên "App gần đây".
+        // WC W2 (chủ dự án 2026-12-02): "App gần đây" và "Thời gian sử dụng" về 2×2, cùng một hàng, nằm TRÊN Ảnh 4×2 (packFeatured ghép đôi theo thứ tự).
         val FEATURED = listOf(
             Featured(WidgetKind.CLOCK, WidgetSize(2, 2)),
             Featured(WidgetKind.CALENDAR, WidgetSize(2, 2)),
             Featured(WidgetKind.WEATHER, WidgetSize(2, 2)),
             Featured(WidgetKind.BATTERY, WidgetSize(2, 2)),
-            Featured(WidgetKind.PHOTO, WidgetSize(4, 2)),
-            Featured(WidgetKind.RECENTS, WidgetSize(4, 2)),
-            Featured(WidgetKind.SCREEN_TIME, WidgetSize(4, 2)) // ST: trang chi tiết có cả 2 × 2
+            Featured(WidgetKind.RECENTS, WidgetSize(2, 2)),
+            Featured(WidgetKind.SCREEN_TIME, WidgetSize(2, 2)), // ST: trang chi tiết có đủ 2 × 2, 4 × 2, 4 × 4
+            Featured(WidgetKind.PHOTO, WidgetSize(4, 2))
         )
 
         /** TA: lưới Today luôn 4 cột (như `HomeActivity.TODAY_COLUMNS`). */

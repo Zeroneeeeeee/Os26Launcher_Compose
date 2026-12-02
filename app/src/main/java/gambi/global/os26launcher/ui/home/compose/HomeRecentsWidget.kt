@@ -16,7 +16,6 @@ import gambi.global.os26launcher.ui.home.compose.today.TodayRecentsCard
 internal class HomeRecents(
     val apps: List<AppItem>?,
     val icons: HomeIcons,
-    val showLabels: Boolean,
     val onAppClick: (AppItem, ScreenRect?) -> Unit
 )
 
@@ -25,7 +24,7 @@ internal val LocalHomeRecents = compositionLocalOf<HomeRecents?> { null }
 
 /**
  * WF Task 1 — ô "App gần đây" trên lưới Home: chính [TodayRecentsCard] (kính thật CARD, 4 app ở 2 × 2, 8 app ở 4 × 2). [interactive] false (edit mode,
- * ảnh kéo): ô app không bấm được, mọi chạm đi tiếp cho cử chỉ của lưới (nhấn giữ để kéo, như widget khác).
+ * ảnh kéo): ô app không bấm được, mọi chạm đi tiếp cho cử chỉ của lưới (nhấn giữ để kéo, như widget khác). WC W4: không nhãn (như Today).
  */
 @Composable
 internal fun HomeRecentsWidget(widget: PlacedWidget, interactive: Boolean) {
@@ -34,7 +33,6 @@ internal fun HomeRecentsWidget(widget: PlacedWidget, interactive: Boolean) {
         columns = if (widget.position.spanX >= 4) 4 else 2,
         apps = source.apps,
         icons = source.icons,
-        showLabels = source.showLabels,
         interactive = interactive,
         onAppClick = source.onAppClick
     )

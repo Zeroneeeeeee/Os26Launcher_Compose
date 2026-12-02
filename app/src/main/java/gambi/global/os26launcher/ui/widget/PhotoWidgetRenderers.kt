@@ -120,6 +120,12 @@ internal class PhotoWidgetRenderer(
             val next = PhotoKey(ids[indexFor(slot + 1, ids.size)], width, height)
             if (next != key && !PhotoBitmapCache.isFailed(next)) PhotoBitmapCache.request(context, next)
         }
+        // WC W3 (chủ dự án 2026-12-02): bản xem trước / ảnh kéo từ bảng chọn (không phải widget thật) vẽ ảnh mặc định thay cho biểu tượng.
+        // Widget thật chưa có ảnh (chưa cấp quyền / thư viện trống) giữ trạng thái trống như cũ (chủ dự án chốt chỉ áp cho xem trước + ảnh kéo).
+        if (!live) {
+            val defaultKey = PhotoKey(PhotoBitmapCache.DEFAULT_MEDIA_ID, width, height)
+            if (!PhotoBitmapCache.isFailed(defaultKey)) key = defaultKey
+        }
         if (key == null) {
             if (live) PhotoWidgetHub.reportShown(itemId, null)
             showingPhoto = false

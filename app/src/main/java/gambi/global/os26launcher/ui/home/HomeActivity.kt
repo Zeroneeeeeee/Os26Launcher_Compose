@@ -319,7 +319,8 @@ class HomeActivity : AppCompatActivity() {
         clockCityPicker = gambi.global.os26launcher.ui.home.compose.ClockCityPicker(this, clockCities) // CK
         widgetPicker = HomeWidgetPicker(
             this, viewModel, pagerInfo, appWidgetRepository, appWidgetAssets, icons, appWidgetFlow::start,
-            hiddenOnlyPackages = { getHiddenOnlyPackages() } // P3-7: widget của app ẩn không lộ trong bảng chọn
+            hiddenOnlyPackages = { getHiddenOnlyPackages() }, // P3-7: widget của app ẩn không lộ trong bảng chọn
+            onPhotoWidgetAdded = { askPhotosForNewWidget(afterLanding = false) } // WC W3
         )
         library = HomeLibraryState(
             this, viewModel,
@@ -404,9 +405,10 @@ class HomeActivity : AppCompatActivity() {
             // 2026-11-23: lớp Home + Today + Thư viện CHƯA nhoè, ghi khi lớp tìm kiếm đang hiện; ô nhập tìm kiếm là kính thật lấy mẫu lớp này.
             val searchBackdrop = rememberLayerBackdrop()
             val searchLayerOn by remember { derivedStateOf { searchProgress.floatValue > 0f } }
-            // WF Task 1: nguồn của widget "App gần đây" trên lưới Home (cùng dữ liệu với thẻ của Today).
-            val homeRecents = remember(todayApps, state.showLabels) {
-                gambi.global.os26launcher.ui.home.compose.HomeRecents(todayApps, icons, state.showLabels, viewModel::onAppClicked)
+            // WF Task 1: nguồn của widget "App gần đây" trên lưới Home (cùng dữ liệu với thẻ của Today). WC W4: thẻ luôn không nhãn, không còn theo
+            // state.showLabels.
+            val homeRecents = remember(todayApps) {
+                gambi.global.os26launcher.ui.home.compose.HomeRecents(todayApps, icons, viewModel::onAppClicked)
             }
             if (!homeComposeAllowed.value) {
                 // HH: khung 1 chỉ có màn chào; khung 2 đồng bộ lệnh chạy nét viết (AVD) sang RenderThread; từ khung 3 mới dựng Home.
@@ -645,10 +647,15 @@ class HomeActivity : AppCompatActivity() {
         override fun onMenuEditHome() = viewModel.onIconMenuAction(IconMenuAction.EditHome)
         override fun closeFolder() = viewModel.closeFolder()
         override fun onReorderFolder(folderId: Long, orderedChildIds: List<Long>) = viewModel.reorderFolder(folderId, orderedChildIds)
-        override fun onNewWidgetDropped(kindId: String, spanX: Int, spanY: Int, tempItemId: Long, targetPageId: Long, cell: GridPosition) =
+        override fun onNewWidgetDropped(kindId: String, spanX: Int, spanY: Int, tempItemId: Long, targetPageId: Long, cell: GridPosition) {
             viewModel.onNewWidgetDropped(kindId, spanX, spanY, tempItemId, targetPageId, cell) // PG2
+            if (kindId == WidgetKind.PHOTO.id) askPhotosForNewWidget(afterLanding = true) // WC W3
+        }
         override fun onStackIntent(draggedId: Long, targetId: Long) = viewModel.onStackIntent(draggedId, targetId) // SS
-        override fun onNewWidgetIntoStack(kindId: String, targetId: Long) = viewModel.onNewWidgetIntoStack(kindId, targetId) // SS
+        override fun onNewWidgetIntoStack(kindId: String, targetId: Long) {
+            viewModel.onNewWidgetIntoStack(kindId, targetId) // SS
+            if (kindId == WidgetKind.PHOTO.id) askPhotosForNewWidget(afterLanding = true) // WC W3
+        }
         override fun onStackLongPressed(stackId: Long, anchor: Rect) = viewModel.onStackLongPressed(
             stackId, ScreenRect(anchor.left.roundToInt(), anchor.top.roundToInt(), anchor.right.roundToInt(), anchor.bottom.roundToInt())
         ) // SS Task 4
@@ -1265,6 +1272,19 @@ class HomeActivity : AppCompatActivity() {
      * Widget Ảnh: chưa có quyền đọc ảnh thì xin (được cấp thì đọc lại thư viện ngay); có rồi thì mở ảnh đang hiện trong app Thư viện. Widget còn trống
      * (thư viện không có ảnh, ảnh chưa giải mã xong) thì không làm gì.
      */
+    /**
+     * WC W3 (chủ dự án 2026-12-02 16:56): widget Ảnh mới thêm (thả từ bảng chọn, nút "Thêm" ở Home / Today / ngăn xếp) mà chưa có quyền đọc ảnh thì hỏi
+     * ngay bằng hộp xin quyền của app (như chạm widget), vì bản xem trước giờ là ảnh mặc định, không còn dòng hướng dẫn. [afterLanding]: thả bằng kéo thì
+     * đợi ảnh kéo bay xong mới hiện hộp.
+     */
+    private fun askPhotosForNewWidget(afterLanding: Boolean) {
+        if (PhotoWidgetHub.hasAccess()) return
+        lifecycleScope.launch {
+            if (afterLanding) kotlinx.coroutines.delay(PHOTO_ASK_AFTER_DROP_MS)
+            if (!PhotoWidgetHub.hasAccess()) photosPermission.request { granted -> if (granted) PhotoWidgetHub.refresh() }
+        }
+    }
+
     private fun onPhotoWidgetClick(itemId: Long) {
         if (!PhotoWidgetHub.hasAccess()) {
             photosPermission.request { granted -> if (granted) PhotoWidgetHub.refresh() }
@@ -1328,6 +1348,9 @@ class HomeActivity : AppCompatActivity() {
 
         private const val SEARCH_BLUR_DP = 24f // JS2: bán kính nhoè Home khi lớp tìm kiếm mở hẳn
         private const val TODAY_COLUMNS = 4 // TV-1: lưới Today luôn 4 cột
+
+        /** WC W3: CHỈNH TAY — chờ ảnh kéo hạ cánh (lò xo SETTLE của HomeDragState ~300 ms) rồi mới hiện hộp xin quyền ảnh. */
+        private const val PHOTO_ASK_AFTER_DROP_MS = 350L
         private const val TODAY_STACK_MENU_DIM = 0.5f // SS Task 6: nền tối dưới menu / chế độ Sửa ngăn xếp của Today
         private const val TODAY_STACK_EDITOR_DIM = 0.3f // R3: nền đã mờ (như thư mục), tối nhẹ hơn
         private const val TODAY_STACK_BLUR_DP = 18f // R3: như FOLDER_BLUR_DP của HomeScreen

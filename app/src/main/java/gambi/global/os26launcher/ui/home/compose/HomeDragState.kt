@@ -28,6 +28,7 @@ import kotlin.math.roundToInt
 import gambi.global.os26launcher.domain.model.DockApp
 import gambi.global.os26launcher.domain.model.GridPosition
 import gambi.global.os26launcher.domain.model.HomePage
+import gambi.global.os26launcher.domain.model.PageId
 import gambi.global.os26launcher.domain.model.PlacedApp
 import gambi.global.os26launcher.domain.model.PlacedFolder
 import gambi.global.os26launcher.domain.model.PlacedItem
@@ -251,6 +252,27 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
     fun isHidden(itemId: Long): Boolean =
         session?.item?.itemId == itemId || settlingId == itemId || itemId in previewHidden
 
+    /**
+     * WC W8 — ô đích của widget MỚI (kéo từ bảng chọn) đang bay về: [tempId] là id tạm của phiên, [pageId] trang đích (có thể là [PageId.NEW]).
+     * Chỉ có hiệu lực khi `settlingId == tempId`, nên mọi chỗ đang xóa [settlingId] (bay xong, phiên mới, `finish`) cũng tự xóa luôn cái này.
+     */
+    private class NewLanding(val tempId: Long, val pageId: Long, val position: GridPosition, val kind: WidgetKind)
+
+    private var newLanding: NewLanding? = null
+
+    /**
+     * WC W8 (chủ dự án 2026-12-02 16:08): như [isHidden] nhưng cho item trên trang [pageId] của lưới. Widget mới thả từ bảng chọn: VM thêm lạc quan
+     * hàng id TẠM (ẩn nhờ [settlingId]), rồi DB phát lại hàng id THẬT — trước đây ô thật hiện ngay dưới ảnh nổi đang bay (thấy dấu "−" sau widget,
+     * bay xong thì "nhảy" lên trên). Giờ ô thật cùng loại, cùng ô, cùng cỡ trên trang đích cũng ẩn tới khi bay xong. Trang đích là trang mới thì id
+     * trang thật chưa biết: chỉ so loại + ô + cỡ (trang mới rỗng nên không ẩn nhầm).
+     */
+    fun isHidden(item: PlacedItem, pageId: Long): Boolean {
+        if (isHidden(item.itemId)) return true
+        val landing = newLanding ?: return false
+        if (settlingId != landing.tempId || item !is PlacedWidget) return false
+        return item.kind == landing.kind && item.position == landing.position && (landing.pageId == PageId.NEW || landing.pageId == pageId)
+    }
+
     /** P2-11: chạm bắt đầu ở [pos] là cử chỉ của pill dạng chấm. */
     fun pillClaims(pos: Offset): Boolean = pillVisible && pillDotsInteractive && pillRect.contains(pos)
 
@@ -469,6 +491,8 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
                 if (s.sourceContainer == ContainerId.HOME && s.sourcePageId == page.pageId && cell == GridPosition(s.sourceCell.x, s.sourceCell.y)) {
                     return cancelDrop(s)
                 }
+                // WC W8: ghi ô đích TRƯỚC commitDrop (bài học DA: state lạc quan / DB có thể render ngay trong callback).
+                newLanding = s.newWidget?.let { NewLanding(s.item.itemId, page.pageId, GridPosition(cell.x, cell.y, s.spanX, s.spanY), it) }
                 commitDrop(s, ContainerId.HOME, page.pageId, cell)
                 visualRect(GridPosition(cell.x, cell.y, s.spanX, s.spanY), s.isWidget).let { settle(s, it, fitScale(s, it), 1f) }
             }

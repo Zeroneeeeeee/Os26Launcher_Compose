@@ -169,7 +169,7 @@ internal fun HomeGridPage(
                         base = base,
                         target = if (previewPos != null) cellOffset(previewPos, cells) else base,
                         geometryKey = cells,
-                        snap = drag.isHidden(item.itemId),
+                        snap = drag.isHidden(item, page.pageId), // WC W8: gồm ô thật của widget mới đang bay về
                         previewing = previewPos != null,
                         delayUntil = { tracker.slideDelayUntil }
                     )
@@ -180,7 +180,7 @@ internal fun HomeGridPage(
                         Modifier
                             .then(if (slide != null) Modifier.offset { slide() } else Modifier)
                             .then(if (grow) Modifier.popScale(0f, pivotYOf(item, cells)) { tracker.growDone(item.itemId) } else Modifier)
-                            .homeItemDecor(item, edit),
+                            .homeItemDecor(item, page.pageId, edit),
                         propagateMinConstraints = true
                     ) {
                         HomeGridItem(item, page.pageId, cells, icons, edit, onAppClick)
@@ -306,8 +306,8 @@ private fun HomeGridItem(
  * JH2 — trang trí chung của item trên lưới: ẩn (đang kéo / đang bay về / bị đẩy sang trang sau), dời tới ô xem trước bằng lò xo SLIDE, rung khi
  * ở edit mode (widget nửa biên độ).
  */
-private fun Modifier.homeItemDecor(item: PlacedItem, edit: HomeEditContext): Modifier {
-    val hidden = edit.drag.isHidden(item.itemId)
+private fun Modifier.homeItemDecor(item: PlacedItem, pageId: Long, edit: HomeEditContext): Modifier {
+    val hidden = edit.drag.isHidden(item, pageId) // WC W8: ô thật (id DB) của widget mới thả cũng ẩn tới khi ảnh kéo bay xong
     // Không edit mode, không ẩn: item tĩnh, bỏ composed{} để tránh overhead mỗi item mỗi lần grid recompose (scroll).
     // PG1 A1: độ dời tới ô xem trước chuyển sang [rememberSlideOffset] (cùng cơ chế với trượt khi dữ liệu đổi).
     if (!hidden && !edit.editMode) return this
@@ -397,7 +397,8 @@ internal fun HomeAppCell(
 
 /**
  * Nhãn dưới icon: trắng, bóng đen ~60 %, một dòng có "…". Polish 2026-11-19: cỡ chữ = `cells.labelTextSp` (GridMetrics.IconSizing) × labelScale
- * (GL Task 11) và rộng bằng cạnh ICON (trước: cả bề ngang ô), như `IconCellView.labelWidthPx`.
+ * (GL Task 11) và rộng bằng cạnh ICON (trước: cả bề ngang ô), như `IconCellView.labelWidthPx`. WC W7 (chủ dự án 2026-12-02): font SF Pro Display
+ * (trước: font hệ thống), cỡ 7,5 sp ở `GridMetrics.IconSizing.DEFAULT`, labelScale luôn 1.
  */
 @Composable
 private fun HomeLabel(text: String, cells: GridMetrics.Cells, modifier: Modifier = Modifier) {
@@ -406,6 +407,7 @@ private fun HomeLabel(text: String, cells: GridMetrics.Cells, modifier: Modifier
     val style = remember(cells.labelScale, cells.labelTextSp, shadowRadius) {
         TextStyle(
             color = Color.White,
+            fontFamily = gambi.global.os26launcher.ui.widget.SfProDisplayFamily, // WC W7
             fontSize = (cells.labelTextSp * cells.labelScale).sp,
             textAlign = TextAlign.Center,
             shadow = Shadow(LABEL_SHADOW, Offset.Zero, maxOf(1f, shadowRadius * cells.labelScale))

@@ -61,13 +61,15 @@ data class TodayWidget(
 
         /**
          * Bộ mặc định khi chưa lưu gì (chủ dự án 2026-11-20): app gần đây 4 × 2, Thời tiết + Lịch 2 × 2, Đồng hồ 4 × 2. CK (2026-12-02 15:20): Đồng hồ
-         * số 4 × 2 bỏ khỏi bảng chọn → mặc định đổi sang Giờ quốc tế 4 × 2.
+         * số 4 × 2 bỏ khỏi bảng chọn → mặc định đổi sang Giờ quốc tế 4 × 2. WC W5 (chủ dự án 2026-12-02 15:33): ô 4 × 2 cuối là widget Ảnh thay
+         * Giờ quốc tế; chỉ máy chưa sửa Today (khóa `widgets` vắng) thấy thay đổi. Id mới `ID_BASE + 5` (không dùng lại `+ 4` của Giờ quốc tế, để widget
+         * Ảnh không đọc nhầm cấu hình còn sót theo id cũ, vd thành phố trong `clock_cities`).
          */
         val DEFAULT = listOf(
             TodayWidget(ID_BASE + 1, RECENTS, wide = true),
             TodayWidget(ID_BASE + 2, WidgetKind.WEATHER.id, wide = false),
             TodayWidget(ID_BASE + 3, WidgetKind.CALENDAR.id, wide = false),
-            TodayWidget(ID_BASE + 4, WidgetKind.CLOCK_WORLD.id, wide = true)
+            TodayWidget(ID_BASE + 5, WidgetKind.PHOTO.id, wide = true) // WC W5
         )
 
         /** Id cấp cho widget thêm mới bắt đầu từ đây (chừa chỗ cho bộ mặc định). */
