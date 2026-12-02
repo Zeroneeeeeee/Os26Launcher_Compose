@@ -96,6 +96,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -542,7 +543,7 @@ internal class HomeWidgetPicker(
                 icon(Modifier.size(HEADER_ICON))
                 BasicText(
                     name(),
-                    style = TextStyle(color = primary, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold), // PK: chữ đầu trang nhỏ như iOS 26
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = GAP * 2)
@@ -599,14 +600,20 @@ internal class HomeWidgetPicker(
                             },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        // PK (iOS 26): tiêu đề kiểu lớn, mô tả xám nhỏ hơn dưới nó.
                         BasicText(
                             page.title(),
-                            style = TextStyle(color = primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                            modifier = Modifier.padding(top = GAP * 2, bottom = GAP / 2)
+                            style = TextStyle(color = primary, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = GAP * 3, bottom = GAP)
                         )
                         BasicText(
                             page.description(),
-                            style = TextStyle(color = primary.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = TextAlign.Center)
+                            style = TextStyle(color = primary.copy(alpha = 0.6f), fontSize = 15.sp, textAlign = TextAlign.Center),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                             val shown = page.previewSize
@@ -617,7 +624,10 @@ internal class HomeWidgetPicker(
                                 Modifier.width(if (constraints.hasBoundedHeight) minOf(byWidth, byHeight) else byWidth)
                             } else Modifier
                             val kind = page.dragKind
-                            page.preview(if (kind != null && shown != null) m.pickerCardDrag(kind, shown) else m)
+                            // PK: khung xem trước của trang đang hiện tự nghiêng 3D; chạm thì về phẳng trước lúc PG2 vào kéo.
+                            Box(Modifier.idleTilt(active = index == pager.currentPage, shadow = shown != null)) {
+                                page.preview(if (kind != null && shown != null) m.pickerCardDrag(kind, shown) else m)
+                            }
                         }
                     }
                 }
@@ -656,6 +666,76 @@ internal class HomeWidgetPicker(
                 BasicText(stringResource(R.string.wp_add_widget), style = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold))
             }
         }
+    }
+
+    /**
+     * PK (chủ dự án 2026-12-02, theo màn "Thêm tiện ích" của iOS 26) — khung xem trước tự nghiêng 3D chậm rãi khi [active] (trang đang hiện): mỗi
+     * lượt chọn góc ngẫu nhiên trong ±[IDLE_TILT_DEG] cho cả trục X và Y (khác góc hiện tại ít nhất [IDLE_TILT_MIN_CHANGE] biên độ), trượt tới đó
+     * trong [IDLE_TILT_MIN_MS]–[IDLE_TILT_MAX_MS], rồi lượt kế. Có ngón tay đang nhấn trên khung (đọc ở pass Initial, KHÔNG tiêu thụ: pager, kéo
+     * PG2, bấm vẫn như cũ), trang không còn hiện, hoặc máy tắt hoạt ảnh (thang thời lượng = 0) thì về phẳng trong
+     * `min(`[IDLE_TILT_FLATTEN_MS]`, longPressTimeout)`: phẳng xong trước lúc PG2 vào kéo nên ảnh kéo và điểm bắt ngón tay đúng như trước.
+     * [shadow]: bóng mềm hình thẻ widget (bo 12 % cạnh ngắn); widget app không có (ảnh xem trước tự đo, không biết hình).
+     */
+    private fun Modifier.idleTilt(active: Boolean, shadow: Boolean): Modifier = composed {
+        val context = LocalContext.current
+        val reduceMotion = remember {
+            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }
+        val flattenMs = minOf(IDLE_TILT_FLATTEN_MS.toLong(), androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis).toInt()
+        val rx = remember { Animatable(0f) }
+        val ry = remember { Animatable(0f) }
+        var pressed by remember { mutableStateOf(false) }
+        LaunchedEffect(active, pressed, reduceMotion) {
+            if (!active || pressed || reduceMotion) {
+                val back = tween<Float>(flattenMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                kotlinx.coroutines.coroutineScope {
+                    launch { rx.animateTo(0f, back) }
+                    launch { ry.animateTo(0f, back) }
+                }
+                return@LaunchedEffect
+            }
+            while (true) {
+                val spec = tween<Float>(
+                    kotlin.random.Random.nextInt(IDLE_TILT_MIN_MS, IDLE_TILT_MAX_MS + 1),
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing
+                )
+                val tx = nextTiltAngle(rx.value)
+                val ty = nextTiltAngle(ry.value)
+                kotlinx.coroutines.coroutineScope {
+                    launch { rx.animateTo(tx, spec) }
+                    launch { ry.animateTo(ty, spec) }
+                }
+            }
+        }
+        val elevation = with(LocalDensity.current) { IDLE_TILT_SHADOW.toPx() }
+        this
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        pressed = e.changes.any { it.pressed }
+                    }
+                }
+            }
+            .graphicsLayer {
+                rotationX = rx.value
+                rotationY = ry.value
+                cameraDistance = size.width * CAMERA_DISTANCE_FACTOR / density // như hiệu ứng vuốt trang
+                if (shadow) {
+                    shadowElevation = elevation
+                    shape = RoundedCornerShape(12) // % cạnh ngắn = bo thẻ widget (`widgetRadius`)
+                    clip = false
+                }
+            }
+    }
+
+    /** PK: góc đích kế tiếp trong ±[IDLE_TILT_DEG], cách [current] ít nhất [IDLE_TILT_MIN_CHANGE] × biên độ (thử vài lần, không được thì đổi dấu). */
+    private fun nextTiltAngle(current: Float): Float {
+        repeat(4) {
+            val a = (kotlin.random.Random.nextFloat() * 2f - 1f) * IDLE_TILT_DEG
+            if (abs(a - current) >= IDLE_TILT_DEG * IDLE_TILT_MIN_CHANGE) return a
+        }
+        return if (current >= 0f) -IDLE_TILT_DEG * 0.6f else IDLE_TILT_DEG * 0.6f
     }
 
     /**
@@ -906,7 +986,7 @@ internal class HomeWidgetPicker(
         val GAP: Dp = 6.dp // widget_picker_gap của REF
         val ROW_HEIGHT: Dp = 56.dp
         val ROW_ICON: Dp = 32.dp
-        val HEADER_ICON: Dp = 32.dp
+        val HEADER_ICON: Dp = 26.dp // PK: đầu trang nhỏ như iOS 26 (trước 32 dp)
         val TOUCH: Dp = 48.dp
         val PAGER_HEIGHT: Dp = 360.dp
         val ADD_HEIGHT: Dp = 52.dp
@@ -918,6 +998,14 @@ internal class HomeWidgetPicker(
         val PREVIEW_APP_MAX_W: Dp = 300.dp
         val PREVIEW_APP_MAX_H: Dp = 220.dp
         const val TILT_DEG = 28f
+
+        // PK — nghiêng tự động của khung xem trước (CHỈNH TAY theo ảnh mẫu iOS 26).
+        const val IDLE_TILT_DEG = 15f // chủ dự án 2026-12-02 13:53 (thử 10°, 20°)
+        const val IDLE_TILT_MIN_CHANGE = 0.4f
+        const val IDLE_TILT_MIN_MS = 4000 // chủ dự án 2026-12-02 14:01: chậm còn một nửa (trước 2000–3000 ms)
+        const val IDLE_TILT_MAX_MS = 6000
+        const val IDLE_TILT_FLATTEN_MS = 180 // ≤ longPressTimeout (thường 400–500 ms): phẳng trước lúc vào kéo
+        val IDLE_TILT_SHADOW: Dp = 14.dp
         const val TILT_SCALE = 0.12f
         const val TILT_FADE = 0.5f
         const val CAMERA_DISTANCE_FACTOR = 12f

@@ -148,3 +148,9 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - Mã cỡ mới trong chuỗi DataStore chọn sao cho bản cũ đọc ra một cỡ hợp lệ (`l` → bản cũ hiểu là `n` 2 × 2, loại có cỡ 2 × 2 nên widget vẫn hiện) thay vì mất mục.
 - Renderer Canvas cần ảnh (icon app) thì hub nạp sẵn bitmap ngoài luồng chính và giữ trong `State`; nguồn icon có cache bộ nhớ trả cùng bitmap nên `State` bằng nhau khi dữ liệu không đổi (ô không vẽ lại vô ích); đừng tự giữ bitmap cũ (đổi kiểu icon sẽ không cập nhật). Bản xem trước của bảng chọn vẽ khung xương, không lộ app thật.
 
+## PK — trang chi tiết bảng chọn theo iOS 26, khung xem trước tự nghiêng (2026-12-02, đọc code). Plan: [../plans/PK-picker-detail-ios26.md](../plans/PK-picker-detail-ios26.md)
+
+- **Biết "đang có ngón tay" mà không giành cử chỉ:** `pointerInput` đọc `awaitPointerEvent(PointerEventPass.Initial)` và không tiêu thụ; cha thấy sự kiện trước con nên pager, kéo PG2, bấm của con vẫn chạy như cũ.
+- **Hiệu ứng phải tắt trước một cử chỉ thì canh theo mốc của cử chỉ đó:** về phẳng trong `min(180 ms, longPressTimeout)` để lúc PG2 "arm" (đủ `longPressTimeout`) thẻ đã phẳng, `localToRoot` của điểm chạm không lệch vì phép xoay.
+- Hoạt ảnh trang trí tôn trọng "Thang thời lượng hoạt ảnh = Tắt" (`Settings.Global.ANIMATOR_DURATION_SCALE == 0`): đứng yên.
+
