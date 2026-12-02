@@ -169,3 +169,10 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - **Sự kiện hôm nay:** `CalendarContract.Instances.query` với khoảng rộng hơn một ngày mỗi phía, rồi lọc lại: sự kiện CẢ NGÀY lưu theo nửa đêm UTC nên so ngày theo UTC; sự kiện có giờ thì `end > bây giờ && begin < hết hôm nay`; bỏ lịch tắt hiện (`VISIBLE`), đã hủy, đã từ chối. Lịch đổi thì `ContentObserver` trên `CalendarContract.CONTENT_URI`.
 - **Xin quyền đúng chỗ:** chỉ widget đang vẽ sự kiện mới xin quyền khi chạm (renderer báo id qua `bindItem` → hub `showsEvents`); widget cùng loại cỡ khác vẫn mở app Lịch như cũ.
 
+## WC — việc vặt widget / bảng chọn (2026-12-02, chủ dự án kiểm). Plan: [../plans/WC-widget-chores.md](../plans/WC-widget-chores.md)
+
+- (W4, **đọc code**) **"Đang ẩn" có thể là tình cờ của một ngưỡng, không phải luật.** Thẻ "App gần đây" ở Today không nhãn chỉ vì ô trong thẻ 4 × 2 nhỏ nên `GridMetrics` tự ẩn nhãn (dưới `LABEL_MIN_SCALE`); thẻ 2 × 2 trên Home ô to nên còn nhãn, và đổi cỡ chữ nhãn (W7) sẽ làm nhãn hiện lại ở Today. Muốn ẩn hẳn thì đo với `showLabels = false`, đừng dựa ngưỡng tự ẩn.
+- (W1, **đọc code**) Nút đóng tự vẽ trong nội dung `DsBottomSheetLayer` gọi `LocalDsSheetClose.current` (trượt xuống rồi mới `onDismiss`), không tự đặt state cho sheet rời composition (biến mất đột ngột).
+- (W3, **đọc code**) Ảnh tĩnh cho renderer Canvas: đi qua cache giải mã sẵn có (`PhotoBitmapCache`, id giả âm `DEFAULT_MEDIA_ID`) để giải mã ngoài luồng chính và được `WidgetTicker.tickNow()` vẽ lại, thay vì giải mã trong `prepare`. Renderer kéo bitmap theo HAI trục riêng (`setScale(w / bw, h / bh)`) nên bitmap phải cắt đúng tỉ lệ widget trước.
+- (W3, chủ dự án) Bản xem trước không còn dòng hướng dẫn thì hỏi quyền ở lúc THÊM widget (thả kéo: chờ ảnh kéo hạ cánh ~350 ms; nút "Thêm": ngay), dùng hộp xin quyền của app như khi chạm widget.
+- (W5, **đọc code**) Đổi một mục trong bộ mặc định (`TodayWidget.DEFAULT`) sang loại khác thì cấp id MỚI: cấu hình lưu theo id (vd `clock_cities`) của loại cũ còn sót sẽ không dính vào loại mới.

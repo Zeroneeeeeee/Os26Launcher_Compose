@@ -297,3 +297,9 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - `insertBlock` dùng chung với `planWidget`: đổi luật chèn icon mà muốn giữ luật widget thì tách đường (icon đi `chainInsert`, widget giữ `insertBlock`), đừng sửa hàm dùng chung.
 - Test so `plan.placements` theo THỨ TỰ danh sách: đổi thuật toán thì giữ thứ tự xuất cũ (item đang kéo đứng đầu) để test đặc tả cũ còn so được.
 - (2026-12-01, chủ dự án yêu cầu) **Mọi item kéo giữ đúng chỗ ngón tay đang nhấn** (`HomeDragSession.grabOffset` = tâm ô / tâm icon − ngón tay, trước chỉ widget): đích, gộp thư mục, dock tính tại "điểm ảnh" = ngón tay + độ lệch, nên luật lật mép "tâm ảnh ra ngoài mép **hoặc** ngón tay vào dải mép" (P2-7) áp chung cho icon. Ảnh co (kéo app ra khỏi bảng thư mục về cỡ Home) thì độ lệch phải co cùng tỉ lệ, không thì ngón tay trôi ra ngoài icon.
+
+## WC W8 — dấu "−" thoáng hiện sau widget mới thả từ bảng chọn (2026-12-02, chủ dự án kiểm). Plan: [../plans/WC-widget-chores.md](../plans/WC-widget-chores.md)
+
+- (**đọc code**) **Item chưa có hàng DB đổi id khi ghi xong.** Phiên kéo widget mới dùng id tạm âm; VM thêm lạc quan với id tạm (ô bị ẩn nhờ `settlingId`), DB phát lại hàng id THẬT ngay trong lúc ảnh kéo còn bay → ô thật (kèm dấu "−" của edit mode) hiện dưới ảnh nổi, bay xong thì "nhảy" lên. Kéo item có sẵn không bị vì id không đổi.
+- **Sửa ở UI, không đổi VM / DB:** nhớ ô đích (id tạm, trang, ô + cỡ, loại) khi thả, ẩn item cùng loại / ô / cỡ trên trang đích (`HomeDragState.isHidden(item, pageId)`); trang tạm `PageId.NEW` thì không so trang. Cho dữ liệu này hiệu lực chỉ khi `settlingId == id tạm` thì không phải xóa riêng ở mọi chỗ đang xóa `settlingId`. Ghi TRƯỚC `commitDrop` (bài học DA).
+- (W7, **đo được**: `testDebugUnitTest`) `GridMetricsTest` từng không biên dịch vì một commit bỏ `GridPreset.P5X6` mà không sửa test; khi file test không biên dịch thì mọi ca im lặng không chạy. Bỏ / đổi tên giá trị enum hay hằng mà test dùng: chạy `testDebugUnitTest` cùng lượt.
