@@ -17,8 +17,9 @@ class GridMetricsTest {
     fun `measure at density one with labels`() {
         // Raw cell 90 x 124 px; icon = 90 * 0.9 rounded down to a multiple of 4.
         val expected = GridMetrics.Cells(
+            // WC W7: gutterY 4 = GUTTER_DP 8 × ROW_GUTTER_SCALE 0,5 (khe dọc vẽ ra, 2026-11-23); ca này ghi 8 từ trước nên đỏ sẵn.
             cellWidth = 88, cellHeight = 124, iconSize = 80,
-            gutterX = 8, gutterY = 8, paddingLeft = 8, paddingTop = 8,
+            gutterX = 8, gutterY = 4, paddingLeft = 8, paddingTop = 8,
             columns = 4, rows = 6, showLabels = true, labelScale = 1f, innerGapPx = 4, labelTextSp = 10f
         )
         assertEquals(expected, cells4x6())
@@ -55,13 +56,14 @@ class GridMetricsTest {
     }
 
     @Test
-    fun `short cells shrink the label`() {
-        // Raw cell height 72: full-label icon 40 < 44, scale 40/44 >= 0.8, icon recomputed with the shrunken label.
+    fun `short cells keep the full label and a smaller icon`() {
+        // Raw cell height 72: full-label icon 40 < 44, scale 40/44 >= 0.8 -> label kept. WC W7 (2026-12-02): the label no longer shrinks with the
+        // icon (before: labelScale 40/44, inner gap 3, icon recomputed to 44).
         val cells = GridMetrics(4, 1, sizing = LEGACY).measure(400, 88, 1f)!!
         assertTrue(cells.showLabels)
-        assertEquals(40f / 44f, cells.labelScale, 1e-6f)
-        assertEquals(3, cells.innerGapPx)
-        assertEquals(44, cells.iconSize)
+        assertEquals(1f, cells.labelScale, 0f)
+        assertEquals(4, cells.innerGapPx)
+        assertEquals(40, cells.iconSize)
         assertEquals(72, cells.cellHeight)
     }
 
@@ -88,7 +90,8 @@ class GridMetricsTest {
         assertEquals(GridPosition(0, 0), cells.cellAt(8f, 8f))
         assertEquals(GridPosition(0, 0), cells.cellAt(100f, 8f)) // inside the gutter after column 0
         assertEquals(GridPosition(1, 0), cells.cellAt(104f, 8f))
-        assertEquals(GridPosition(3, 5), cells.cellAt(391f, 799f))
+        // WC W7: bước hàng = 124 + gutterY 4 (ROW_GUTTER_SCALE, 2026-11-23) nên hàng cuối hết ở y = 8 + 6 × 128 = 776; ca cũ dùng 799 (đỏ sẵn).
+        assertEquals(GridPosition(3, 5), cells.cellAt(391f, 775f))
     }
 
     @Test
@@ -109,16 +112,17 @@ class GridMetricsTest {
     @Test
     fun `from preset copies columns rows and label flag`() {
         // Only the home pager grid caps icons to the dock height (FS 2026-11-20).
-        assertEquals(GridMetrics(5, 6, false, capToDock = true), GridMetrics.from(GridPreset.P5X6, showLabels = false))
+        // WC W7: P5X6 đã bỏ khỏi GridPreset (commit 4f78a5b "delete grid 5x6") nên ca này không biên dịch được; dùng P4X6.
+        assertEquals(GridMetrics(4, 6, false, capToDock = true), GridMetrics.from(GridPreset.P4X6, showLabels = false))
         assertEquals(GridMetrics(4, 5, true, capToDock = true), GridMetrics.from(GridPreset.P4X5))
     }
 
     @Test
     fun `default sizing uses the larger icon scale and the smaller label`() {
-        // Polish 2026-11-19: icon = 0.96 x cell width. 2026-11-21: label 11.5sp (iOS ~12 pt).
+        // Polish 2026-11-19: icon = 0.96 x cell width, later 1.0. WC W7 (2026-12-02): label 9.5sp (was 12.5sp); label slot 20 x 0.95 = 19 px.
         val cells = GridMetrics(4, 6).measure(400, 800, 1f)!!
-        assertEquals(84, cells.iconSize) // 90 * 0.96 = 86 -> rounded down to 84
-        assertEquals(11.5f, cells.labelTextSp, 0f)
+        assertEquals(88, cells.iconSize) // min(90, 124 - 19 - 4) = 90 -> rounded down to 88
+        assertEquals(9.5f, cells.labelTextSp, 0f)
         assertTrue(cells.showLabels)
     }
 
@@ -129,7 +133,7 @@ class GridMetricsTest {
         assertEquals(24, capped.iconSize)
         assertFalse(capped.showLabels)
         val free = GridMetrics(2, 1).measure(400, 200, 1f)!!
-        assertEquals(92, free.iconSize)
+        assertEquals(96, free.iconSize) // ICON_MAX_DP (icon scale 1.0; was 92 at 0.96)
         assertTrue(free.showLabels)
     }
 

@@ -30,8 +30,11 @@ data class GridMetrics(
      */
     data class IconSizing(val iconScale: Float, val labelTextSp: Float) {
         companion object {
-            /** CHỈNH MẮT Ở ĐÂY (mặc định toàn app cho tới khi có cài đặt). */
-            val DEFAULT = IconSizing(iconScale = 1f, labelTextSp = 12.5f)
+            /**
+             * CHỈNH MẮT Ở ĐÂY (mặc định toàn app cho tới khi có cài đặt). WC W7 (chủ dự án 2026-12-02 16:08): nhãn nhỏ lại (12,5 → 7,5 sp = 60 %;
+             * 17:21 chỉnh lên 8,5 sp, 17:24 lên 9,5 sp); chỗ chừa cho nhãn thu theo nên các hàng icon sát lại (chủ dự án chốt "hàng sát lại").
+             */
+            val DEFAULT = IconSizing(iconScale = 1f, labelTextSp = 9.5f)
 
             /** Cỡ chữ nhãn mà các hằng chiều cao nhãn ([LABEL_HEIGHT_DP]) được đo theo. */
             const val BASE_LABEL_SP = 10f
@@ -54,7 +57,7 @@ data class GridMetrics(
         // bind lại khi bật/tắt nhãn (bài học M5 Task 2: view con giữ dữ liệu suy ra từ kích thước phải bind lại khi Cells đổi).
         // GL Task 11: [showLabels] là giá trị HIỆU LỰC (người dùng bật nhãn VÀ icon đủ lớn để còn nhãn).
         val showLabels: Boolean,
-        // GL Task 11: hệ số co của nhãn (1 = cỡ đầy đủ như trước); chữ, bóng chữ và [innerGapPx] co theo.
+        // GL Task 11: hệ số co của nhãn (1 = cỡ đầy đủ như trước); chữ, bóng chữ và [innerGapPx] co theo. WC W7 (2026-12-02): measure() luôn trả 1.
         val labelScale: Float = 1f,
         // GL Task 11: khoảng cách icon -> nhãn đã nhân [labelScale] (0 khi không nhãn); cùng công thức cũ khi labelScale = 1.
         val innerGapPx: Int = 0,
@@ -163,10 +166,11 @@ data class GridMetrics(
 
         // GL Task 11: nhãn co theo icon, ẩn khi quá nhỏ (chủ dự án, bài kiểm TL1 2026-11-03).
         // - icon (tính với nhãn đầy đủ) >= LABEL_FULL_ICON_DP: y hệt trước đây, labelScale = 1;
-        // - nhỏ hơn: labelScale = icon / LABEL_FULL_ICON_DP; nếu < LABEL_MIN_SCALE (chữ dưới ~8sp) thì ẩn nhãn và để icon
-        //   lấy chỗ nhãn, ngược lại tính lại icon với nhãn và khe đã co (một lượt, không lặp).
+        // - nhỏ hơn: tỉ lệ icon / LABEL_FULL_ICON_DP; nếu < LABEL_MIN_SCALE thì ẩn nhãn và để icon lấy chỗ nhãn.
+        // WC W7 (chủ dự án 2026-12-02): chữ nhãn đã nhỏ (9,5 sp) nên KHÔNG co theo icon nữa: còn nhãn thì luôn cỡ đầy đủ (labelScale = 1, khe
+        // và chiều cao nhãn đầy đủ, icon = cỡ tính với nhãn đầy đủ). Trước W7: labelScale = tỉ lệ trên, chữ / khe co theo và icon tính lại.
         var effectiveShowLabels = showLabels
-        var labelScale = 1f
+        val labelScale = 1f // WC W7: nhãn không co nữa; giữ trường Cells.labelScale để nơi vẽ không phải đổi
         var innerGapPx = 0
         var finalLabelHeightPx = 0
         val iconSize: Int
@@ -185,10 +189,10 @@ data class GridMetrics(
                     effectiveShowLabels = false
                     iconSize = iconFor(0, 0)
                 } else {
-                    labelScale = scale
-                    innerGapPx = (fullInnerGapPx * scale).toInt()
-                    finalLabelHeightPx = (fullLabelHeightPx * scale).toInt()
-                    iconSize = iconFor(finalLabelHeightPx, innerGapPx)
+                    // WC W7: giữ nhãn cỡ đầy đủ, không co chữ (xem ghi chú trên).
+                    iconSize = full
+                    innerGapPx = fullInnerGapPx
+                    finalLabelHeightPx = fullLabelHeightPx
                 }
             }
         }
@@ -310,7 +314,10 @@ data class GridMetrics(
         /** GL Task 11 (điểm xuất phát, chỉnh theo mắt): icon từ cỡ này trở lên giữ nhãn đầy đủ (Live 4 bình thường: icon 48dp). */
         internal const val LABEL_FULL_ICON_DP = 44
 
-        /** GL Task 11: nhãn co dưới hệ số này (chữ 10sp * 0.8 = 8sp) thì ẩn hẳn. */
+        /**
+         * GL Task 11: icon (tính với nhãn đầy đủ) nhỏ hơn hệ số này × [LABEL_FULL_ICON_DP] thì ẩn nhãn. So cỡ ICON, không so cỡ chữ (WC W7 sửa lại
+         * ghi chú cũ "chữ 10sp * 0.8 = 8sp": từ W7 chữ không co theo icon nữa).
+         */
         internal const val LABEL_MIN_SCALE = 0.8f
         private const val ROUND_UNIT_DP = 4
     }

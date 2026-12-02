@@ -397,7 +397,8 @@ internal fun HomeAppCell(
 
 /**
  * Nhãn dưới icon: trắng, bóng đen ~60 %, một dòng có "…". Polish 2026-11-19: cỡ chữ = `cells.labelTextSp` (GridMetrics.IconSizing) × labelScale
- * (GL Task 11) và rộng bằng cạnh ICON (trước: cả bề ngang ô), như `IconCellView.labelWidthPx`.
+ * (GL Task 11) và rộng bằng cạnh ICON (trước: cả bề ngang ô), như `IconCellView.labelWidthPx`. WC W7 (chủ dự án 2026-12-02): font SF Pro Display
+ * (trước: font hệ thống), cỡ 7,5 sp ở `GridMetrics.IconSizing.DEFAULT`, labelScale luôn 1.
  */
 @Composable
 private fun HomeLabel(text: String, cells: GridMetrics.Cells, modifier: Modifier = Modifier) {
@@ -406,6 +407,7 @@ private fun HomeLabel(text: String, cells: GridMetrics.Cells, modifier: Modifier
     val style = remember(cells.labelScale, cells.labelTextSp, shadowRadius) {
         TextStyle(
             color = Color.White,
+            fontFamily = gambi.global.os26launcher.ui.widget.SfProDisplayFamily, // WC W7
             fontSize = (cells.labelTextSp * cells.labelScale).sp,
             textAlign = TextAlign.Center,
             shadow = Shadow(LABEL_SHADOW, Offset.Zero, maxOf(1f, shadowRadius * cells.labelScale))
