@@ -955,7 +955,8 @@ internal class HomeWidgetPicker(
             WidgetKind.CLOCK_DIGITAL -> R.string.wp_clock_wide_title // CK: cùng kiểu "Đồng hồ số" với bản 4 × 2
             WidgetKind.CLOCK_CITY -> R.string.wp_clock_city_title
             WidgetKind.CLOCK_WORLD -> R.string.wp_clock_world_title
-            WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_title else R.string.wp_calendar_small_title
+            WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_title else R.string.wp_calendar_small_title // CM: "Tiếp theo" / "Ngày"
+            WidgetKind.CALENDAR_MONTH -> R.string.wp_calendar_month_title
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_title else R.string.wp_weather_small_title
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_title else R.string.wp_photo_small_title
             WidgetKind.BATTERY -> R.string.wp_battery_small_title // BW: chỉ 2 × 2
@@ -976,6 +977,7 @@ internal class HomeWidgetPicker(
             WidgetKind.CLOCK_CITY -> R.string.wp_clock_city_desc
             WidgetKind.CLOCK_WORLD -> R.string.wp_clock_world_desc
             WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_desc else R.string.wp_calendar_small_desc
+            WidgetKind.CALENDAR_MONTH -> R.string.wp_calendar_month_desc
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_desc else R.string.wp_weather_small_desc
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_desc else R.string.wp_photo_small_desc
             WidgetKind.BATTERY -> R.string.wp_battery_small_desc
@@ -1000,6 +1002,12 @@ internal class HomeWidgetPicker(
             WidgetKind.CLOCK_CITY to WidgetSize(2, 2),
             WidgetKind.CLOCK_WORLD to WidgetSize(2, 2),
             WidgetKind.CLOCK_WORLD to WidgetSize(4, 2)
+        )
+        // CM: thứ tự iOS 26: Ngày 2 × 2, Tháng 2 × 2, Tiếp theo 4 × 2.
+        WidgetKind.CALENDAR -> listOf(
+            WidgetKind.CALENDAR to WidgetSize(2, 2),
+            WidgetKind.CALENDAR_MONTH to WidgetSize(2, 2),
+            WidgetKind.CALENDAR to WidgetSize(4, 2)
         )
         else -> family.sizes.map { family to it }
     }
@@ -1064,7 +1072,7 @@ internal class HomeWidgetPicker(
 internal fun widgetKindNameRes(kind: WidgetKind): Int = when (kind) {
     WidgetKind.RECENTS -> R.string.today_recents_name // TV-3
     WidgetKind.CLOCK, WidgetKind.CLOCK_DIGITAL, WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> R.string.widget_name_clock // CK: cả nhóm
-    WidgetKind.CALENDAR -> R.string.widget_name_calendar
+    WidgetKind.CALENDAR, WidgetKind.CALENDAR_MONTH -> R.string.widget_name_calendar // CM: cả nhóm
     WidgetKind.WEATHER -> R.string.weather_name
     WidgetKind.PHOTO -> R.string.ph_name // G3b
     WidgetKind.BATTERY -> R.string.widget_battery_name // BW

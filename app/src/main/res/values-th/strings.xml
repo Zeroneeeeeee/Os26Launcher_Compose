@@ -721,10 +721,20 @@
     <string name="clock_city_search_hint">ค้นหาเมือง</string>
     <string name="clock_city_none">ไม่พบเมืองที่ตรงกัน</string>
     <string name="widget_clock_city_description">%1$s, %2$s</string>
-    <string name="wp_calendar_small_title">วันนี้</string>
-    <string name="wp_calendar_small_desc">แสดงวันที่ของวันนี้</string>
-    <string name="wp_calendar_wide_title">เดือน</string>
-    <string name="wp_calendar_wide_desc">วันที่วันนี้พร้อมปฏิทินของเดือน</string>
+    <string name="wp_calendar_small_title">วันที่</string>
+    <string name="wp_calendar_small_desc">ดูวันที่ปัจจุบัน</string>
+    <string name="wp_calendar_wide_title">ถัดไป</string>
+    <string name="wp_calendar_wide_desc">ดูกิจกรรมและการประชุมที่กำลังจะมาถึง</string>
+    <!-- CM: Lịch theo ảnh mẫu iOS 26 -->
+    <string name="wp_calendar_month_title">เดือน</string>
+    <string name="wp_calendar_month_desc">ดูวันในเดือนนี้</string>
+    <string name="cal_no_events_today">ไม่มีกิจกรรมวันนี้</string>
+    <string name="cal_tap_for_events">แตะเพื่อดูกิจกรรม</string>
+    <string name="cal_all_day">ทั้งวัน</string>
+    <string name="cal_more_events">อีก %1$d รายการ</string>
+    <string name="cal_sample_event">ประชุมทีม</string>
+    <string name="perm_blocked_calendar_title">ต้องใช้สิทธิ์ปฏิทิน</string>
+    <string name="perm_blocked_calendar_message">แสดงกิจกรรมวันนี้ในวิดเจ็ตปฏิทิน ข้อมูลอยู่บนเครื่องนี้เท่านั้น</string>
     <string name="wp_weather_small_title">สภาพอากาศตอนนี้</string>
     <string name="wp_weather_small_desc">สภาพอากาศปัจจุบันที่ตำแหน่งของคุณ</string>
     <string name="wp_weather_wide_title">พยากรณ์รายชั่วโมง</string>

@@ -76,6 +76,7 @@ class LauncherApp : Application() {
         TransitionMotion.init(motionConfig, appScope) // TR: các chuyển động mở/đóng đọc cấu hình 4.1
 
         PhotoWidgetHub.init(this, photoWidgets, layoutRepository, appScope) // G3b: nối thư viện ảnh với các widget Ảnh đang hiện
+        gambi.global.os26launcher.ui.widget.CalendarEventsHub.init(this, appScope) // CM: sự kiện hôm nay cho widget Lịch 4 × 2
         gambi.global.os26launcher.ui.widget.ClockCitiesHub.init(clockCities, appScope) // CK: thành phố của widget Đồng hồ Thành phố / Giờ quốc tế
         ScreenTimeWidgetHub.init(screenTime, { key, px -> iconLoader.get().load(key, px) }, appScope) // ST: nối thời gian dùng máy với các widget Screen Time đang hiện
         registerComponentCallbacks(object : ComponentCallbacks2 {

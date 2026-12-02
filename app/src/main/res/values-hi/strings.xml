@@ -725,10 +725,20 @@
     <string name="clock_city_search_hint">शहर खोजें</string>
     <string name="clock_city_none">कोई शहर नहीं मिला</string>
     <string name="widget_clock_city_description">%1$s, %2$s</string>
-    <string name="wp_calendar_small_title">आज</string>
-    <string name="wp_calendar_small_desc">आज की तारीख़ दिखाता है।</string>
-    <string name="wp_calendar_wide_title">महीना</string>
-    <string name="wp_calendar_wide_desc">इस महीने के कैलेंडर के साथ आज की तारीख़।</string>
+    <string name="wp_calendar_small_title">तारीख</string>
+    <string name="wp_calendar_small_desc">आज की तारीख देखें।</string>
+    <string name="wp_calendar_wide_title">आगे क्या है</string>
+    <string name="wp_calendar_wide_desc">अपने आने वाले इवेंट और मीटिंग देखें।</string>
+    <!-- CM: Lịch theo ảnh mẫu iOS 26 -->
+    <string name="wp_calendar_month_title">महीना</string>
+    <string name="wp_calendar_month_desc">महीने के दिन देखें।</string>
+    <string name="cal_no_events_today">आज कोई इवेंट नहीं</string>
+    <string name="cal_tap_for_events">इवेंट देखने के लिए टैप करें</string>
+    <string name="cal_all_day">पूरे दिन</string>
+    <string name="cal_more_events">+%1$d और</string>
+    <string name="cal_sample_event">टीम मीटिंग</string>
+    <string name="perm_blocked_calendar_title">कैलेंडर की अनुमति चाहिए</string>
+    <string name="perm_blocked_calendar_message">कैलेंडर विजेट में आज के इवेंट दिखाता है। इवेंट इसी फ़ोन पर रहते हैं।</string>
     <string name="wp_weather_small_title">मौजूदा स्थिति</string>
     <string name="wp_weather_small_desc">आपकी जगह का मौजूदा मौसम।</string>
     <string name="wp_weather_wide_title">घंटेवार पूर्वानुमान</string>

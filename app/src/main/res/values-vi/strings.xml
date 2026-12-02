@@ -720,10 +720,20 @@
     <string name="clock_city_search_hint">Tìm thành phố</string>
     <string name="clock_city_none">Không có thành phố phù hợp</string>
     <string name="widget_clock_city_description">%1$s, %2$s</string>
-    <string name="wp_calendar_small_title">Hôm nay</string>
-    <string name="wp_calendar_small_desc">Hiển thị ngày hôm nay.</string>
-    <string name="wp_calendar_wide_title">Tháng</string>
-    <string name="wp_calendar_wide_desc">Ngày hôm nay kèm lịch của tháng.</string>
+    <string name="wp_calendar_small_title">Ngày</string>
+    <string name="wp_calendar_small_desc">Theo dõi ngày hiện tại.</string>
+    <string name="wp_calendar_wide_title">Tiếp theo</string>
+    <string name="wp_calendar_wide_desc">Theo dõi các sự kiện và cuộc họp sắp tới của bạn.</string>
+    <!-- CM: Lịch theo ảnh mẫu iOS 26 -->
+    <string name="wp_calendar_month_title">Tháng</string>
+    <string name="wp_calendar_month_desc">Theo dõi ngày trong tháng.</string>
+    <string name="cal_no_events_today">0 sự kiện hôm nay</string>
+    <string name="cal_tap_for_events">Chạm để xem sự kiện</string>
+    <string name="cal_all_day">Cả ngày</string>
+    <string name="cal_more_events">+%1$d sự kiện khác</string>
+    <string name="cal_sample_event">Họp nhóm</string>
+    <string name="perm_blocked_calendar_title">Cần quyền lịch</string>
+    <string name="perm_blocked_calendar_message">Để hiện sự kiện hôm nay ở tiện ích Lịch. Dữ liệu chỉ ở trên máy.</string>
     <string name="wp_weather_small_title">Hiện tại</string>
     <string name="wp_weather_small_desc">Thời tiết hiện tại tại vị trí của bạn.</string>
     <string name="wp_weather_wide_title">Theo giờ</string>

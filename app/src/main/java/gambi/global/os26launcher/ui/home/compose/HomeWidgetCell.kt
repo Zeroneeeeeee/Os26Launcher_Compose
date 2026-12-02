@@ -17,6 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
@@ -171,10 +175,14 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
         // ST: widget Screen Time đang hiện thì hub đọc thời gian dùng máy (tối đa 1 lần / phút).
         val screenTime = widget.kind == WidgetKind.SCREEN_TIME
         if (screenTime) ScreenTimeWidgetHub.acquire()
+        // CM: Lịch 4 × 2 đang hiện thì hub đọc sự kiện hôm nay (mỗi phút, và ngay khi lịch đổi).
+        val events = widget.kind == WidgetKind.CALENDAR && widget.position.spanX >= 4
+        if (events) gambi.global.os26launcher.ui.widget.CalendarEventsHub.acquire()
         onDispose {
             WidgetTicker.unregister(tickable)
             if (battery) BatteryWidgetHub.release()
             if (screenTime) ScreenTimeWidgetHub.release()
+            if (events) gambi.global.os26launcher.ui.widget.CalendarEventsHub.release()
         }
     }
     // Widget Ảnh: đổi ảnh mỗi PHOTO_SWAP_SECONDS giây (nhịp phút của WidgetTicker quá thưa), chỉ khi màn đang hiện (STARTED); canh đúng ranh giới
@@ -234,6 +242,17 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
                     } ?: Modifier.dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true))
                 )
                 .semantics { contentDescription = description }
+                // CM: Lịch 4 × 2: ghi chỗ ngón tay chạm xuống (không tiêu thụ chạm) để Home chỉ xin quyền lịch khi chạm nửa trái.
+                .then(
+                    if (onClick != null && widget.kind == WidgetKind.CALENDAR && spanX >= 4) {
+                        Modifier.pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                gambi.global.os26launcher.ui.widget.CalendarEventsHub.lastTapLeftHalf = down.position.x < size.width * 0.5f
+                            }
+                        }
+                    } else Modifier
+                )
                 .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, onClick = onClick) else Modifier) // JH3d D4
                 .drawBehind {
                     tick // đọc để vẽ lại theo nhịp (prepare đã chạy ở composition)

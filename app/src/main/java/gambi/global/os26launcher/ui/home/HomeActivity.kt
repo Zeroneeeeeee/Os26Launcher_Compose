@@ -198,6 +198,7 @@ class HomeActivity : AppCompatActivity() {
     private val contactsPermission = PermissionRequester(this, PermissionKind.CONTACTS) { defaultPrompt.skipNextResume() }
     private val photosPermission = PermissionRequester(this, PermissionKind.PHOTOS) { defaultPrompt.skipNextResume() } // widget Ảnh
     private val usagePermission = PermissionRequester(this, PermissionKind.USAGE_ACCESS) { defaultPrompt.skipNextResume() } // ST: widget Screen Time
+    private val calendarPermission = PermissionRequester(this, PermissionKind.CALENDAR) { defaultPrompt.skipNextResume() } // CM: widget Lịch 4 × 2
 
     private lateinit var hostedWidgets: HostedWidgetViews
     private lateinit var appWidgetFlow: AppWidgetFlowController
@@ -889,6 +890,7 @@ class HomeActivity : AppCompatActivity() {
         viewModel.refreshDefaultLauncher()
         defaultPrompt.onResume() // PB Task 3: chưa là launcher mặc định → hỏi
         ScreenTimeWidgetHub.refresh(force = true) // ST: vừa cấp quyền về / qua ngày mới thì widget Screen Time đọc lại ngay
+        gambi.global.os26launcher.ui.widget.CalendarEventsHub.refresh(force = true) // CM: cấp / thu quyền lịch ở Cài đặt rồi quay về
         appWidgetFlow.onResume() // G3c D9: mở activity cấu hình đang chờ từ RESUMED
         recreateGuard.onResume() // JH4 D4
         applyBarStyling() // icon thanh hệ thống trắng: áp lại khi quay về (hệ thống/Activity khác có thể đã đổi)
@@ -938,6 +940,7 @@ class HomeActivity : AppCompatActivity() {
         contactsPermission.dismissDialog()
         photosPermission.dismissDialog()
         usagePermission.dismissDialog()
+        calendarPermission.dismissDialog() // CM
         defaultPrompt.onDestroy()
         dismissRemoveDialog()
         super.onDestroy()
@@ -1227,6 +1230,15 @@ class HomeActivity : AppCompatActivity() {
             WidgetKind.PHOTO -> onPhotoWidgetClick(itemId)
             WidgetKind.BATTERY -> if (!openBatteryUsage()) Toast.makeText(this, R.string.menu_action_failed, Toast.LENGTH_SHORT).show()
             WidgetKind.SCREEN_TIME -> onScreenTimeWidgetClick()
+            // CM: widget Lịch 4 × 2 (vẽ sự kiện) chưa có quyền lịch, chạm nửa trái (dòng "Chạm để xem sự kiện"): xin (hộp của app trước, luật PA);
+            // nửa phải / có quyền rồi / bản 2 × 2: mở app Lịch.
+            WidgetKind.CALENDAR -> if (gambi.global.os26launcher.ui.widget.CalendarEventsHub.showsEvents(itemId) &&
+                gambi.global.os26launcher.ui.widget.CalendarEventsHub.lastTapLeftHalf && !calendarPermission.isGranted()
+            ) {
+                calendarPermission.request { granted -> if (granted) gambi.global.os26launcher.ui.widget.CalendarEventsHub.refresh() }
+            } else {
+                viewModel.onWidgetTapped(kind)
+            }
             WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> clockCityPicker.show(itemId, kind) // CK: chạm widget đổi thành phố
             else -> viewModel.onWidgetTapped(kind)
         }

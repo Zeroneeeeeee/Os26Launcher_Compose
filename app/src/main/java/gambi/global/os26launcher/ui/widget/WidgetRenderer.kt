@@ -69,8 +69,10 @@ internal object WidgetRenderers {
         WidgetKind.CLOCK_CITY -> ClockCityRenderer(context) // CK
         WidgetKind.CLOCK_WORLD -> ClockWorldRenderer(context, medium = spanX > 2) // CK
 
+        WidgetKind.CALENDAR_MONTH -> CalendarMonthRenderer(context) // CM
         WidgetKind.CALENDAR -> if (spanX <= 2) CalendarSmallRenderer(context) else CalendarMediumRenderer(
-            context
+            context,
+            sample = sample // CM: bản xem trước dùng một sự kiện mẫu
         )
 
         WidgetKind.WEATHER -> WeatherRenderer(context, medium = spanX > 2, sample = sample)

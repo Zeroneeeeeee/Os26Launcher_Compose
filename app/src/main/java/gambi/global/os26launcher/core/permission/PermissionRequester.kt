@@ -56,6 +56,9 @@ enum class PermissionKind(
         partial = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED else null
     ),
 
+    /** CM (2026-12-02): widget Lịch 4 × 2 "Tiếp theo" đọc sự kiện hôm nay (`CalendarContract.Instances`). Chỉ xin khi người dùng chạm widget đó. */
+    CALENDAR(Manifest.permission.READ_CALENDAR, "calendar", R.string.perm_blocked_calendar_title, R.string.perm_blocked_calendar_message),
+
     /** ST Task 3: widget Screen Time đọc thời gian dùng app hôm nay (`UsageStatsManager`). Quyền đặc biệt "Truy cập dữ liệu sử dụng". */
     USAGE_ACCESS(
         Manifest.permission.PACKAGE_USAGE_STATS, "usage",

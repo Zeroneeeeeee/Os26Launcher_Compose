@@ -1093,7 +1093,7 @@ class HomeViewModel @Inject constructor(
         val opened = when (kind) {
             WidgetKind.CLOCK, WidgetKind.CLOCK_DIGITAL -> appRepository.openClock()
             WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> true // CK: HomeActivity mở bảng chọn thành phố trước khi tới đây
-            WidgetKind.CALENDAR -> appRepository.openCalendar()
+            WidgetKind.CALENDAR, WidgetKind.CALENDAR_MONTH -> appRepository.openCalendar() // CM: HomeActivity xin quyền lịch trước khi tới đây nếu cần
             WidgetKind.WEATHER -> true // G3e: bấm widget thời tiết mở bảng Thời tiết, HomePagerController chặn trước khi tới đây
             WidgetKind.PHOTO -> true // HomeActivity.onPhotoWidgetClick xử lý (xin quyền ảnh / mở ảnh trong Thư viện) trước khi tới đây
             WidgetKind.RECENTS -> true // WF: bấm ô app trong widget tự mở app; thẻ không có hành động riêng

@@ -721,10 +721,20 @@
     <string name="clock_city_search_hint">都市を検索</string>
     <string name="clock_city_none">該当する都市がありません</string>
     <string name="widget_clock_city_description">%1$s、%2$s</string>
-    <string name="wp_calendar_small_title">今日</string>
+    <string name="wp_calendar_small_title">日付</string>
     <string name="wp_calendar_small_desc">今日の日付を表示します。</string>
-    <string name="wp_calendar_wide_title">月</string>
-    <string name="wp_calendar_wide_desc">今日の日付と今月のカレンダー。</string>
+    <string name="wp_calendar_wide_title">次の予定</string>
+    <string name="wp_calendar_wide_desc">次の予定や会議を表示します。</string>
+    <!-- CM: Lịch theo ảnh mẫu iOS 26 -->
+    <string name="wp_calendar_month_title">月</string>
+    <string name="wp_calendar_month_desc">今月の日付を表示します。</string>
+    <string name="cal_no_events_today">今日の予定はありません</string>
+    <string name="cal_tap_for_events">タップして予定を表示</string>
+    <string name="cal_all_day">終日</string>
+    <string name="cal_more_events">他%1$d件</string>
+    <string name="cal_sample_event">チームミーティング</string>
+    <string name="perm_blocked_calendar_title">カレンダーへのアクセス許可が必要です</string>
+    <string name="perm_blocked_calendar_message">カレンダーウィジェットに今日の予定を表示します。予定はこの端末内にのみ保存されます。</string>
     <string name="wp_weather_small_title">現在の天気</string>
     <string name="wp_weather_small_desc">現在地の今の天気。</string>
     <string name="wp_weather_wide_title">1時間ごとの予報</string>

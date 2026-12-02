@@ -43,7 +43,10 @@ enum class WidgetKind(val id: String, val sizes: List<WidgetSize>) {
     CLOCK_CITY("clock_city", listOf(WidgetSize(2, 2))),
 
     /** CK: Giờ quốc tế — 4 thành phố (2 × 2: lưới 4 mặt nhỏ; 4 × 2: một hàng kèm tên, ngày, lệch giờ). Nhóm [CLOCK]. */
-    CLOCK_WORLD("clock_world", listOf(WidgetSize(2, 2), WidgetSize(4, 2)));
+    CLOCK_WORLD("clock_world", listOf(WidgetSize(2, 2), WidgetSize(4, 2))),
+
+    /** CM (chủ dự án 2026-12-02): Lịch "Tháng" 2 × 2 (lưới tháng, hôm nay chấm đỏ, âm lịch theo ngôn ngữ). Nhóm [CALENDAR]. */
+    CALENDAR_MONTH("calendar_month", listOf(WidgetSize(2, 2)));
 
     /**
      * CK — nhóm của loại trong bảng chọn (một ô gợi ý / một trang chi tiết gom mọi kiểu của nhóm, như iOS: "Đồng hồ" có Đồng hồ số, kim, Thành
@@ -52,6 +55,7 @@ enum class WidgetKind(val id: String, val sizes: List<WidgetSize>) {
     val family: WidgetKind
         get() = when (this) {
             CLOCK_DIGITAL, CLOCK_CITY, CLOCK_WORLD -> CLOCK
+            CALENDAR_MONTH -> CALENDAR
             else -> this
         }
 

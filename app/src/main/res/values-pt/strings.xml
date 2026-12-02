@@ -729,10 +729,20 @@
     <string name="clock_city_search_hint">Buscar cidades</string>
     <string name="clock_city_none">Nenhuma cidade encontrada</string>
     <string name="widget_clock_city_description">%1$s, %2$s</string>
-    <string name="wp_calendar_small_title">Hoje</string>
-    <string name="wp_calendar_small_desc">Mostra a data de hoje.</string>
-    <string name="wp_calendar_wide_title">Mês</string>
-    <string name="wp_calendar_wide_desc">A data de hoje com o calendário do mês.</string>
+    <string name="wp_calendar_small_title">Data</string>
+    <string name="wp_calendar_small_desc">Acompanhe a data de hoje.</string>
+    <string name="wp_calendar_wide_title">A seguir</string>
+    <string name="wp_calendar_wide_desc">Acompanhe seus próximos eventos e reuniões.</string>
+    <!-- CM: Lịch theo ảnh mẫu iOS 26 -->
+    <string name="wp_calendar_month_title">Mês</string>
+    <string name="wp_calendar_month_desc">Acompanhe os dias do mês.</string>
+    <string name="cal_no_events_today">Nenhum evento hoje</string>
+    <string name="cal_tap_for_events">Toque para ver eventos</string>
+    <string name="cal_all_day">Dia inteiro</string>
+    <string name="cal_more_events">+%1$d mais</string>
+    <string name="cal_sample_event">Reunião da equipe</string>
+    <string name="perm_blocked_calendar_title">Permissão de calendário necessária</string>
+    <string name="perm_blocked_calendar_message">Mostra os eventos de hoje no widget Calendário. Os eventos ficam neste telefone.</string>
     <string name="wp_weather_small_title">Condições atuais</string>
     <string name="wp_weather_small_desc">O tempo atual na sua localização.</string>
     <string name="wp_weather_wide_title">Previsão por hora</string>
