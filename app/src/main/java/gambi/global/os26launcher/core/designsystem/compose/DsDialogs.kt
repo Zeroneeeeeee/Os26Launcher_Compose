@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -233,6 +234,13 @@ fun DsBottomSheet(
  * bảng trượt xuống khỏi màn (lớp tối nhạt theo) nhưng VẪN trong composition (cử chỉ đang chạy trong bảng không bị huỷ), không kéo được; về false thì
  * trượt lên lại. Không gọi [onDismiss].
  */
+/**
+ * WC W1 (chủ dự án 2026-12-02: nút X ở trang chi tiết bảng chọn widget trượt xuống thay vì biến mất): hàm đóng CÓ HOẠT ẢNH của [DsBottomSheetLayer]
+ * gần nhất (trượt xuống rồi mới gọi `onDismiss`, như vuốt xuống / Back). Nút đóng tự vẽ trong nội dung sheet gọi hàm này thay vì tự gỡ sheet khỏi
+ * composition. null ngoài sheet.
+ */
+val LocalDsSheetClose = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 fun DsBottomSheetLayer(
     onDismiss: () -> Unit,
@@ -338,13 +346,18 @@ fun DsBottomSheetLayer(
                             }
                         }
                     }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .then(if (maxSheetHeight != null) Modifier.weight(1f, fill = false) else Modifier)
-                            .padding(top = 16.dp),
-                        content = content
-                    )
+                    // WC W1: nội dung gọi được hàm đóng có hoạt ảnh (LocalDsSheetClose). Nhớ lambda để local tĩnh không đổi mỗi lần vẽ lại
+                    // (close() chỉ đọc state / Animatable đã remember nên lambda đầu luôn đúng).
+                    val closeAction = remember { { close() } }
+                    CompositionLocalProvider(LocalDsSheetClose provides closeAction) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .then(if (maxSheetHeight != null) Modifier.weight(1f, fill = false) else Modifier)
+                                .padding(top = 16.dp),
+                            content = content
+                        )
+                    }
                 }
             }
         }
