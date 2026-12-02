@@ -127,7 +127,9 @@ internal class HomeWidgetPicker(
     private val icons: HomeIcons,
     private val startAppWidget: (AppWidgetAddRequest) -> Boolean,
     /** P3-7: gói chỉ còn app đã ẩn (packageName, userSerial): widget của chúng không được lộ trong bảng chọn. */
-    private val hiddenOnlyPackages: suspend () -> Set<Pair<String, Long>> = { emptySet() }
+    private val hiddenOnlyPackages: suspend () -> Set<Pair<String, Long>> = { emptySet() },
+    /** WC W3: vừa thêm widget Ảnh bằng nút "Thêm" (Home, Today, ngăn xếp): `HomeActivity` hỏi quyền đọc ảnh nếu chưa có. Thả bằng kéo đi đường riêng. */
+    private val onPhotoWidgetAdded: () -> Unit = {}
 ) {
     // PG2: trạng thái của lớp phủ (trước đây là hai DsDialogHandle). Đọc trong [Render].
     private var open by mutableStateOf(false)
@@ -395,7 +397,8 @@ internal class HomeWidgetPicker(
             WidgetKind.PHOTO -> Box(modifier.aspectRatio(ratio)) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     Image(
-                        painterResource(R.drawable.wp_ios27_1_thumb), // WI: ảnh nền mặc định wp_ios27_1 (bản nhỏ)
+                        // WC W3 (chủ dự án 2026-12-02): ảnh mặc định cắt từ wp_night_street, bản theo cỡ (trước: wp_ios27_1_thumb, WI).
+                        painterResource(if (size.spanX >= 4) R.drawable.ph_default_wide else R.drawable.ph_default_square),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(minOf(maxWidth, maxHeight) * 0.12f))
@@ -493,6 +496,7 @@ internal class HomeWidgetPicker(
                             if (target != null) viewModel.addWidgetToStackFromEditor(kind, target.stackId) // SS Task 5: thêm vào cuối ngăn xếp
                             else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4, size.spanY >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
                             else viewModel.onAddWidget(kind, size.spanX, size.spanY, pagerInfo.currentPage)
+                            if (kind == WidgetKind.PHOTO) onPhotoWidgetAdded() // WC W3
                             true
                         }
                     )

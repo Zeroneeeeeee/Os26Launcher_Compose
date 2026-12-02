@@ -2,7 +2,12 @@ package gambi.global.os26launcher.ui.widget
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.util.LruCache
+import gambi.global.os26launcher.R
 import gambi.global.os26launcher.data.photo.GalleryPhotos
 import java.util.concurrent.Executors
 
@@ -47,7 +52,8 @@ internal object PhotoBitmapCache {
         val app = context.applicationContext
         executor.execute {
             val bmp = try {
-                GalleryPhotos.loadBitmap(app, key.mediaId, key.width, key.height)
+                if (key.mediaId == DEFAULT_MEDIA_ID) loadDefault(app, key.width, key.height) // WC W3
+                else GalleryPhotos.loadBitmap(app, key.mediaId, key.width, key.height)
             } catch (e: OutOfMemoryError) {
                 null
             } catch (e: Exception) {
@@ -69,5 +75,37 @@ internal object PhotoBitmapCache {
 
     fun evictAll() {
         cache.evictAll()
+    }
+
+    /**
+     * WC W3 (chủ dự án 2026-12-02): id giả của ẢNH MẶC ĐỊNH (cắt từ ảnh nền cài sẵn `wp_night_street`), vẽ ở bản xem trước / ảnh kéo của widget Ảnh
+     * (`PhotoWidgetRenderer` khi không có widget thật). Âm nên không trùng id MediaStore. Bị [onLibraryChanged] bỏ khỏi cache thì giải mã lại.
+     */
+    const val DEFAULT_MEDIA_ID = -1L
+
+    /**
+     * Luồng giải mã. Ảnh mặc định đúng cỡ [width] x [height]: chọn bản 2 : 1 (`ph_default_wide`) khi widget ngang, còn lại bản vuông; cắt giữa theo tỉ lệ
+     * widget rồi co về đúng cỡ (renderer kéo bitmap theo hai trục riêng nên tỉ lệ bitmap phải khớp tỉ lệ widget).
+     */
+    private fun loadDefault(context: Context, width: Int, height: Int): Bitmap? {
+        if (width <= 0 || height <= 0) return null
+        val res = if (width >= height * 1.5f) R.drawable.ph_default_wide else R.drawable.ph_default_square
+        val src = BitmapFactory.decodeResource(context.resources, res, BitmapFactory.Options().apply { inScaled = false }) ?: return null
+        val target = width.toFloat() / height
+        val cropW: Int
+        val cropH: Int
+        if (src.width.toFloat() / src.height > target) {
+            cropH = src.height
+            cropW = (src.height * target).toInt().coerceIn(1, src.width)
+        } else {
+            cropW = src.width
+            cropH = (src.width / target).toInt().coerceIn(1, src.height)
+        }
+        val left = (src.width - cropW) / 2
+        val top = (src.height - cropH) / 2
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(src, Rect(left, top, left + cropW, top + cropH), Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+        src.recycle()
+        return out
     }
 }
