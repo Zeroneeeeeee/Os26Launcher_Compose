@@ -1,6 +1,7 @@
 package gambi.global.os26launcher.ui.home.compose
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
@@ -30,6 +35,7 @@ import androidx.compose.ui.unit.min
 import gambi.global.os26launcher.core.designsystem.DsCorner
 import gambi.global.os26launcher.core.designsystem.DsSurface
 import gambi.global.os26launcher.core.glass.compose.dsGlass
+import gambi.global.os26launcher.domain.layout.WidgetCardFrame
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.WidgetKind
 import androidx.compose.runtime.withFrameNanos
@@ -78,14 +84,14 @@ import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
  * cấp phát trong lúc vẽ, luật GL Task 6) rồi `drawBehind` đọc giá trị mới nên vẽ lại.
  */
 @Composable
-internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null, stackHover: Boolean = false) {
+internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null, stackHover: Boolean = false, gapYPx: Int = 0) {
     if (gapXPx == null) {
         WidgetCardContent(widget, onClick)
         return
     }
-    // PW (chủ dự án 2026-11-25): thẻ widget luôn vuông (2 × 2) / cao bằng thẻ 2 × 2 (4 × 2) trong vùng ô của nó, xem [widgetCardFrame].
+    // PW (chủ dự án 2026-11-25): thẻ widget luôn vuông (2 × 2) / cao bằng thẻ 2 × 2 (4 × 2) / cao 2 thẻ + khe hàng (4 × 4, ST4) trong vùng ô, xem [cardFrame].
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val frame = widgetCardFrame(constraints.maxWidth, constraints.maxHeight, widget.position.spanX, gapXPx)
+        val frame = cardFrame(constraints.maxWidth, constraints.maxHeight, widget.position.spanX, widget.position.spanY, gapXPx, gapYPx)
         val density = LocalDensity.current
         Box(
             Modifier
@@ -140,27 +146,12 @@ internal fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
 }
 
 /**
- * PW (chủ dự án 2026-11-25) — khung thẻ của widget tự vẽ trong vùng ô [widthPx] × [heightPx] (spanX × 2 ô của lưới Home), kiểu iOS: thẻ 2 × 2
- * luôn VUÔNG, thẻ 4 × 2 cao bằng thẻ 2 × 2 (rộng = 2 thẻ vuông + khe [gapXPx]). Lưới app không đổi: một hàng icon cao hơn một cột (có nhãn
- * tên app) nên vùng 2 × 2 thường cao hơn rộng → thẻ neo TRÊN, phần thừa ở đáy (chỗ nhãn hàng dưới, sau này đặt nhãn tên widget như iOS); tắt
- * nhãn thì vùng rộng hơn cao → thẻ vuông theo chiều cao, căn giữa ngang. Dùng chung cho lưới Home, ảnh kéo và dấu "−".
+ * PW (chủ dự án 2026-11-25), SA (C1, R2), ST4 (2026-12-02) — khung THẺ của mọi widget (tự vẽ, widget app, ngăn xếp) trong vùng ô [widthPx] ×
+ * [heightPx]: 2 × 2 / 4 × 2 / 4 × 4 là thẻ vuông kiểu iOS, cỡ khác cả vùng ô. Hình học ở [WidgetCardFrame] (có test); [gapXPx] / [gapYPx] là khe cột
+ * / khe hàng của lưới đang vẽ (khe hàng chỉ dùng cho 4 × 4). Dùng chung cho lưới Home, ảnh kéo, bóng và dấu "−".
  */
-internal fun widgetCardFrame(widthPx: Int, heightPx: Int, spanX: Int, gapXPx: Int): IntRect {
-    val wide = spanX >= 4
-    val unit = if (wide) (widthPx - gapXPx) / 2 else widthPx
-    val side = minOf(unit, heightPx).coerceAtLeast(0)
-    val w = if (wide) 2 * side + gapXPx else side
-    val left = ((widthPx - w) / 2).coerceAtLeast(0)
-    return IntRect(left, 0, left + w, side)
-}
-
-/**
- * SA (C1) — khung thẻ của ngăn xếp trong vùng ô: cỡ của widget tự vẽ (2 × 2, 4 × 2) dùng [widgetCardFrame] (thẻ vuông kiểu iOS); cỡ khác (chỉ widget
- * app có) dùng cả vùng ô như ô widget app.
- */
-internal fun stackCardFrame(widthPx: Int, heightPx: Int, spanX: Int, spanY: Int, gapXPx: Int): IntRect =
-    if (spanY == 2 && (spanX == 2 || spanX == 4)) widgetCardFrame(widthPx, heightPx, spanX, gapXPx)
-    else IntRect(0, 0, widthPx, heightPx)
+internal fun cardFrame(widthPx: Int, heightPx: Int, spanX: Int, spanY: Int, gapXPx: Int, gapYPx: Int): IntRect =
+    WidgetCardFrame.of(widthPx, heightPx, spanX, spanY, gapXPx, gapYPx).let { IntRect(it.left, it.top, it.right, it.bottom) }
 
 @Composable
 private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
@@ -184,10 +175,14 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
         // ST: widget Screen Time đang hiện thì hub đọc thời gian dùng máy (tối đa 1 lần / phút).
         val screenTime = widget.kind == WidgetKind.SCREEN_TIME
         if (screenTime) ScreenTimeWidgetHub.acquire()
+        // CM: Lịch 4 × 2 đang hiện thì hub đọc sự kiện hôm nay (mỗi phút, và ngay khi lịch đổi).
+        val events = widget.kind == WidgetKind.CALENDAR && widget.position.spanX >= 4
+        if (events) gambi.global.os26launcher.ui.widget.CalendarEventsHub.acquire()
         onDispose {
             WidgetTicker.unregister(tickable)
             if (battery) BatteryWidgetHub.release()
             if (screenTime) ScreenTimeWidgetHub.release()
+            if (events) gambi.global.os26launcher.ui.widget.CalendarEventsHub.release()
         }
     }
     // Widget Ảnh: đổi ảnh mỗi PHOTO_SWAP_SECONDS giây (nhịp phút của WidgetTicker quá thưa), chỉ khi màn đang hiện (STARTED); canh đúng ranh giới
@@ -199,6 +194,19 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
                 val periodMs = PHOTO_SWAP_SECONDS * 1000L
                 while (true) {
                     delay(periodMs - System.currentTimeMillis() % periodMs + SWAP_EDGE_MS)
+                    tick++
+                }
+            }
+        }
+    }
+    // CK (chủ dự án 2026-12-02 15:01): đồng hồ có kim giây: vẽ lại ở mỗi ranh giới giây, chỉ khi màn đang hiện (STARTED); rời màn / ô rời composition
+    // thì dừng. Renderer có lối nhanh (chỉ dựng lại kim giây khi phút chưa đổi).
+    if (renderer.ticksEverySecond()) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(renderer, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(1000L - System.currentTimeMillis() % 1000L + SECOND_EDGE_MS)
                     tick++
                 }
             }
@@ -224,8 +232,27 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
         Spacer(
             Modifier
                 .fillMaxSize()
-                .dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true))
+                .then(
+                    // CK: renderer có nền đặc riêng (đồng hồ kiểu iOS) thì vẽ nền đó, không vẽ thẻ kính.
+                    renderer.cardColor()?.let { c ->
+                        Modifier.background(
+                            androidx.compose.ui.graphics.Color(c),
+                            androidx.compose.foundation.shape.RoundedCornerShape(widgetRadius(maxWidth, maxHeight))
+                        )
+                    } ?: Modifier.dsGlass(DsSurface.CARD, DsCorner.Fixed(widgetRadius(maxWidth, maxHeight).value, glass = true))
+                )
                 .semantics { contentDescription = description }
+                // CM: Lịch 4 × 2: ghi chỗ ngón tay chạm xuống (không tiêu thụ chạm) để Home chỉ xin quyền lịch khi chạm nửa trái.
+                .then(
+                    if (onClick != null && widget.kind == WidgetKind.CALENDAR && spanX >= 4) {
+                        Modifier.pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                gambi.global.os26launcher.ui.widget.CalendarEventsHub.lastTapLeftHalf = down.position.x < size.width * 0.5f
+                            }
+                        }
+                    } else Modifier
+                )
                 .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, onClick = onClick) else Modifier) // JH3d D4
                 .drawBehind {
                     tick // đọc để vẽ lại theo nhịp (prepare đã chạy ở composition)
@@ -285,6 +312,7 @@ private const val REFRESH_SPIN_MS = 700
 
 /** Trễ nhỏ sau ranh giới khung đổi ảnh để giờ treo tường chắc chắn đã sang khung mới (như `WidgetTicker.EDGE_MS`). */
 private const val SWAP_EDGE_MS = 40L
+private const val SECOND_EDGE_MS = 15L // CK: vẽ kim giây ngay sau ranh giới giây
 
 /** Bán kính thẻ widget: `min(rộng, cao) × 0.12` (`IconCellView.WIDGET_CORNER_RATIO`, companion private). */
 internal fun widgetRadius(width: Dp, height: Dp): Dp = min(width, height) * WIDGET_CORNER_RATIO

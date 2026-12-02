@@ -198,7 +198,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## Bổ sung chép từ repo XML (ở bản XML nằm cuối mục «G3c — widget của app khác (2026-11-13/16, Live 4 + Oppo). Nguồn: [knowledgements/G3c-appwidget-host.md](../knowledgements/G3c-appwidget-host.md)»)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-19, đo được trên Live 4, P2-5) Mở rộng vùng nhấn giữ ra ngoài lưới thì phải mở rộng cả chạm để thoát edit mode.** Lưới có cặp nhấn giữ (vào edit mode, `GapLongPressGesture`) + chạm (thoát, `IconGridView.onEmptyAreaClick`). Cài nhấn giữ lên `home_content`/`home_root` mà quên chạm làm vùng hai bên pill thành vùng chết trong edit mode. Vùng nền nhận chạm "rơi xuống" khi không view con nào nhận: view con không clickable (như pill ở dạng chấm) cũng để chạm rơi xuống nền.
 - **(2026-11-19, chủ dự án thấy trên Live 4, P2-6) Đích gộp thư mục mà tự dịch chỗ thì phải có độ trễ trước khi dịch.** Bản đầu của dock xem trước chèn-dồn NGAY khi ngón tay vào dock. Dock chưa đủ ô thì cả hàng dàn lại, icon đích trượt khỏi ngón tay trước khi ngón tay tới vùng giữa. Bật gộp lại `clearPreview()` nên hàng trượt về, đích lại chạy khỏi ngón tay: gộp và đẩy-dồn giật qua lại. Cách sửa: mọi đích kéo-thả dùng chung máy trạng thái của lưới (`NONE/MERGE/PUSH`, gộp chờ 100 ms, đẩy-dồn chờ 500 ms và ngón tay phải dừng, đẩy vào icon đang bị đẩy thì giữ hàng).
@@ -209,7 +209,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## FM — thư mục nhiều trang và sắp xếp trong thư mục: bài học (2026-11-20, chủ dự án kiểm trên máy). Nguồn: [plans/FM-folder-pages.md](../plans/FM-folder-pages.md) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-20, FM-2, đọc mã nguồn Android) Nhiều trang trong một ViewGroup: đặt các trang cạnh nhau và cuộn bằng `scrollX`, không cần ViewPager.** Trong `dispatchDraw`/`onDraw` toạ độ đã tính cuộn (`updateDisplayListIfDirty` dịch `-mScrollX` trước khi vẽ), nên vùng cắt phải là `scrollX .. scrollX + width`; chạm và `getLocationOnScreen` của con cũng tự tính cuộn. Giữ khung đứng yên thì kính và hoạt ảnh mở/đóng của khung không phải đụng tới.
 - **(2026-11-20, FM-2) Con vẽ tràn ra đệm của cha bị cắt bởi `clipToPadding` của cha, không phải `clipChildren`.** Muốn vẽ chấm trang trong đệm dưới của khung panel phải đặt `panel.clipToPadding = false`, rồi tự cắt nội dung bằng `clipRect` để trang bên cạnh không lộ ra ngoài khung.
@@ -220,7 +220,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## DA — dư ảnh icon khi thả vào ô trống của dock / panel thư mục (2026-11-20) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **Triệu chứng:** thả icon vào chỗ trống ở dock hoặc panel thư mục: ô đích hiện sẵn icon kèm dấu "−" trong lúc ảnh kéo còn bay tới,
   thấy hai icon một thoáng. Lưới Home không bị.
@@ -236,7 +236,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## TV — Today View: bài học (2026-11-20, chủ dự án kiểm trên máy). Nguồn: [plans/TV-today-view.md](../plans/TV-today-view.md) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-20, TV-3) Chừa đệm để vẽ tràn (dấu "−") thì phải tắt cả `clipToPadding`, không chỉ `clipChildren`.** `ViewGroup` cắt con theo vùng TRONG đệm khi `clipToPadding` = true (mặc định), độc lập với `clipChildren`. Lưới Today có đệm trên cho dấu "−" của hàng đầu nhưng quên tắt `clipToPadding`, nên chỉ hàng đầu bị cắt; các hàng sau đã đúng sau khi tắt `clipChildren`.
 - **(2026-11-20, TV-1) Lớp phủ mở bằng cử chỉ ngang dùng chung một bộ điều khiển, chỉ khác chiều.** `LibraryOverlayController` nhận `openSign` (-1 Library vuốt trái, +1 Today vuốt phải); Today gọi sau Library trong `HomeTouchRouter`, mỗi bên chỉ tiếp quản đúng chiều của mình nên Home một trang không giành nhau. Hai lớp không mở chồng: điều kiện mở của bên này đòi bên kia đứng yên ở trạng thái đóng.
@@ -247,7 +247,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## RA — menu nhấn giữ mở từ lớp phủ (Thư viện, Tìm kiếm): bài học (2026-11-21, Vsmart Live 4). Nguồn: [plans/RA-readd-home.md](../plans/RA-readd-home.md) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-21, đọc code, RA) Dùng lại menu của Home cho nguồn mới thì rà mọi chỗ đang "đóng X khi `iconMenu != null`".** `AppLibraryController.render` (D14) đóng Thư viện khi có menu, nên menu mở từ Thư viện tự đóng chính Thư viện. Nguồn của menu đi trong state (`IconMenuState.source`), các luật cũ chỉ áp cho `HOME`; thêm cả chặn vuốt đóng Thư viện khi menu mở (`canClose`).
 - **(2026-11-21, đọc code, RA) Hai lớp phủ trước đây không bao giờ cùng mở thì thứ tự z và thứ tự Back đều phải xét lại khi cho chúng chồng nhau.** `search_overlay` từng nằm trên `icon_action_menu`, và `HomeBackController` đăng ký tìm kiếm sau menu (Back đóng tìm kiếm trước). Menu mở từ kết quả tìm kiếm cần cả hai đảo lại.
@@ -295,6 +295,5 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - (đọc code) **Bố cục "lúc tự sort, lúc không" vì luật xếp chỗ khác nhau theo từng đường ghi**, không phải lỗi ngẫu nhiên: kéo đi / thả ô trống / thả lên app / app mới giữ chỗ, còn thả lên icon (dồn sát cả đuôi), tràn trang (`insertBlock` xếp lại cả trang kế), ẩn, gỡ cài đặt, "Xóa khỏi Màn hình chính" thì dồn. Ngay cả dấu "−" cũng có hai đường: `removeItem` để trống, `setHidden` dồn. Đổi luật xếp chỗ thì lập bảng MỌI đường ghi (ghi DB, lạc quan ở VM, xem trước lúc kéo, gỡ nền) trước khi sửa, như bài học "gỡ app làm dồn kín bố cục" (2026-10-30) ở `settings-and-data.md`.
 - **Luật hiện hành:** chỉ dịch icon khi buộc phải dịch, dịch ít nhất; ô trống chặn dây chuyền. Thả lên icon đẩy về ô trống gần nhất (trước / sau, bằng nhau thì sau); trang kín tràn đúng 1 icon sang đầu trang kế (lặp), không đẩy ngược về trang trước; ẩn / gỡ để lỗ. `GridInsertPlanner.chainInsert` là một thuật toán "mang theo" (`carry`) dùng cho cả hai chiều và cho khối tràn FX3 (icon trùng ô): ô nhận phần tử đầu, phần còn lại cộng icon đang ở ô đó đi tiếp.
 - `insertBlock` dùng chung với `planWidget`: đổi luật chèn icon mà muốn giữ luật widget thì tách đường (icon đi `chainInsert`, widget giữ `insertBlock`), đừng sửa hàm dùng chung.
-- (đo được, phiên VM) **Chạy unit test planner thuần không cần Gradle:** tải `kotlin-compiler-2.0.21.zip` từ GitHub release (VM vào được GitHub, Maven Central trả 403), biên dịch file planner + file test + một shim JUnit nhỏ (`@Test(expected)`, `Assert.*` bằng `object` có `@JvmStatic`, runner bằng reflection) rồi chạy bằng `java`. Kiểm ngược bằng `git show <commit cũ>:<planner>` để thấy test mới FAIL trên code cũ. Shim không thay được `.\gradlew :app:testDebugUnitTest` của chủ dự án.
 - Test so `plan.placements` theo THỨ TỰ danh sách: đổi thuật toán thì giữ thứ tự xuất cũ (item đang kéo đứng đầu) để test đặc tả cũ còn so được.
 - (2026-12-01, chủ dự án yêu cầu) **Mọi item kéo giữ đúng chỗ ngón tay đang nhấn** (`HomeDragSession.grabOffset` = tâm ô / tâm icon − ngón tay, trước chỉ widget): đích, gộp thư mục, dock tính tại "điểm ảnh" = ngón tay + độ lệch, nên luật lật mép "tâm ảnh ra ngoài mép **hoặc** ngón tay vào dải mép" (P2-7) áp chung cho icon. Ảnh co (kéo app ra khỏi bảng thư mục về cỡ Home) thì độ lệch phải co cùng tỉ lệ, không thì ngón tay trôi ra ngoài icon.

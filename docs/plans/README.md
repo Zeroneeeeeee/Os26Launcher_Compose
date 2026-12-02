@@ -12,6 +12,11 @@
 
 | Plan | Nội dung | Trạng thái |
 |---|---|---|
+| [CM](CM-calendar-ios.md) | Lịch theo ảnh mẫu iOS 26: Ngày, Tháng 2 × 2, Tiếp theo 4 × 2 có sự kiện (quyền lịch), âm lịch theo ngôn ngữ (B36) | Xong 2026-12-02 |
+| [CK](CK-clock-faces.md) | Đồng hồ kiểu iOS: Đồng hồ III, số 2 × 2, Thành phố, Giờ quốc tế, bảng chọn thành phố, nền đặc; Screen Time bỏ kính (B35) | Xong 2026-12-02 |
+| [PK](PK-picker-detail-ios26.md) | Trang chi tiết bảng chọn widget theo iOS 26 (chữ, khung xem trước tự nghiêng 3D + bóng, về phẳng khi chạm) (B34) | Xong 2026-12-02 |
+| [WC](WC-widget-chores.md) | Việc vặt widget / bảng chọn (B38): ghi việc, chưa có plan | Chưa làm |
+| [ST4](ST4-screen-time-large.md) | Khung widget cao 4 hàng (Home, Today, ngăn xếp) và widget Screen Time 4 × 4 có lưới 6 app (B26) | Xong 2026-12-02 |
 | [DO](DO-docs-layout.md) | Sắp lại `docs/`: mục lục `README.md`, tài liệu hiện hành vào `reference/` + `research/`, đánh dấu lịch sử, sửa link (B32) | Xong 2026-12-01 |
 | [SA](SA-stack-app-widgets.md) | Widget app trong ngăn xếp (Home + Today), chạm ngăn xếp ở chế độ sửa mở "Sửa ngăn xếp" (B29) | Xong 2026-12-01 |
 | [PU](PU-icon-push-rules.md) | Luật đẩy dồn icon nhất quán theo iOS 18+ / 26: đẩy dây chuyền tới khe gần nhất, tràn trang không sort cả trang, ẩn / gỡ app để lỗ (B28) | Xong 2026-12-01 |

@@ -39,14 +39,22 @@ internal object WidgetFonts {
 /**
  * Bút chữ canh giữa theo `x` của `drawText`, có bóng mềm. Dựng một lần trong constructor của renderer. PW: [font] thay cho `bold` (đậm giả);
  * mặc định SF Pro Display Semibold như chữ nhỏ của widget iOS. [tabular]: chữ số đều độ rộng (`tnum`) để giờ / số không nhảy khi đổi.
+ * CK (chủ dự án 2026-12-02 15:12): [shadow] = false cho widget nền đặc (`WidgetRenderer.cardColor`, đồng hồ): bóng chỉ để chữ trắng đọc được trên
+ * thẻ kính, trên nền đặc nó thành quầng mờ quanh chữ.
  */
-internal fun newWidgetTextPaint(context: Context, color: Int, font: WidgetFont = WidgetFont.SEMIBOLD, tabular: Boolean = false): TextPaint =
+internal fun newWidgetTextPaint(
+    context: Context,
+    color: Int,
+    font: WidgetFont = WidgetFont.SEMIBOLD,
+    tabular: Boolean = false,
+    shadow: Boolean = true
+): TextPaint =
     TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         textAlign = Paint.Align.CENTER
         WidgetFonts.get(context, font)?.let { typeface = it }
         if (tabular) fontFeatureSettings = "tnum"
-        setShadowLayer(
+        if (shadow) setShadowLayer(
             context.resources.getDimension(R.dimen.icon_label_shadow_radius),
             0f,
             0f,

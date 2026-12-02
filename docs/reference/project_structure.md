@@ -1,9 +1,9 @@
 # Kiến trúc và cấu trúc dự án Os26Launcher
 
 Trạng thái: **tài liệu sống, cập nhật theo code** (lần đối chiếu gần nhất: DC, 2026-11-25). Bản thiết kế gốc tạo 2026-10-16; các đoạn "Tệp thêm ở …" bên dưới ghi theo mốc, mới nhất là đoạn repo Compose.
-Gốc dự án: `E:\SourceTree\Os26Launcher_Compose` (từ 2026-11-23; repo XML cũ `E:\SourceTree\IosLauncher` đã ngừng, xem `AGENTS.md` mục "Dự án hiện hành"). Package gốc: `gambi.global.os26launcher`.
+Gốc dự án: repo `Os26Launcher_Compose` (từ 2026-11-23; repo XML cũ đã ngừng, xem `AGENTS.md` mục "Dự án hiện hành"). Package gốc: `gambi.global.os26launcher`.
 
-> **Đổi tên 2026-10-16** để tránh rủi ro thương hiệu. Package `gambi.global.ioslauncher` → `gambi.global.os26launcher` (thư mục source, `package`/`import`, `namespace`, `applicationId`, tên custom view trong `activity_main.xml`). Cùng ngày: `app_name` → **"OS26 Launcher"**, style `Theme.IosLauncher` → `Theme.Os26Launcher` (5 chỗ), `rootProject.name` → `Os26Launcher`. **Giữ nguyên** tên thư mục trên ổ đĩa `E:\SourceTree\IosLauncher`.
+> **Đổi tên 2026-10-16** để tránh rủi ro thương hiệu. Package `gambi.global.ioslauncher` → `gambi.global.os26launcher` (thư mục source, `package`/`import`, `namespace`, `applicationId`, tên custom view trong `activity_main.xml`). Cùng ngày: `app_name` → **"OS26 Launcher"**, style `Theme.IosLauncher` → `Theme.Os26Launcher` (5 chỗ), `rootProject.name` → `Os26Launcher`. **Giữ nguyên** tên thư mục trên ổ đĩa của repo XML.
 
 Tài liệu liên quan:
 - [Launcher-Features.md](Launcher-Features.md) — 21 tính năng, 4 cấp, giai đoạn G1–G3. Số "TT#n" dưới đây trỏ vào bảng tính năng của file đó.
@@ -716,4 +716,4 @@ Hệ quả cần biết: mọi tiêu chí "coi là xong" ở mục 9 đều là 
 | `strings.xml` → `app_name` | `IosLauncher` | **`OS26 Launcher`** — tên hiện trên Google Play và dưới icon, chỗ rủi ro thương hiệu cao nhất, cao hơn cả package |
 | `themes.xml`, `values-night/themes.xml`, `AndroidManifest.xml` | `Theme.IosLauncher`, `Base.Theme.IosLauncher` | `Theme.Os26Launcher`, `Base.Theme.Os26Launcher` (5 chỗ) |
 | `settings.gradle.kts` → `rootProject.name` | `IosLauncher` | `Os26Launcher` — Android Studio sẽ đồng bộ lại và reindex một lần |
-| Thư mục trên ổ đĩa | `E:\SourceTree\IosLauncher` | **giữ nguyên** theo quyết định của bạn; mọi đường dẫn trong `docs/` vẫn đúng |
+| Thư mục trên ổ đĩa | thư mục của repo XML (tên cũ) | **giữ nguyên** theo quyết định của bạn; mọi đường dẫn trong `docs/` vẫn đúng |

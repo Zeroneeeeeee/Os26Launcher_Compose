@@ -12,10 +12,11 @@
 | B7 | Kiểm TalkBack (K1 mục 5c) | Kiểm | — | `PG4-home-perf-and-device-checks.md` | Chủ dự án bỏ qua 2026-11-23 |
 | B8 | Nhãn tên dưới widget tự vẽ như iOS (dùng phần đáy để trống của thẻ vuông) | Tính năng | — | `PW-menu-block-widget-square-font.md` (ngoài phạm vi), FL Q9 | |
 | B9 | `GridMetricsTest` hỏng 4/112 test (default sizing, dock cap, measure at density one, cellAt): test do Claude viết ở JH1 Task 1 (2026-11-19, ngoại lệ "không test" chủ dự án cho phép, `AGENTS.md`); `git blame` ghi dvha vì `2615d5d` "Initial commit" (2026-11-23) là lần chép code sang repo Compose, lịch sử repo XML không có file này; chưa cập nhật theo `5d96e78` của anh Nam (icon scale 1, nhãn 12,5 sp, `ROW_GUTTER_SCALE = 0.5` nên `gutterY` 8 → 4, hàng thấp hơn); code đúng thiết kế, cần sửa số trong test | Test | Thấp | `.\gradlew.bat :app:testDebugUnitTest` (chủ dự án chạy 2026-11-26, sau merge `016c6d0`) | Chủ dự án 2026-11-26: bỏ qua, để anh Nam sửa; `master` cũng hỏng đúng 4 test này |
-| B26 | Widget Screen Time 4 × 4 như ảnh mẫu (thêm lưới 6 app: icon, tên, thời gian; `ScreenTimeSnapshot.topApps` đã có) | Tính năng | — | `ST-screen-time-and-fixes.md` Y3 | Chờ phần cỡ / bo widget của anh dvha vào `master` (khung thẻ hiện chưa có 4 × 4) |
 | B30 | Chạm widget đơn ở chế độ sửa: mở tùy chọn của widget (Thời tiết: địa điểm; widget app có cấu hình lại) như iOS | Tính năng | — | SA Q10 (ngoài phạm vi) | |
 | B31 | Today: widget app của app đang ẩn vẫn hiện (ô đơn và con của ngăn xếp); Home đã ẩn tạm (P3-7) | Riêng tư | — | Đọc code SA 2026-12-01 | Theo luật "app ẩn không lộ ở màn nào khác" |
 | B33 | Luật ưu tiên khi kéo thả trên Home: icon / thư mục thấp nhất, widget theo diện tích; item thấp hơn bị dời, bằng / cao hơn đứng yên (thay luật "widget là vật cản, chồng ≥ 2 widget thì từ chối" của G2c / WS) | Hành vi | — | Chủ dự án 2026-12-01 | Chưa chốt: item nhỏ thả lên item lớn đi đâu, cùng ưu tiên, so theo diện tích, icon có lấp chỗ widget vừa rời |
+| B37 | Pin 4 × 2 (4 vòng như iOS): khảo sát thêm nguồn pin thiết bị ghép nối trước khi làm | Khảo sát | — | Khảo sát widget iOS 2026-12-02 | Chủ dự án gác 2026-12-02 |
+| B38 | WC — việc vặt widget / bảng chọn: nút X trang chi tiết trượt xuống; "App gần đây" + "Thời gian sử dụng" 2 × 2 cùng hàng trên widget Ảnh; ảnh mặc định widget Ảnh đẹp hơn; "App gần đây" ở Home ẩn nhãn; mặc định Today 4 × 2 là widget Ảnh; danh sách tìm thành phố cao cố định; nhãn app nhỏ còn 60 % và đúng font; dấu "−" thoáng hiện sau widget mới thả từ bảng chọn | Việc vặt | — | Chủ dự án 2026-12-02 14:18 | Ghi ở [WC-widget-chores.md](WC-widget-chores.md), viết plan trong file đó khi làm |
 
 ## Chờ anh dvha (tick khi merge lên `master`)
 
@@ -44,6 +45,10 @@
 
 | Việc | Plan |
 |---|---|
+| B36: Lịch theo ảnh mẫu iOS 26 nền trắng đặc: Ngày 2 × 2, Tháng 2 × 2 (mới, `calendar_month`), Tiếp theo 4 × 2 có sự kiện hôm nay (quyền lịch xin khi chạm nửa trái widget), âm lịch cho vi / zh / ko (chủ dự án kiểm 2026-12-02) | `CM-calendar-ios.md` |
+| B35: Đồng hồ kiểu iOS 26 nền đặc trắng / đen (không kính): Đồng hồ III 2 × 2 (thay mặt kim cũ), Đồng hồ số 2 × 2, Thành phố, Giờ quốc tế 2 × 2 / 4 × 2, kim giây khi widget hiện, chạm đổi thành phố (danh sách offline), bảng chọn theo kiểu × cỡ; bỏ Đồng hồ số 4 × 2 khỏi bảng chọn; Screen Time bỏ kính (chủ dự án kiểm 2026-12-02) | `CK-clock-faces.md` |
+| B34: Trang chi tiết bảng chọn widget theo iOS 26: chữ đầu trang / tiêu đề / mô tả, khung xem trước tự nghiêng 3D ±15° (4–6 giây một lượt) + bóng, về phẳng khi chạm (chủ dự án kiểm 2026-12-02) | `PK-picker-detail-ios26.md` |
+| B26: Khung widget cao 4 hàng (Home, Today mã `l`, ngăn xếp) và widget Screen Time 4 × 4 có lưới 6 app (chủ dự án kiểm 2026-12-02) | `ST4-screen-time-large.md` |
 | B32: Sắp lại `docs/`: mục lục `README.md`, tài liệu hiện hành vào `reference/` + `research/`, đánh dấu lịch sử, sửa link (chủ dự án kiểm 2026-12-01) | `DO-docs-layout.md` |
 | B29: Widget app trong ngăn xếp (Home + Today), chạm ngăn xếp ở chế độ sửa mở "Sửa ngăn xếp"; vòng sửa 1: kính phóng dư đều, khung widget chung, bóng ảnh kéo (chủ dự án kiểm 2026-12-01) | `SA-stack-app-widgets.md` |
 | Kéo icon / thư mục giữ đúng chỗ ngón tay nhấn như widget, lật trang cùng luật widget (chủ dự án kiểm 2026-12-01) | Không có plan riêng (`HomeDragState.start`, `updateEdge`); bài học ở `lessons/drag-and-layout.md` |

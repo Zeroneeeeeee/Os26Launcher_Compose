@@ -157,6 +157,9 @@
     <string name="wp_screen_time_wide_desc">今日の使用時間を時間別と上位3カテゴリで表示。</string>
     <string name="widget_screen_time_description">スクリーンタイム、%1$s</string>
     <string name="st_no_access">タップして使用状況へのアクセスを許可</string>
+    <string name="wp_screen_time_large_title">スクリーンタイム</string>
+    <string name="wp_screen_time_large_desc">今日の使用時間を時間別、上位3カテゴリ、よく使うアプリ6件で表示。</string>
+    <string name="st_no_apps">今日はまだアプリを使っていません</string>
     <string name="st_dur_hm">%1$d時間%2$d分</string>
     <string name="st_dur_m">%1$d分</string>
     <string name="st_dur_s">%1$d秒</string>
@@ -704,10 +707,34 @@
     <string name="wp_clock_small_desc">現在の時刻を表示します。</string>
     <string name="wp_clock_wide_title">デジタル時計</string>
     <string name="wp_clock_wide_desc">日付付きの大きなデジタル時刻。</string>
-    <string name="wp_calendar_small_title">今日</string>
+    <!-- CK: Đồng hồ Thành phố / Giờ quốc tế -->
+    <string name="wp_clock_city_title">都市</string>
+    <string name="wp_clock_city_desc">都市の時計を追加して現地の時刻を確認します。</string>
+    <string name="wp_clock_world_title">世界時計</string>
+    <string name="wp_clock_world_desc">世界各地の都市の時刻を表示します。</string>
+    <string name="clock_day_today">今日</string>
+    <string name="clock_day_yesterday">昨日</string>
+    <string name="clock_day_tomorrow">明日</string>
+    <string name="clock_offset_hours">%1$s時間</string>
+    <string name="clock_city_sheet_title">都市を選択</string>
+    <string name="clock_world_sheet_title">世界時計の都市</string>
+    <string name="clock_city_search_hint">都市を検索</string>
+    <string name="clock_city_none">該当する都市がありません</string>
+    <string name="widget_clock_city_description">%1$s、%2$s</string>
+    <string name="wp_calendar_small_title">日付</string>
     <string name="wp_calendar_small_desc">今日の日付を表示します。</string>
-    <string name="wp_calendar_wide_title">月</string>
-    <string name="wp_calendar_wide_desc">今日の日付と今月のカレンダー。</string>
+    <string name="wp_calendar_wide_title">次の予定</string>
+    <string name="wp_calendar_wide_desc">次の予定や会議を表示します。</string>
+    <!-- CM: Lịch theo ảnh mẫu iOS 26 -->
+    <string name="wp_calendar_month_title">月</string>
+    <string name="wp_calendar_month_desc">今月の日付を表示します。</string>
+    <string name="cal_no_events_today">今日の予定はありません</string>
+    <string name="cal_tap_for_events">タップして予定を表示</string>
+    <string name="cal_all_day">終日</string>
+    <string name="cal_more_events">他%1$d件</string>
+    <string name="cal_sample_event">チームミーティング</string>
+    <string name="perm_blocked_calendar_title">カレンダーへのアクセス許可が必要です</string>
+    <string name="perm_blocked_calendar_message">カレンダーウィジェットに今日の予定を表示します。予定はこの端末内にのみ保存されます。</string>
     <string name="wp_weather_small_title">現在の天気</string>
     <string name="wp_weather_small_desc">現在地の今の天気。</string>
     <string name="wp_weather_wide_title">1時間ごとの予報</string>

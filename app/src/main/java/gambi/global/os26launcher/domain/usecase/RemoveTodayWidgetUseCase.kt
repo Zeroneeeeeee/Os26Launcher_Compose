@@ -16,7 +16,8 @@ class RemoveTodayWidgetUseCase @Inject constructor(
     private val weatherPlaces: WeatherPlacesRepository,
     private val photoWidgets: PhotoWidgetRepository,
     private val widgetStacks: WidgetStackRepository,
-    private val appWidgets: AppWidgetRepository
+    private val appWidgets: AppWidgetRepository,
+    private val clockCities: gambi.global.os26launcher.domain.clock.ClockCitiesRepository // CK
 ) {
     suspend operator fun invoke(id: Long) {
         // SS Task 6: xóa ngăn xếp thì dọn cấu hình của mọi con; trạng thái ngăn xếp (widget_stacks) cũng bỏ.
@@ -25,6 +26,7 @@ class RemoveTodayWidgetUseCase @Inject constructor(
         removed.forEach {
             weatherPlaces.forgetWidget(it.id)
             photoWidgets.forget(it.id)
+            clockCities.forget(it.id) // CK
         }
         widgetStacks.forget(listOf(id))
     }

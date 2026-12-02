@@ -802,8 +802,8 @@ class HomeViewModel @Inject constructor(
     }
 
     /** TV-3: thêm widget vào cuối Today ([kindId] = `WidgetKind.id` hoặc `TodayWidget.RECENTS`). */
-    fun addTodayWidget(kindId: String, wide: Boolean) {
-        viewModelScope.launch { todayWidgetsRepository.add(kindId, wide) }
+    fun addTodayWidget(kindId: String, wide: Boolean, tall: Boolean = false) {
+        viewModelScope.launch { todayWidgetsRepository.add(kindId, wide, tall) } // ST4: tall = 4 × 4
     }
 
     /**
@@ -1091,8 +1091,9 @@ class HomeViewModel @Inject constructor(
     /** G2c Task 11: bấm widget (ngoài edit mode) mở app Đồng hồ / Lịch của máy; máy không có app thì Toast chung. */
     fun onWidgetTapped(kind: WidgetKind) {
         val opened = when (kind) {
-            WidgetKind.CLOCK -> appRepository.openClock()
-            WidgetKind.CALENDAR -> appRepository.openCalendar()
+            WidgetKind.CLOCK, WidgetKind.CLOCK_DIGITAL -> appRepository.openClock()
+            WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> true // CK: HomeActivity mở bảng chọn thành phố trước khi tới đây
+            WidgetKind.CALENDAR, WidgetKind.CALENDAR_MONTH -> appRepository.openCalendar() // CM: HomeActivity xin quyền lịch trước khi tới đây nếu cần
             WidgetKind.WEATHER -> true // G3e: bấm widget thời tiết mở bảng Thời tiết, HomePagerController chặn trước khi tới đây
             WidgetKind.PHOTO -> true // HomeActivity.onPhotoWidgetClick xử lý (xin quyền ảnh / mở ảnh trong Thư viện) trước khi tới đây
             WidgetKind.RECENTS -> true // WF: bấm ô app trong widget tự mở app; thẻ không có hành động riêng

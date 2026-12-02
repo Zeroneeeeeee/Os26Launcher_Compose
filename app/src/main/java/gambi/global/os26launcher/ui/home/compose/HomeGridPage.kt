@@ -267,6 +267,7 @@ private fun HomeGridItem(
                     modifier = Modifier.graphicsLayer { alpha = if (edit.hiddenStackId() == item.itemId) 0f else 1f },
                     state = edit.stackState(item.itemId),
                     gapXPx = cells.gutterX,
+                    gapYPx = cells.gutterY, // ST4: thẻ 4 × 4
                     editMode = edit.editMode,
                     stackHover = merge,
                     isPageSettled = { edit.drag.isSettledPage(pageId) },
@@ -280,18 +281,19 @@ private fun HomeGridItem(
                     item,
                     onClick = if (edit.editMode) null else ({ edit.onWidgetClick(item.kind, item.itemId) }),
                     gapXPx = cells.gutterX, // PW: thẻ vuông kiểu iOS
-                    stackHover = merge // SS: đích gộp ngăn xếp
+                    stackHover = merge, // SS: đích gộp ngăn xếp
+                    gapYPx = cells.gutterY // ST4: thẻ 4 × 4
                 )
             } else if (item is PlacedAppWidget) {
                 if (privacyHidden) return // P3-7: ẩn tạm, giữ chỗ
-                HomeAppWidgetCell(item, stackHover = merge, gapXPx = cells.gutterX) // SA: đích gộp ngăn xếp; R2: khung chung
+                HomeAppWidgetCell(item, stackHover = merge, gapXPx = cells.gutterX, gapYPx = cells.gutterY) // SA: đích gộp ngăn xếp; R2: khung chung
             }
             run { // B11: luôn dựng, ẩn/hiện có hoạt ảnh theo edit mode
                 val r = cells.iconSize * MINUS_BADGE_RATIO / 2f
-                // PW: dấu "−" bám góc trên trái của THẺ (thẻ widget tự vẽ có thể hẹp hơn vùng ô, căn giữa ngang — [widgetCardFrame]).
-                // SA R2: mọi widget (tự vẽ, widget app, ngăn xếp) cùng khung [stackCardFrame]: 2 × 2 / 4 × 2 thẻ vuông, cỡ khác cả vùng ô.
+                // PW: dấu "−" bám góc trên trái của THẺ (thẻ widget tự vẽ có thể hẹp hơn vùng ô, căn giữa ngang — [cardFrame]).
+                // SA R2: mọi widget (tự vẽ, widget app, ngăn xếp) cùng khung [cardFrame]: 2 × 2 / 4 × 2 / 4 × 4 thẻ vuông, cỡ khác cả vùng ô.
                 val p = item.position
-                val left = stackCardFrame(spanPx(p.spanX, cells.cellWidth, cells.gutterX), spanPx(p.spanY, cells.cellHeight, cells.gutterY), p.spanX, p.spanY, cells.gutterX).left
+                val left = cardFrame(spanPx(p.spanX, cells.cellWidth, cells.gutterX), spanPx(p.spanY, cells.cellHeight, cells.gutterY), p.spanX, p.spanY, cells.gutterX, cells.gutterY).left
                 HomeRemoveBadge(cells.iconSize, left + r / 2f, r / 2f, stringResource(R.string.widget_remove_title), visible = edit.editMode) {
                     edit.onRemoveWidget(item.itemId)
                 }

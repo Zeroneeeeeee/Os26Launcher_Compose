@@ -873,11 +873,11 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
     /** SS Task 4: widget con đang hiện của [stack] (ảnh kéo, menu). */
     fun shownChild(stack: PlacedStack): StackChild? = shownChildOf(stack, stackState(stack.itemId))
 
-    /** SS: khung THẺ (toạ độ gốc) của widget / ngăn xếp ở ô [p]: cùng hình học [widgetCardFrame] với ô lưới (thẻ vuông kiểu iOS trong vùng ô). */
+    /** SS: khung THẺ (toạ độ gốc) của widget / ngăn xếp ở ô [p]: cùng hình học [cardFrame] với ô lưới (thẻ vuông kiểu iOS trong vùng ô). */
     fun cardRect(p: GridPosition): Rect {
         val c = cells ?: return Rect.Zero
         val area = cellRect(p)
-        val f = widgetCardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, c.gutterX)
+        val f = cardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, p.spanY, c.gutterX, c.gutterY)
         return Rect(area.left + f.left, area.top + f.top, area.left + f.right, area.top + f.bottom)
     }
 
@@ -892,13 +892,13 @@ class HomeDragState(private val scope: CoroutineScope, private val density: Floa
         return abs(pos.x - (card.left + r / 2f)) <= reach && abs(pos.y - (card.top + r / 2f)) <= reach
     }
 
-    /** SA: khung thẻ thật của [item] ở [p]: widget app và ngăn xếp theo [stackCardFrame] (R2: cùng khung); widget tự vẽ như [cardRect]. */
+    /** SA: khung thẻ thật của [item] ở [p]: widget app và ngăn xếp theo [cardFrame] (R2: cùng khung); widget tự vẽ như [cardRect]. */
     fun cardRectOf(item: PlacedItem, p: GridPosition = item.position): Rect {
         val c = cells ?: return Rect.Zero
         return when (item) {
             is PlacedAppWidget, is PlacedStack -> {
                 val area = cellRect(p)
-                val f = stackCardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, p.spanY, c.gutterX)
+                val f = cardFrame(area.width.roundToInt(), area.height.roundToInt(), p.spanX, p.spanY, c.gutterX, c.gutterY)
                 Rect(area.left + f.left, area.top + f.top, area.left + f.right, area.top + f.bottom)
             }
             else -> cardRect(p)

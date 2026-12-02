@@ -43,7 +43,8 @@ internal class TodayGridModel {
         private set
 
     /** Bố cục của lượt vẽ gần nhất (toạ độ nội dung khung cuộn), cho dò ô khi chạm / kéo. */
-    class Layout(val ids: List<Long>, val slots: List<IntArray>, val blockH: Int, val scrollTop: Int)
+    /** [slots]: `[trái, trên, rộng, cao]` của từng widget theo [ids] (ST4: cao riêng từng ô, 4 × 4 cao 2 khối + khe). */
+    class Layout(val ids: List<Long>, val slots: List<IntArray>, val scrollTop: Int)
 
     var layout: Layout? = null
 
@@ -153,7 +154,7 @@ internal class TodayGridModel {
         val l = layout ?: return null
         val i = l.slots.indices.lastOrNull { i ->
             val s = l.slots[i]
-            pos.x >= s[0] - reach && pos.x < s[0] + s[2] && pos.y >= s[1] - reach && pos.y < s[1] + l.blockH
+            pos.x >= s[0] - reach && pos.x < s[0] + s[2] && pos.y >= s[1] - reach && pos.y < s[1] + s[3]
         } ?: return null
         val id = l.ids[i]
         return entries.firstOrNull { it.id == id }
@@ -175,7 +176,7 @@ internal class TodayGridModel {
         val l = layout ?: return null
         val i = l.ids.indexOf(id).takeIf { it >= 0 } ?: return null
         val s = l.slots[i]
-        return gambi.global.os26launcher.domain.model.ScreenRect(s[0], s[1] - scrollValue, s[0] + s[2], s[1] - scrollValue + l.blockH)
+        return gambi.global.os26launcher.domain.model.ScreenRect(s[0], s[1] - scrollValue, s[0] + s[2], s[1] - scrollValue + s[3])
     }
 
     fun startDrag(w: TodayWidget, down: Offset, pos: Offset, scrollValue: Int) {
@@ -223,7 +224,7 @@ internal class TodayGridModel {
         val pos = dragFinger
         val slot = l.slots.indices.firstOrNull { i ->
             val s = l.slots[i]
-            l.ids[i] != id && pos.x >= s[0] && pos.x < s[0] + s[2] && pos.y >= s[1] && pos.y < s[1] + l.blockH
+            l.ids[i] != id && pos.x >= s[0] && pos.x < s[0] + s[2] && pos.y >= s[1] && pos.y < s[1] + s[3]
         }
         val target = slot?.let { i -> entries.firstOrNull { it.id == l.ids[i] } }
         if (now < reorderQuietUntil) return
@@ -235,7 +236,7 @@ internal class TodayGridModel {
             // Widget 4 × 2 vào nửa trống của một hàng (hàng chỉ có một 2 × 2): như vào khung widget của hàng đó, đẩy cả hàng (chủ dự án
             // 2026-11-30: trước đây không làm gì, thả ra bật về).
             val rowSlot = if (dragged.wide) {
-                l.slots.indices.firstOrNull { i -> l.ids[i] != id && pos.y >= l.slots[i][1] && pos.y < l.slots[i][1] + l.blockH }
+                l.slots.indices.firstOrNull { i -> l.ids[i] != id && pos.y >= l.slots[i][1] && pos.y < l.slots[i][1] + l.slots[i][3] }
             } else null
             val index = if (rowSlot != null) rowInsertIndex(id, rowSlot, l) else emptyTargetIndex(dragged, pos, l)
             index?.let { moveTo(id, it, now) }
@@ -270,7 +271,7 @@ internal class TodayGridModel {
     }
 
     /**
-     * Chỗ chen cho widget 4 × 2 [id] khi ngón tay vào hàng chứa khung [slot]: đi lên (hàng ở trước widget) → chen TRƯỚC widget đầu hàng; đi xuống →
+     * Chỗ chen cho widget 4 × 2 (ST4: cả 4 × 4, `wide` luôn bật) [id] khi ngón tay vào hàng chứa khung [slot]: đi lên (hàng ở trước widget) → chen TRƯỚC widget đầu hàng; đi xuống →
      * chen SAU widget cuối hàng. Chỉ số tính khi widget kéo còn trong danh sách.
      */
     private fun rowInsertIndex(id: Long, slot: Int, l: Layout): Int? {
@@ -305,7 +306,7 @@ internal class TodayGridModel {
         if (l.slots.isEmpty()) return null
         val left = l.slots.minOf { it[0] }
         val right = l.slots.maxOf { it[0] + it[2] }
-        val lastBottom = l.slots.maxOf { it[1] } + l.blockH
+        val lastBottom = l.slots.maxOf { it[1] + it[3] }
         if (pos.y >= lastBottom && pos.x >= left && pos.x < right) return entries.size
         if (dragged.wide) return null
         for (i in l.slots.indices) {
@@ -316,7 +317,7 @@ internal class TodayGridModel {
             val rowHasRight = l.slots.indices.any { j -> j != i && l.slots[j][1] == s[1] && l.ids[j] != dragged.id }
             if (rowHasRight) continue
             val emptyLeft = right - s[2]
-            if (pos.x >= emptyLeft && pos.x < right && pos.y >= s[1] && pos.y < s[1] + l.blockH) {
+            if (pos.x >= emptyLeft && pos.x < right && pos.y >= s[1] && pos.y < s[1] + s[3]) {
                 val after = entries.indexOfFirst { it.id == l.ids[i] }
                 return if (after < 0) null else after + 1
             }
@@ -326,17 +327,17 @@ internal class TodayGridModel {
 
     /** SS Task 6: đích gộp được mà tâm ảnh kéo ([dragged]) đang ở vùng giữa của nó (60 % vào / 70 % ra); null = không có. */
     private fun mergeCandidate(dragged: TodayWidget, l: Layout): Long? {
-        val dragW = l.ids.indexOf(dragged.id).takeIf { it >= 0 }?.let { l.slots[it][2] } ?: return null
-        val center = dragTopLeft + Offset(dragW / 2f, l.blockH / 2f)
+        val ds = l.ids.indexOf(dragged.id).takeIf { it >= 0 }?.let { l.slots[it] } ?: return null
+        val center = dragTopLeft + Offset(ds[2] / 2f, ds[3] / 2f) // ST4: cỡ thật của widget kéo (4 × 4 cao hơn)
         val i = l.slots.indices.firstOrNull { i ->
             val s = l.slots[i]
-            l.ids[i] != dragged.id && center.x >= s[0] && center.x < s[0] + s[2] && center.y >= s[1] && center.y < s[1] + l.blockH
+            l.ids[i] != dragged.id && center.x >= s[0] && center.x < s[0] + s[2] && center.y >= s[1] && center.y < s[1] + s[3]
         } ?: return null
         val target = entries.firstOrNull { it.id == l.ids[i] } ?: return null
         if (!StackPlanner.canStack(dragged.asParticipant(), target.asParticipant())) return null
         val s = l.slots[i]
         val inside = StackPlanner.isInCenterZone(
-            center.x - (s[0] + s[2] / 2f), center.y - (s[1] + l.blockH / 2f), s[2].toFloat(), l.blockH.toFloat(),
+            center.x - (s[0] + s[2] / 2f), center.y - (s[1] + s[3] / 2f), s[2].toFloat(), s[3].toFloat(),
             wasInside = mergeTargetId.value == target.id || pendingMerge == target.id
         )
         return if (inside) target.id else null
@@ -392,11 +393,11 @@ internal class TodayGridModel {
     }
 }
 
-/** SS Task 6: widget Today theo luật gộp chung ([StackPlanner]); "App gần đây" của Today không gộp được. SA: widget app gộp được. */
+/** SS Task 6: widget Today theo luật gộp chung ([StackPlanner]). SA: widget app gộp được. Vòng sửa 5: "App gần đây" gộp được ([TodayWidget.stackKind]). */
 internal fun TodayWidget.asParticipant(): StackPlanner.Participant = StackPlanner.Participant(
     kind = when {
         isStack -> StackPlanner.Kind.STACK
-        builtin != null -> StackPlanner.Kind.BUILTIN_WIDGET
+        stackKind != null -> StackPlanner.Kind.BUILTIN_WIDGET
         isAppWidget -> StackPlanner.Kind.APP_WIDGET
         else -> StackPlanner.Kind.OTHER
     },
@@ -412,7 +413,7 @@ internal fun TodayWidget.asPlacedStack(): PlacedStack? {
         val size = GridPosition(0, 0, c.spanX, c.spanY)
         val ref = c.provider
         val awid = c.appWidgetId
-        val kind = c.builtin
+        val kind = c.stackKind // vòng sửa 5: gồm RECENTS
         when {
             kind != null -> PlacedWidget(c.id, size, kind)
             c.isAppWidget && ref != null && awid != null -> PlacedAppWidget(c.id, size, awid, ref) // SA

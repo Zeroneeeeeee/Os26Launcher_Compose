@@ -91,4 +91,10 @@ abstract class RepositoryModule {
     // ST Task 4: thời gian dùng máy cho widget Screen Time. Scope @Singleton nằm trên ScreenTimeRepositoryImpl.
     @Binds
     abstract fun bindScreenTimeRepository(impl: ScreenTimeRepositoryImpl): ScreenTimeRepository
+
+    // CK: thành phố của widget Đồng hồ Thành phố / Giờ quốc tế. Scope @Singleton nằm trên ClockCitiesStore.
+    @Binds
+    abstract fun bindClockCitiesRepository(
+        impl: gambi.global.os26launcher.data.clock.ClockCitiesStore
+    ): gambi.global.os26launcher.domain.clock.ClockCitiesRepository
 }

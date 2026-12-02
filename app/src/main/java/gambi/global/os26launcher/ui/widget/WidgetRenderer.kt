@@ -37,6 +37,18 @@ internal interface WidgetRenderer {
 
     /** Đang chạy hiệu ứng (vd widget Ảnh chuyển ảnh): ô widget phải vẽ lại mỗi frame tới khi trả false. Mặc định không có hiệu ứng. */
     fun isAnimating(): Boolean = false
+
+    /**
+     * CK (chủ dự án 2026-12-02 14:59): màu nền ĐẶC riêng của thẻ (ARGB), vẽ thay thẻ kính chung ở ô widget và ở bản xem trước của bảng chọn
+     * (đồng hồ kiểu iOS: trắng / xám đen như ảnh mẫu). null = thẻ kính như mọi widget tự vẽ.
+     */
+    fun cardColor(): Int? = null
+
+    /**
+     * CK (chủ dự án 2026-12-02 15:01): có kim giây — ô widget / bản xem trước gọi [prepare] ở MỖI ranh giới giây khi màn đang hiện (STARTED), không
+     * chỉ mỗi phút. Renderer nên chỉ dựng lại kim giây khi phút, cỡ, ngôn ngữ chưa đổi (lối nhanh), vì [prepare] chạy 60 lần một phút.
+     */
+    fun ticksEverySecond(): Boolean = false
 }
 
 internal object WidgetRenderers {
@@ -48,12 +60,19 @@ internal object WidgetRenderers {
         spanY: Int,
         sample: Boolean = false
     ): WidgetRenderer = when (kind) {
-        WidgetKind.CLOCK -> if (spanX <= 2) ClockAnalogRenderer(context) else ClockDigitalRenderer(
+        // CK (2026-12-02): 2 × 2 là "Đồng hồ III" kiểu iOS (thay `ClockAnalogRenderer` của G2c); 4 × 2 vẫn đồng hồ số lớn.
+        WidgetKind.CLOCK -> if (spanX <= 2) ClockFaceIIIRenderer(context) else ClockDigitalRenderer(
             context
         )
 
+        WidgetKind.CLOCK_DIGITAL -> ClockDigitalSmallRenderer(context) // CK
+        WidgetKind.CLOCK_CITY -> ClockCityRenderer(context) // CK
+        WidgetKind.CLOCK_WORLD -> ClockWorldRenderer(context, medium = spanX > 2) // CK
+
+        WidgetKind.CALENDAR_MONTH -> CalendarMonthRenderer(context) // CM
         WidgetKind.CALENDAR -> if (spanX <= 2) CalendarSmallRenderer(context) else CalendarMediumRenderer(
-            context
+            context,
+            sample = sample // CM: bản xem trước dùng một sự kiện mẫu
         )
 
         WidgetKind.WEATHER -> WeatherRenderer(context, medium = spanX > 2, sample = sample)
@@ -62,7 +81,7 @@ internal object WidgetRenderers {
 
         WidgetKind.BATTERY -> BatteryWidgetRenderer(context) // BW: kể cả bản xem trước, dữ liệu thật ([sample] bỏ qua)
 
-        WidgetKind.SCREEN_TIME -> ScreenTimeWidgetRenderer(context, medium = spanX > 2, sample = sample) // ST
+        WidgetKind.SCREEN_TIME -> ScreenTimeWidgetRenderer(context, medium = spanX > 2, sample = sample, large = spanY >= 4) // ST; ST4: 4 × 4
 
         WidgetKind.RECENTS -> EmptyWidgetRenderer // WF: "App gần đây" vẽ bằng Compose (HomeRecentsWidget), không gọi tới đây
     }

@@ -55,7 +55,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 - **Review Focus phải có bảng bằng chứng (dòng nào, kịch bản nào, máy nào, kết quả) và ghi trung thực mức chắc chắn:** ca nào chỉ được bảo vệ bằng code (chưa ai kiểm tay) thì ghi rõ "chưa có ghi nhận kiểm tay riêng" thay vì đánh PASS chung. M8a còn hai ca như vậy: ảnh nền hỏng không giải mã được, máy chặn đặt wallpaper; và ca re-flow chạy CÙNG LÚC với cài/gỡ app (chỉ đọc code: cùng một `Mutex`).
 - **Đóng mốc = đồng bộ năm nơi:** plan (tick + bảng bằng chứng), `Launcher-Features.md` (trạng thái TT#, giới hạn đã biết, việc để sau), `project_structure.md` (cây file, bảng khóa DataStore, bảng mốc, danh sách tệp thêm), `room-schema.md` (quyết định đã thay đổi so với bản đầu — Q1 — đánh dấu rõ chỗ bị thay), `AGENTS.md`.
-- *(Chỉ đúng với môi trường cũ trước 2026-11-02, xem mục "Môi trường của Claude".)* **Quyền xóa file của shell Claude trên máy người dùng hết hiệu lực giữa các phiên/ngày:** commit sẽ để lại `.git/HEAD.lock` và `tmp_obj_*`. Xin lại bằng `device_request_delete_permission` (chỉ xóa đúng các file này), không tự ý `rm` khi chưa được cấp; nếu bị từ chối thì `mv .git/HEAD.lock .git/stale-head-lock`.
+- *(Chỉ đúng với môi trường cũ trước 2026-11-02, xem ghi chú môi trường trên máy, `docs/AGENTS.local.md`.)* **Quyền xóa file của shell Claude trên máy người dùng hết hiệu lực giữa các phiên/ngày:** commit sẽ để lại `.git/HEAD.lock` và `tmp_obj_*`. Xin lại bằng `device_request_delete_permission` (chỉ xóa đúng các file này), không tự ý `rm` khi chưa được cấp; nếu bị từ chối thì `mv .git/HEAD.lock .git/stale-head-lock`.
 
 ## Sửa lỗi gỡ app làm dồn kín bố cục (2026-10-30)
 
@@ -138,13 +138,13 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## Bổ sung chép từ repo XML (ở bản XML nằm cuối mục «LG — ngôn ngữ app (2026-11-18)»)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-19, quy tắc, P2-4) Áp hình nền hệ thống: hỏi đích TRƯỚC khi đổi bất cứ gì; hủy = không đổi gì.** Ảnh từ máy giữ `Uri` chờ (`SettingsViewModel.pendingImage`) tới khi chọn đích ở bottom sheet rồi mới nhập làm nền launcher và áp hệ thống. Bottom sheet gọi dismiss listener cả sau khi chọn (qua Handler, như `Dialog.dismiss`) nên phân biệt "chọn" và "hủy" bằng cờ đặt trong callback chọn. Áp ảnh cài sẵn đọc thẳng tài nguyên (`applyPresetAsWallpaper`), không qua bộ đệm lựa chọn nguồn nền của repository (bộ đệm cập nhật bất đồng bộ sau `appearance.update`).
 
 ## RA — bỏ khỏi Home khác ẩn, Room v2 → v3: bài học (2026-11-21, Vsmart Live 4). Nguồn: [plans/RA-readd-home.md](../plans/RA-readd-home.md) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-21, đọc code, RA) Một cờ mang hai nghĩa thì tách cột, đừng đổi nghĩa cột cũ.** "Xóa khỏi Màn hình chính" từng ghi `hidden = 1` (riêng tư, chỉ hiện ở màn 5.1), trong khi hộp thoại hứa app còn ở Thư viện. Cột mới `offHome` không bị truy vấn `hidden` nào đọc, nên Thư viện, Tìm kiếm, Today View, Cài đặt tự đúng mà không phải sửa. Phía `LayoutReconciler` gom hai cờ thành một tập "không tự đặt" (`parkedRows`).
 - **(2026-11-21, đọc code, RA) Bảng "một hàng = ít nhất một tùy chỉnh" có `pruneEmpty` ở MỌI DAO ghi bảng đó.** `app_overrides` có hai bản (`HiddenAppDao`, `AppOverrideDao`); thêm cột mà chỉ sửa một bản thì khôi phục tên/icon sẽ xóa hàng chỉ mang cờ mới. Thêm cột vào bảng này: `grep "customIconPath IS NULL"` và sửa mọi chỗ.

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * [id] nằm trong dải riêng >= [ID_BASE] (2^40, xa mọi id tự tăng của Room) để các kho đánh theo `itemId` (địa điểm thời tiết, ảnh của widget Ảnh)
  * dùng được nguyên như widget trên Home mà không bao giờ trùng một hàng thật. [kindId] là `WidgetKind.id` hoặc [RECENTS] (thẻ app gần đây, chỉ có
- * trên Today). Mọi widget cao 2 ô; [wide] = 4 × 2, không thì 2 × 2.
+ * trên Today). [wide] = rộng 4 ô (4 × 2), không thì 2 × 2; ST4 (2026-12-02): [tall] = 4 × 4 (luôn kèm [wide]).
  *
  * TA (2026-11-27): [kindId] = [APP] là widget của app khác: [appWidgetId] do `AppWidgetHost` cấp, [provider] là provider đã gắn (cả hai khác null).
  * Id host của các widget này phải được giữ khi quét id mồ côi (`LayoutReconciler`) và giải phóng khi gỡ (`RemoveTodayWidgetUseCase`).
@@ -24,10 +24,12 @@ data class TodayWidget(
      * SS Task 6: con của ngăn xếp ([kindId] = [STACK]); rỗng với widget thường. Con cùng cỡ, giữ id riêng (dải Today): widget tự vẽ, hoặc (SA) widget
      * của app khác ([isAppWidget]).
      */
-    val children: List<TodayWidget> = emptyList()
+    val children: List<TodayWidget> = emptyList(),
+    /** ST4: 4 × 4 (cao 2 khối + khe dọc); luôn đi cùng [wide]. Con của ngăn xếp cùng cỡ với ngăn xếp. */
+    val tall: Boolean = false
 ) {
     val spanX: Int get() = if (wide) 4 else 2
-    val spanY: Int get() = 2
+    val spanY: Int get() = if (tall) 4 else 2
     val isRecents: Boolean get() = kindId == RECENTS
     val isStack: Boolean get() = kindId == STACK
 
@@ -36,6 +38,12 @@ data class TodayWidget(
 
     /** Loại widget tự vẽ; null với thẻ app gần đây (WF: `WidgetKind.RECENTS` chỉ dùng cho lưới Home, Today vẫn đi nhánh [isRecents]). */
     val builtin: WidgetKind? get() = WidgetKind.fromId(kindId)?.takeIf { it != WidgetKind.RECENTS }
+
+    /**
+     * SS vòng sửa 5: loại dùng khi xét gộp và dựng ngăn xếp. Khác [builtin] ở chỗ GỒM `WidgetKind.RECENTS`: "App gần đây" gộp được như trên
+     * Home (con recents trong ngăn xếp vẽ qua `HomeRecentsWidget`); null với widget app và ngăn xếp.
+     */
+    val stackKind: WidgetKind? get() = WidgetKind.fromId(kindId)
 
     companion object {
         const val RECENTS = "recents"
@@ -51,12 +59,15 @@ data class TodayWidget(
 
         fun isTodayId(id: Long): Boolean = id >= ID_BASE
 
-        /** Bộ mặc định khi chưa lưu gì (chủ dự án 2026-11-20): app gần đây 4 × 2, Thời tiết + Lịch 2 × 2, Đồng hồ số 4 × 2. */
+        /**
+         * Bộ mặc định khi chưa lưu gì (chủ dự án 2026-11-20): app gần đây 4 × 2, Thời tiết + Lịch 2 × 2, Đồng hồ 4 × 2. CK (2026-12-02 15:20): Đồng hồ
+         * số 4 × 2 bỏ khỏi bảng chọn → mặc định đổi sang Giờ quốc tế 4 × 2.
+         */
         val DEFAULT = listOf(
             TodayWidget(ID_BASE + 1, RECENTS, wide = true),
             TodayWidget(ID_BASE + 2, WidgetKind.WEATHER.id, wide = false),
             TodayWidget(ID_BASE + 3, WidgetKind.CALENDAR.id, wide = false),
-            TodayWidget(ID_BASE + 4, WidgetKind.CLOCK.id, wide = true)
+            TodayWidget(ID_BASE + 4, WidgetKind.CLOCK_WORLD.id, wide = true)
         )
 
         /** Id cấp cho widget thêm mới bắt đầu từ đây (chừa chỗ cho bộ mặc định). */
@@ -73,9 +84,10 @@ interface TodayWidgetsRepository {
 
     /**
      * Thêm widget tự vẽ / "App gần đây" ([kindId] = [TodayWidget.APP] bị bỏ qua: dùng [addAppWidget]). 4 × 2 vào CUỐI danh sách; 2 × 2 lấp nửa
-     * trống đầu tiên (hàng chỉ có một 2 × 2 bên trái), không có thì vào cuối (chủ dự án 2026-11-30). [addAppWidget] cùng luật.
+     * trống đầu tiên (hàng chỉ có một 2 × 2 bên trái), không có thì vào cuối (chủ dự án 2026-11-30). [addAppWidget] cùng luật. ST4: [tall] = 4 × 4
+     * (kèm [wide]), vào cuối như 4 × 2; loại không cho cỡ 4 × 4 thì bỏ qua.
      */
-    suspend fun add(kindId: String, wide: Boolean)
+    suspend fun add(kindId: String, wide: Boolean, tall: Boolean = false)
 
     /** TA: thêm widget app đã gắn (và cấu hình xong), cùng luật chỗ thêm với [add]. Ném nếu không ghi được (nơi gọi giải phóng id). */
     suspend fun addAppWidget(appWidgetId: Int, provider: AppWidgetRef, wide: Boolean)
@@ -88,7 +100,7 @@ interface TodayWidgetsRepository {
 
     /**
      * SS Task 6: thả widget [draggedId] vào giữa widget / ngăn xếp [targetId] cùng cỡ: tạo ngăn xếp tại chỗ đích (id mới) hoặc thêm vào cuối ngăn
-     * xếp. Trả id ngăn xếp; null nếu không gộp được (khác cỡ, đủ 10, "App gần đây"). SA: widget tự vẽ và widget app khác đều gộp được, trộn lẫn.
+     * xếp. Trả id ngăn xếp; null nếu không gộp được (khác cỡ, đủ 10). SA: widget tự vẽ và widget app khác đều gộp được, trộn lẫn.
      */
     suspend fun stack(draggedId: Long, targetId: Long): Long?
 

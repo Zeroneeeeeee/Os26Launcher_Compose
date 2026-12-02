@@ -58,7 +58,7 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * SS Task 4 — ngăn xếp widget trên lưới Home: pager DỌC trong khung thẻ ([widgetCardFrame]), cắt theo bo góc của thẻ; mỗi trang là nội dung
+ * SS Task 4 — ngăn xếp widget trên lưới Home: pager DỌC trong khung thẻ ([cardFrame]), cắt theo bo góc của thẻ; mỗi trang là nội dung
  * của một widget con (renderer sẵn có). Chỉ giữ trang đang hiện và một trang kề mỗi phía (pin, đồng hồ có nhịp cập nhật).
  *
  * - Kéo dọc trong thẻ là vuốt ngăn xếp, kéo ngang vẫn lật trang Home (D10). Vòng sửa R2 (chủ dự án 2026-11-30, vuốt bị khựng): ngăn xếp tự
@@ -82,7 +82,9 @@ internal fun HomeStackCell(
     state: StackState?,
     gapXPx: Int,
     modifier: Modifier = Modifier,
-    /** false (Today): ô đã là khung thẻ, vẽ kín ô; true (lưới Home): thẻ vuông kiểu iOS trong vùng ô ([widgetCardFrame]). */
+    /** ST4: khe hàng của lưới (chỉ dùng cho thẻ 4 × 4, [cardFrame]). */
+    gapYPx: Int = 0,
+    /** false (Today): ô đã là khung thẻ, vẽ kín ô; true (lưới Home): thẻ vuông kiểu iOS trong vùng ô ([cardFrame]). */
     cardFrame: Boolean = true,
     editMode: Boolean,
     stackHover: Boolean = false,
@@ -145,7 +147,7 @@ internal fun HomeStackCell(
     )
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val frame = if (cardFrame) stackCardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, stack.position.spanY, gapXPx)
+        val frame = if (cardFrame) cardFrame(constraints.maxWidth, constraints.maxHeight, stack.position.spanX, stack.position.spanY, gapXPx, gapYPx)
         else IntRect(0, 0, constraints.maxWidth, constraints.maxHeight)
         val density = LocalDensity.current
         val wDp = with(density) { frame.width.toDp() }
@@ -300,11 +302,11 @@ internal fun stackChildLabel(child: StackChild): String = when (child) {
     }
 }
 
-/** SA — đặt [content] vào khung thẻ của ngăn xếp cỡ [spanX] × [spanY] ([stackCardFrame]) trong vùng ô (ảnh kéo của ngăn xếp). */
+/** SA — đặt [content] vào khung thẻ của ngăn xếp cỡ [spanX] × [spanY] ([cardFrame]) trong vùng ô (ảnh kéo của ngăn xếp). */
 @Composable
-internal fun StackFramed(spanX: Int, spanY: Int, gapXPx: Int, content: @Composable () -> Unit) {
+internal fun StackFramed(spanX: Int, spanY: Int, gapXPx: Int, gapYPx: Int, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val frame = stackCardFrame(constraints.maxWidth, constraints.maxHeight, spanX, spanY, gapXPx)
+        val frame = cardFrame(constraints.maxWidth, constraints.maxHeight, spanX, spanY, gapXPx, gapYPx)
         val density = LocalDensity.current
         Box(
             Modifier

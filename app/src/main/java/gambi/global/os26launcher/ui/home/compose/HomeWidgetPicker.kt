@@ -96,6 +96,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -252,7 +253,13 @@ internal class HomeWidgetPicker(
                 // Lưới gợi ý: ô 2×2 xếp đôi, ô 4×2 chiếm cả hàng; hàng không còn ô nào khớp chuỗi tìm thì ẩn cả hàng.
                 // WF Task 1: "App gần đây" có ở cả bảng của Home. SS Task 5: bảng của ngăn xếp chỉ có loại cho phép cỡ của ngăn xếp.
                 val featured = forStack?.let { t ->
-                    WidgetKind.entries.filter { it.allows(t.spanX, t.spanY) }.map { Featured(it, WidgetSize(t.spanX, t.spanY)) }
+                    // CK: mỗi nhóm một ô: kiểu của nhóm có trong bảng chọn ([familyVariants]) ở cỡ ngăn xếp (nhóm Đồng hồ ưu tiên chính CLOCK).
+                    val size = WidgetSize(t.spanX, t.spanY)
+                    WidgetKind.entries.filter { it.family == it }.mapNotNull { fam ->
+                        val offered = familyVariants(fam).filter { it.second == size }.map { it.first }
+                        val kind = if (fam in offered) fam else offered.firstOrNull()
+                        kind?.let { Featured(it, size) }
+                    }
                 } ?: FEATURED
                 val visible = featured.filter { f ->
                     q.isEmpty() || listOf(context.getString(kindNameRes(f.kind)), context.getString(variantTitleRes(f.kind, f.size)))
@@ -304,7 +311,7 @@ internal class HomeWidgetPicker(
             modifier
                 .semantics(mergeDescendants = true) { contentDescription = "$name, $variant" }
                 .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                    openDetail(DetailSource.Builtin(f.kind, (if (forStack != null) 0 else f.kind.sizes.indexOf(f.size)).coerceAtLeast(0)))
+                    openDetail(DetailSource.Builtin(f.kind, f.size)) // CK: mở trang (kiểu, cỡ) của ô trong nhóm
                 }
                 // Đứng TRONG clickable: pass Main đi từ trong ra, cử chỉ kéo thấy sự kiện trước; arm xong nó tiêu thụ hết nên clickable huỷ (không mở chi tiết).
                 .then(if (forToday || forStack != null) Modifier else Modifier.pickerCardDrag(f.kind, f.size)), // PG2 (QĐ 3): bảng của Today / ngăn xếp không kéo
@@ -417,17 +424,27 @@ internal class HomeWidgetPicker(
             }
         }
         var preparedVersion by remember { mutableStateOf(-1) }
+        // CK (15:01): đồng hồ có kim giây: bản xem trước cũng chạy mỗi giây như widget thật (bảng chọn chỉ mở khi màn đang hiện).
+        var second by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        if (renderer.ticksEverySecond()) {
+            LaunchedEffect(renderer) {
+                while (true) {
+                    kotlinx.coroutines.delay(1000L - System.currentTimeMillis() % 1000L + 15L)
+                    second++
+                }
+            }
+        }
         Canvas(modifier) {
             val w = this.size.width.toInt()
             val h = this.size.height.toInt()
-            val version = if (battery) BatteryWidgetHub.version.intValue else 0
+            val version = (if (battery) BatteryWidgetHub.version.intValue else 0) + second // CK: đổi mỗi giây với đồng hồ có kim giây
             if (w > 0 && h > 0 && (prepared != androidx.compose.ui.unit.IntSize(w, h) || preparedVersion != version)) {
                 renderer.prepare(w, h, density, ZonedDateTime.now(), locale, DateFormat.is24HourFormat(context))
                 prepared = androidx.compose.ui.unit.IntSize(w, h)
                 preparedVersion = version
             }
             val r = minOf(this.size.width, this.size.height) * 0.12f
-            drawRoundRect(bg, cornerRadius = CornerRadius(r, r))
+            drawRoundRect(renderer.cardColor()?.let { androidx.compose.ui.graphics.Color(it) } ?: bg, cornerRadius = CornerRadius(r, r)) // CK: nền đặc của đồng hồ
             drawIntoCanvas { renderer.draw(it.nativeCanvas) }
         }
     }
@@ -435,7 +452,8 @@ internal class HomeWidgetPicker(
     // ---- P2-9b/9c: trang chi tiết (bottom sheet thứ hai đè lên bảng danh sách) ----
 
     private sealed class DetailSource {
-        class Builtin(val kind: WidgetKind, val startIndex: Int = 0) : DetailSource() // WF: gồm cả "App gần đây" (RECENTS)
+        /** WF: gồm cả "App gần đây" (RECENTS). CK: trang = mọi (kiểu, cỡ) của nhóm `kind.family` ([familyVariants]); mở ở ([kind], [size]). */
+        class Builtin(val kind: WidgetKind, val size: WidgetSize? = null) : DetailSource()
         class App(val app: AppWidgetAppEntry) : DetailSource()
     }
 
@@ -459,13 +477,13 @@ internal class HomeWidgetPicker(
         val icon: @Composable (Modifier) -> Unit
         when (source) {
             is DetailSource.Builtin -> {
-                val kind = source.kind
-                start = source.startIndex
-                name = { stringResource(kindNameRes(kind)) }
-                icon = { m -> Preview(kind, WidgetSize(2, 2), m) }
+                val family = source.kind.family
+                name = { stringResource(kindNameRes(family)) }
+                icon = { m -> Preview(family, WidgetSize(2, 2), m) }
                 val target = forStack
-                val sizes = if (target != null) kind.sizes.filter { it.spanX == target.spanX && it.spanY == target.spanY } else kind.sizes
-                pages = sizes.map { size ->
+                val variants = familyVariants(family).filter { (_, s) -> target == null || (s.spanX == target.spanX && s.spanY == target.spanY) }
+                start = variants.indexOfFirst { (k, s) -> k == source.kind && (source.size == null || s == source.size) }.coerceAtLeast(0)
+                pages = variants.map { (kind, size) ->
                     DetailPage(
                         title = { stringResource(variantTitleRes(kind, size)) },
                         description = { stringResource(variantDescRes(kind, size)) },
@@ -474,7 +492,7 @@ internal class HomeWidgetPicker(
                         dragKind = if (forToday || target != null) null else kind, // PG2 (QĐ 3): bảng của Today / ngăn xếp không kéo ra lưới
                         add = {
                             if (target != null) viewModel.addWidgetToStackFromEditor(kind, target.stackId) // SS Task 5: thêm vào cuối ngăn xếp
-                            else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
+                            else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4, size.spanY >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
                             else viewModel.onAddWidget(kind, size.spanX, size.spanY, pagerInfo.currentPage)
                             true
                         }
@@ -542,7 +560,7 @@ internal class HomeWidgetPicker(
                 icon(Modifier.size(HEADER_ICON))
                 BasicText(
                     name(),
-                    style = TextStyle(color = primary, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold), // PK: chữ đầu trang nhỏ như iOS 26
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = GAP * 2)
@@ -599,22 +617,34 @@ internal class HomeWidgetPicker(
                             },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        // PK (iOS 26): tiêu đề kiểu lớn, mô tả xám nhỏ hơn dưới nó.
                         BasicText(
                             page.title(),
-                            style = TextStyle(color = primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                            modifier = Modifier.padding(top = GAP * 2, bottom = GAP / 2)
+                            style = TextStyle(color = primary, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = GAP * 3, bottom = GAP)
                         )
                         BasicText(
                             page.description(),
-                            style = TextStyle(color = primary.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = TextAlign.Center)
+                            style = TextStyle(color = primary.copy(alpha = 0.6f), fontSize = 15.sp, textAlign = TextAlign.Center),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                             val shown = page.previewSize
                             val m = if (shown != null) {
-                                Modifier.width(previewW * if (shown.spanX >= 4) PREVIEW_WIDE_FRACTION else PREVIEW_SMALL_FRACTION)
+                                val byWidth = previewW * if (shown.spanX >= 4) PREVIEW_WIDE_FRACTION else PREVIEW_SMALL_FRACTION
+                                // ST4: thẻ cao (4 × 4) không vượt chiều cao còn lại của trang (máy màn thấp: thẻ nào cũng co theo chiều cao).
+                                val byHeight = maxHeight * (PREVIEW_HEIGHT_FILL * shown.spanX / shown.spanY)
+                                Modifier.width(if (constraints.hasBoundedHeight) minOf(byWidth, byHeight) else byWidth)
                             } else Modifier
                             val kind = page.dragKind
-                            page.preview(if (kind != null && shown != null) m.pickerCardDrag(kind, shown) else m)
+                            // PK: khung xem trước của trang đang hiện tự nghiêng 3D; chạm thì về phẳng trước lúc PG2 vào kéo.
+                            Box(Modifier.idleTilt(active = index == pager.currentPage, shadow = shown != null)) {
+                                page.preview(if (kind != null && shown != null) m.pickerCardDrag(kind, shown) else m)
+                            }
                         }
                     }
                 }
@@ -653,6 +683,76 @@ internal class HomeWidgetPicker(
                 BasicText(stringResource(R.string.wp_add_widget), style = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold))
             }
         }
+    }
+
+    /**
+     * PK (chủ dự án 2026-12-02, theo màn "Thêm tiện ích" của iOS 26) — khung xem trước tự nghiêng 3D chậm rãi khi [active] (trang đang hiện): mỗi
+     * lượt chọn góc ngẫu nhiên trong ±[IDLE_TILT_DEG] cho cả trục X và Y (khác góc hiện tại ít nhất [IDLE_TILT_MIN_CHANGE] biên độ), trượt tới đó
+     * trong [IDLE_TILT_MIN_MS]–[IDLE_TILT_MAX_MS], rồi lượt kế. Có ngón tay đang nhấn trên khung (đọc ở pass Initial, KHÔNG tiêu thụ: pager, kéo
+     * PG2, bấm vẫn như cũ), trang không còn hiện, hoặc máy tắt hoạt ảnh (thang thời lượng = 0) thì về phẳng trong
+     * `min(`[IDLE_TILT_FLATTEN_MS]`, longPressTimeout)`: phẳng xong trước lúc PG2 vào kéo nên ảnh kéo và điểm bắt ngón tay đúng như trước.
+     * [shadow]: bóng mềm hình thẻ widget (bo 12 % cạnh ngắn); widget app không có (ảnh xem trước tự đo, không biết hình).
+     */
+    private fun Modifier.idleTilt(active: Boolean, shadow: Boolean): Modifier = composed {
+        val context = LocalContext.current
+        val reduceMotion = remember {
+            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }
+        val flattenMs = minOf(IDLE_TILT_FLATTEN_MS.toLong(), androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis).toInt()
+        val rx = remember { Animatable(0f) }
+        val ry = remember { Animatable(0f) }
+        var pressed by remember { mutableStateOf(false) }
+        LaunchedEffect(active, pressed, reduceMotion) {
+            if (!active || pressed || reduceMotion) {
+                val back = tween<Float>(flattenMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                kotlinx.coroutines.coroutineScope {
+                    launch { rx.animateTo(0f, back) }
+                    launch { ry.animateTo(0f, back) }
+                }
+                return@LaunchedEffect
+            }
+            while (true) {
+                val spec = tween<Float>(
+                    kotlin.random.Random.nextInt(IDLE_TILT_MIN_MS, IDLE_TILT_MAX_MS + 1),
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing
+                )
+                val tx = nextTiltAngle(rx.value)
+                val ty = nextTiltAngle(ry.value)
+                kotlinx.coroutines.coroutineScope {
+                    launch { rx.animateTo(tx, spec) }
+                    launch { ry.animateTo(ty, spec) }
+                }
+            }
+        }
+        val elevation = with(LocalDensity.current) { IDLE_TILT_SHADOW.toPx() }
+        this
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        pressed = e.changes.any { it.pressed }
+                    }
+                }
+            }
+            .graphicsLayer {
+                rotationX = rx.value
+                rotationY = ry.value
+                cameraDistance = size.width * CAMERA_DISTANCE_FACTOR / density // như hiệu ứng vuốt trang
+                if (shadow) {
+                    shadowElevation = elevation
+                    shape = RoundedCornerShape(12) // % cạnh ngắn = bo thẻ widget (`widgetRadius`)
+                    clip = false
+                }
+            }
+    }
+
+    /** PK: góc đích kế tiếp trong ±[IDLE_TILT_DEG], cách [current] ít nhất [IDLE_TILT_MIN_CHANGE] × biên độ (thử vài lần, không được thì đổi dấu). */
+    private fun nextTiltAngle(current: Float): Float {
+        repeat(4) {
+            val a = (kotlin.random.Random.nextFloat() * 2f - 1f) * IDLE_TILT_DEG
+            if (abs(a - current) >= IDLE_TILT_DEG * IDLE_TILT_MIN_CHANGE) return a
+        }
+        return if (current >= 0f) -IDLE_TILT_DEG * 0.6f else IDLE_TILT_DEG * 0.6f
     }
 
     /**
@@ -852,11 +952,19 @@ internal class HomeWidgetPicker(
         return when (kind) {
             WidgetKind.RECENTS -> if (wide) R.string.today_recents_wide_title else R.string.today_recents_small_title // TV-3
             WidgetKind.CLOCK -> if (wide) R.string.wp_clock_wide_title else R.string.wp_clock_small_title
-            WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_title else R.string.wp_calendar_small_title
+            WidgetKind.CLOCK_DIGITAL -> R.string.wp_clock_wide_title // CK: cùng kiểu "Đồng hồ số" với bản 4 × 2
+            WidgetKind.CLOCK_CITY -> R.string.wp_clock_city_title
+            WidgetKind.CLOCK_WORLD -> R.string.wp_clock_world_title
+            WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_title else R.string.wp_calendar_small_title // CM: "Tiếp theo" / "Ngày"
+            WidgetKind.CALENDAR_MONTH -> R.string.wp_calendar_month_title
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_title else R.string.wp_weather_small_title
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_title else R.string.wp_photo_small_title
             WidgetKind.BATTERY -> R.string.wp_battery_small_title // BW: chỉ 2 × 2
-            WidgetKind.SCREEN_TIME -> if (wide) R.string.wp_screen_time_wide_title else R.string.wp_screen_time_small_title // ST
+            WidgetKind.SCREEN_TIME -> when { // ST; ST4: 4 × 4
+                size.spanY >= 4 -> R.string.wp_screen_time_large_title
+                wide -> R.string.wp_screen_time_wide_title
+                else -> R.string.wp_screen_time_small_title
+            }
         }
     }
 
@@ -865,15 +973,44 @@ internal class HomeWidgetPicker(
         return when (kind) {
             WidgetKind.RECENTS -> if (wide) R.string.today_recents_wide_desc else R.string.today_recents_small_desc // TV-3
             WidgetKind.CLOCK -> if (wide) R.string.wp_clock_wide_desc else R.string.wp_clock_small_desc
+            WidgetKind.CLOCK_DIGITAL -> R.string.wp_clock_small_desc // CK
+            WidgetKind.CLOCK_CITY -> R.string.wp_clock_city_desc
+            WidgetKind.CLOCK_WORLD -> R.string.wp_clock_world_desc
             WidgetKind.CALENDAR -> if (wide) R.string.wp_calendar_wide_desc else R.string.wp_calendar_small_desc
+            WidgetKind.CALENDAR_MONTH -> R.string.wp_calendar_month_desc
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_desc else R.string.wp_weather_small_desc
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_desc else R.string.wp_photo_small_desc
             WidgetKind.BATTERY -> R.string.wp_battery_small_desc
-            WidgetKind.SCREEN_TIME -> if (wide) R.string.wp_screen_time_wide_desc else R.string.wp_screen_time_small_desc // ST
+            WidgetKind.SCREEN_TIME -> when { // ST; ST4: 4 × 4
+                size.spanY >= 4 -> R.string.wp_screen_time_large_desc
+                wide -> R.string.wp_screen_time_wide_desc
+                else -> R.string.wp_screen_time_small_desc
+            }
         }
     }
 
     private fun kindNameRes(kind: WidgetKind): Int = widgetKindNameRes(kind)
+
+    /**
+     * CK — các trang (kiểu, cỡ) của nhóm [family] theo thứ tự iOS 26. Nhóm Đồng hồ: Đồng hồ số 2 × 2, Đồng hồ kim ("III") 2 × 2, Thành phố, Giờ quốc
+     * tế 2 × 2, 4 × 2 (chủ dự án 2026-12-02 15:20: bỏ Đồng hồ số 4 × 2 khỏi bảng chọn; widget đã đặt vẫn hiện). Nhóm khác: mọi cỡ của chính nó.
+     */
+    private fun familyVariants(family: WidgetKind): List<Pair<WidgetKind, WidgetSize>> = when (family) {
+        WidgetKind.CLOCK -> listOf(
+            WidgetKind.CLOCK_DIGITAL to WidgetSize(2, 2),
+            WidgetKind.CLOCK to WidgetSize(2, 2),
+            WidgetKind.CLOCK_CITY to WidgetSize(2, 2),
+            WidgetKind.CLOCK_WORLD to WidgetSize(2, 2),
+            WidgetKind.CLOCK_WORLD to WidgetSize(4, 2)
+        )
+        // CM: thứ tự iOS 26: Ngày 2 × 2, Tháng 2 × 2, Tiếp theo 4 × 2.
+        WidgetKind.CALENDAR -> listOf(
+            WidgetKind.CALENDAR to WidgetSize(2, 2),
+            WidgetKind.CALENDAR_MONTH to WidgetSize(2, 2),
+            WidgetKind.CALENDAR to WidgetSize(4, 2)
+        )
+        else -> family.sizes.map { family to it }
+    }
 
     private companion object {
         // P2-9: bảng chọn widget kiểu iOS (chỉnh tay theo video). TV-3 (chủ dự án 2026-11-20): Thời tiết và Ảnh 2×2 cùng hàng; "App gần đây" 4×2 ở
@@ -895,15 +1032,26 @@ internal class HomeWidgetPicker(
         val GAP: Dp = 6.dp // widget_picker_gap của REF
         val ROW_HEIGHT: Dp = 56.dp
         val ROW_ICON: Dp = 32.dp
-        val HEADER_ICON: Dp = 32.dp
+        val HEADER_ICON: Dp = 26.dp // PK: đầu trang nhỏ như iOS 26 (trước 32 dp)
         val TOUCH: Dp = 48.dp
         val PAGER_HEIGHT: Dp = 360.dp
         val ADD_HEIGHT: Dp = 52.dp
         const val PREVIEW_SMALL_FRACTION = 0.45f
         const val PREVIEW_WIDE_FRACTION = 0.9f
+
+        /** ST4: khung xem trước cao tối đa chừng này chiều cao còn lại của trang chi tiết (dưới tiêu đề + mô tả). */
+        const val PREVIEW_HEIGHT_FILL = 0.92f
         val PREVIEW_APP_MAX_W: Dp = 300.dp
         val PREVIEW_APP_MAX_H: Dp = 220.dp
         const val TILT_DEG = 28f
+
+        // PK — nghiêng tự động của khung xem trước (CHỈNH TAY theo ảnh mẫu iOS 26).
+        const val IDLE_TILT_DEG = 15f // chủ dự án 2026-12-02 13:53 (thử 10°, 20°)
+        const val IDLE_TILT_MIN_CHANGE = 0.4f
+        const val IDLE_TILT_MIN_MS = 4000 // chủ dự án 2026-12-02 14:01: chậm còn một nửa (trước 2000–3000 ms)
+        const val IDLE_TILT_MAX_MS = 6000
+        const val IDLE_TILT_FLATTEN_MS = 180 // ≤ longPressTimeout (thường 400–500 ms): phẳng trước lúc vào kéo
+        val IDLE_TILT_SHADOW: Dp = 14.dp
         const val TILT_SCALE = 0.12f
         const val TILT_FADE = 0.5f
         const val CAMERA_DISTANCE_FACTOR = 12f
@@ -923,8 +1071,8 @@ internal class HomeWidgetPicker(
 /** Tên hiển thị của loại widget tự vẽ (bảng chọn, SS: nhãn dưới widget trong chế độ Sửa ngăn xếp). */
 internal fun widgetKindNameRes(kind: WidgetKind): Int = when (kind) {
     WidgetKind.RECENTS -> R.string.today_recents_name // TV-3
-    WidgetKind.CLOCK -> R.string.widget_name_clock
-    WidgetKind.CALENDAR -> R.string.widget_name_calendar
+    WidgetKind.CLOCK, WidgetKind.CLOCK_DIGITAL, WidgetKind.CLOCK_CITY, WidgetKind.CLOCK_WORLD -> R.string.widget_name_clock // CK: cả nhóm
+    WidgetKind.CALENDAR, WidgetKind.CALENDAR_MONTH -> R.string.widget_name_calendar // CM: cả nhóm
     WidgetKind.WEATHER -> R.string.weather_name
     WidgetKind.PHOTO -> R.string.ph_name // G3b
     WidgetKind.BATTERY -> R.string.widget_battery_name // BW

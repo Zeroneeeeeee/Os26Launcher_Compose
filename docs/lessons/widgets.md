@@ -69,7 +69,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## TV — dấu "−" hàng widget đầu của Today bị cắt (2026-11-20) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **Gốc (đọc code):** widget Today nằm trong `NestedScrollView`. `ViewGroup.dispatchDraw` cắt con theo mép của chính nó khi `clipToPadding`
   (mặc định `true`), **kể cả** khi `clipChildren = false`. Đệm trên 12dp của lưới không đủ cho dấu "−" (nhô r/2 + bóng) cộng góc widget nâng
@@ -126,7 +126,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - (**đo được**, Live 4) Lệch Digital Wellbeing 45 phút một lần, sau đó chỉ 2 phút: Digital Wellbeing từng đếm cả chính launcher (~40 phút), sau đó không còn hàng này (suy luận: nó bỏ app Home mặc định). Widget luôn bỏ chính launcher và các package không có biểu tượng khởi động (SystemUI, launcher hãng). So số với Digital Wellbeing thì dùng log so từng package với `queryAndAggregateUsageStats` (`totalTimeInForeground` / `totalTimeVisible`).
 - App ẩn: cộng vào tổng và phần xám "khác", không bao giờ ra tên / màu nhóm. Ẩn app thì phải đọc lại NGAY (`ScreenTimeRepository.invalidations`), không chờ nhịp 1 phút (chủ dự án tưởng widget không chạy).
 - Hub widget đọc dữ liệu chậm: `acquire`/`release` theo ô đang hiện, renderer gọi `refreshIfStale` trong `prepare` (nhịp phút của `WidgetTicker`), Home `onResume` đọc ép; lệnh đọc ép lúc đang đọc thì đánh dấu đọc lại một lần sau.
-- Bản 4 × 4 (lưới 6 app) để backlog B26: khung thẻ hiện tại (`widgetCardFrame`) chỉ biết 2 × 2 / 4 × 2, phần cỡ widget anh dvha đang làm.
+- Bản 4 × 4 (lưới 6 app) để backlog B26: khung thẻ lúc đó (`widgetCardFrame`) chỉ biết 2 × 2 / 4 × 2. Đã làm ở ST4 (2026-12-02), xem mục ST4 bên dưới.
 
 ## SA — widget app trong ngăn xếp (2026-12-01, đọc code). Plan: [../plans/SA-stack-app-widgets.md](../plans/SA-stack-app-widgets.md)
 
@@ -134,3 +134,38 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - Xóa hàng cha (ngăn xếp) mà con có tài nguyên riêng (id host) thì phải gom tài nguyên của CẢ con trước khi xóa: `removeItem` trước SA chỉ trả id host của chính hàng bị xóa (ngăn xếp không có id) nên con widget app sẽ rò id.
 - Lượt quét id host mồ côi đọc danh sách "id đang dùng" từ nhiều kho (Room + Today): thêm chỗ chứa widget app mới (con của ngăn xếp Today) mà quên thêm vào tập giữ là lượt quét XÓA widget đó (`todayAppWidgetIds` phải gồm cả `children`).
 - `AppWidgetSizePlanner.plan` rút gọn còn tối đa 6 cỡ để làm chip: hỏi "provider có đặt được đúng cỡ X không" phải dùng `fits` (xét cả dải), không tra trong danh sách chip.
+
+## SS vòng sửa 5 — "App gần đây" gộp được trên Today (2026-12-02). Plan: [../plans/SS-smart-stack.md](../plans/SS-smart-stack.md)
+
+- **Đừng ghi hiện trạng code thành luật mà không truy nguồn.** Today không gộp được "App gần đây" chỉ vì WF cho `TodayWidget.builtin` bỏ RECENTS (để Today giữ nhánh vẽ riêng), rồi SS Task 6 dùng `builtin` để xét gộp. Comment và `config-schema.md` sau đó viết thành luật, ngược với D3 của plan SS và với Home. Khi một thuộc tính bị lọc cho mục đích A (nhánh vẽ), đừng dùng lại nó cho mục đích B (xét gộp); tách thuộc tính riêng (`stackKind`).
+- Bảng chọn lọc theo `WidgetKind.entries` nhưng kho đọc lọc theo luật khác thì thêm được mà đọc lại mất: hai chỗ "loại nào hợp lệ" phải dùng chung một định nghĩa.
+
+## ST4 — khung widget cao 4 hàng, Screen Time 4 × 4 (2026-12-02, đọc code). Plan: [../plans/ST4-screen-time-large.md](../plans/ST4-screen-time-large.md)
+
+- **Hình học khung thẻ và phép xếp Today là hàm thuần trong `domain/layout`** (`WidgetCardFrame`, `TodayFlowPlanner`) để có test. Trước ST4 phép khung thẻ nằm ở UI (`widgetCardFrame` / `stackCardFrame`) và phép xếp Today lặp hai nơi (`todaySlots`, `TodayWidgetsStore.firstHalfGap`): thêm một cỡ mới là phải sửa nhiều chỗ không test được.
+- **Thẻ 4 × 4 kiểu iOS cần khe HÀNG của lưới** (cao = đơn vị dọc + khe hàng + cạnh vuông, để đáy trùng đáy thẻ 2 × 2 ở 2 hàng dưới). Mọi chỗ vẽ thẻ (ô lưới, ảnh kéo, bóng, dấu "−", khung chạm) phải truyền cả `gutterY`, không chỉ `gutterX`.
+- **Chiều cao ô Today không còn là hằng số** (`blockH` chung): mỗi ô mang `[trái, trên, rộng, cao]`; dò ô đích khi kéo, vùng giữa gộp ngăn xếp, khung menu, đáy nội dung, cuộn tới widget mới đều đọc chiều cao của chính ô.
+- Mã cỡ mới trong chuỗi DataStore chọn sao cho bản cũ đọc ra một cỡ hợp lệ (`l` → bản cũ hiểu là `n` 2 × 2, loại có cỡ 2 × 2 nên widget vẫn hiện) thay vì mất mục.
+- Renderer Canvas cần ảnh (icon app) thì hub nạp sẵn bitmap ngoài luồng chính và giữ trong `State`; nguồn icon có cache bộ nhớ trả cùng bitmap nên `State` bằng nhau khi dữ liệu không đổi (ô không vẽ lại vô ích); đừng tự giữ bitmap cũ (đổi kiểu icon sẽ không cập nhật). Bản xem trước của bảng chọn vẽ khung xương, không lộ app thật.
+
+## PK — trang chi tiết bảng chọn theo iOS 26, khung xem trước tự nghiêng (2026-12-02, đọc code). Plan: [../plans/PK-picker-detail-ios26.md](../plans/PK-picker-detail-ios26.md)
+
+- **Biết "đang có ngón tay" mà không giành cử chỉ:** `pointerInput` đọc `awaitPointerEvent(PointerEventPass.Initial)` và không tiêu thụ; cha thấy sự kiện trước con nên pager, kéo PG2, bấm của con vẫn chạy như cũ.
+- **Hiệu ứng phải tắt trước một cử chỉ thì canh theo mốc của cử chỉ đó:** về phẳng trong `min(180 ms, longPressTimeout)` để lúc PG2 "arm" (đủ `longPressTimeout`) thẻ đã phẳng, `localToRoot` của điểm chạm không lệch vì phép xoay.
+- Hoạt ảnh trang trí tôn trọng "Thang thời lượng hoạt ảnh = Tắt" (`Settings.Global.ANIMATOR_DURATION_SCALE == 0`): đứng yên.
+
+## CK — Đồng hồ kiểu iOS (2026-12-02, đọc code). Plan: [../plans/CK-clock-faces.md](../plans/CK-clock-faces.md)
+
+- **Kiểu = `WidgetKind` mới, nhóm = `WidgetKind.family`.** Không đổi schema (`className` mới), cấu hình riêng theo id widget như Thời tiết. Bảng chọn gom trang theo nhóm (`familyVariants`), bảng của ngăn xếp hiện mỗi nhóm một ô. Thêm kiểu mới chỉ là thêm mục vào nhóm + một nhánh `when` ở các chỗ đầy đủ (`WidgetRenderers.create`, `StackRelevance`, `onWidgetTapped`, tiêu đề / mô tả / tên của bảng chọn).
+- **Tên thành phố offline:** `java.time.ZoneId.getAvailableZoneIds()` lọc `Vùng/Thành_phố`, bỏ bí danh bằng ICU `TimeZone.getCanonicalID` (không bỏ thì có "ACT" = Sydney), tên theo ngôn ngữ máy từ `TimeZoneNames.getExemplarLocationName`; mã 3 chữ lấy từ tên TIẾNG ANH để ổn định giữa các ngôn ngữ.
+- **Nền đặc riêng cho một loại widget:** `WidgetRenderer.cardColor()` (null = thẻ kính chung); ô widget và bản xem trước của bảng chọn cùng đọc nên luôn đồng nhất. Đồng hồ rồi Screen Time bỏ luật nền kính (chủ dự án 2026-12-02: kính làm widget trông không ra iOS; Lịch sẽ theo). Nền đặc thì tắt bóng chữ (`newWidgetTextPaint(shadow = false)`): bóng chỉ để chữ trắng đọc được trên kính, trên nền đặc thành quầng mờ.
+- **Bỏ một kiểu khỏi bảng chọn mà không làm mất widget đã đặt:** gỡ khỏi danh sách trang (`familyVariants`) nhưng giữ cỡ trong `WidgetKind.sizes` (hàng có cỡ ngoài danh sách bị bỏ khi đọc); đổi cả bộ mặc định đang dùng kiểu đó (`TodayWidget.DEFAULT`).
+- **Kim giây không cần nhịp mỗi giây cho cả màn:** renderer báo `ticksEverySecond()`, ô widget chạy vòng giây trong `repeatOnLifecycle(STARTED)`; renderer giữ khóa bố cục (cỡ, phút, ngôn ngữ, thành phố) và chỉ dựng lại kim giây khi khóa không đổi, vì `prepare` lúc này chạy 60 lần một phút.
+- Đổi quyết định giữa chừng (kim giây: có → bỏ → có) thì sửa cả plan (Goal, quyết định, thiết kế, kịch bản kiểm, rủi ro) trước khi code, ghi giờ đổi.
+
+## CM — Lịch theo ảnh mẫu iOS (2026-12-02, đọc code). Plan: [../plans/CM-calendar-ios.md](../plans/CM-calendar-ios.md)
+
+- **Âm lịch offline:** `android.icu.util.ChineseCalendar` + `DateFormat.getInstanceForSkeleton(lịch, "Md", locale)` cho đúng cách viết từng ngôn ngữ (vi "24/10", zh "十月廿四"). ICU tính theo giờ Trung Quốc: lấy giữa trưa của ngày để không trượt sang ngày bên cạnh; âm lịch Việt / Hàn có thể lệch 1 ngày ở vài năm hiếm.
+- **Sự kiện hôm nay:** `CalendarContract.Instances.query` với khoảng rộng hơn một ngày mỗi phía, rồi lọc lại: sự kiện CẢ NGÀY lưu theo nửa đêm UTC nên so ngày theo UTC; sự kiện có giờ thì `end > bây giờ && begin < hết hôm nay`; bỏ lịch tắt hiện (`VISIBLE`), đã hủy, đã từ chối. Lịch đổi thì `ContentObserver` trên `CalendarContract.CONTENT_URI`.
+- **Xin quyền đúng chỗ:** chỉ widget đang vẽ sự kiện mới xin quyền khi chạm (renderer báo id qua `bindItem` → hub `showsEvents`); widget cùng loại cỡ khác vẫn mở app Lịch như cũ.
+

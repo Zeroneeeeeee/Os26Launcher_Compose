@@ -37,3 +37,6 @@ __pycache__/
 tools/perf/out/
 # ST Task 7: log chẩn đoán danh sách app (tools/debug/app-list-diag.ps1)
 tools/debug/out/
+
+# Machine-specific notes (local paths, tools); each person keeps their own
+docs/*.local.md

@@ -12,6 +12,8 @@
     <!-- G3a: tìm danh bạ trong ô tìm kiếm. Quyền runtime, chỉ xin khi người dùng bấm hàng "Hiện danh bạ". Chỉ đọc, không lưu bản sao
          (allowBackup="true", xem AGENTS.md M8d). Không cần CALL_PHONE: nút gọi chỉ mở ACTION_DIAL. Không cần thêm <queries>. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- CM (2026-12-02): sự kiện hôm nay ở widget Lịch 4 × 2; xin khi người dùng chạm widget (luật PA). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- G3e: widget thời tiết. INTERNET (quyền thường) để gọi OpenWeatherMap; ACCESS_COARSE_LOCATION (quyền chạy) chỉ xin MỘT LẦN
          khi người dùng bấm "Dùng vị trí hiện tại" trong bảng Thời tiết, lúc app đang mở. KHÔNG có ACCESS_BACKGROUND_LOCATION,

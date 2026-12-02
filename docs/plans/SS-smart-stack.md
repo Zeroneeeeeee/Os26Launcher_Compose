@@ -124,6 +124,17 @@ Mỗi mục một commit, báo cáo sau từng mục.
 - [x] **R4 — Khung chế độ Sửa ngăn xếp rộng hơn, kính theo API.** Đệm quanh widget tăng (ngang 24 dp, dọc 20 dp) để dấu "−" không bị cắt; thẻ 4 × 2 không còn đủ chỗ thì THU NHỎ widget trong chế độ này (vẽ cỡ thật rồi scale) chứ không bóp đệm như bây giờ. Khung, nút "+" và "Xong": kính thật từ API 31, kính mờ tĩnh dưới API 31 (lấy mẫu ảnh chụp mờ của R3, như bảng thư mục).
 - [x] **R5 — Icon "Sửa ngăn xếp".** Icon thật của iOS là SF Symbols, giấy phép của Apple chỉ cho dùng trong app chạy trên nền tảng Apple → KHÔNG dùng được trên Android. Đề xuất: `stacks` (hoặc `stack`) của Material Symbols (Apache 2.0), kiểu Rounded cho hợp iOS, tải SVG từ repo `google/material-design-icons` rồi chuyển thành vector drawable `ic_shortcut_menu_edit_stack.xml`, tô màu như các icon menu khác.
 
+## Vòng sửa 5 — "App gần đây" gộp được trên Today (chủ dự án duyệt 2026-12-02)
+
+**Vì sao trước đây Today không gộp:** không phải quyết định sản phẩm. D3 liệt kê "app gần đây" trong nhóm gộp được, và Home gộp được từ WF (`WidgetKind.RECENTS`, `StackRelevance` = `BASE_LOW`). Nguồn gốc: WF cho `TodayWidget.builtin` bỏ RECENTS để Today vẽ thẻ này theo nhánh riêng `isRecents`. Task 6 lại dựa vào `builtin` để xét gộp (`asParticipant`, `TodayWidgetsStore.stack`, `readStack`), nên thẻ "App gần đây" của Today thành `Kind.OTHER`. Sau đó comment và `config-schema.md` ghi hiện trạng này thành luật. iOS cho widget gợi ý app (Siri Suggestions) vào Smart Stack.
+
+**Lỗi kèm theo:** "+" của chế độ Sửa ngăn xếp Today có ô "App gần đây" (bảng chọn lọc theo cỡ, gồm RECENTS). `addToStack` ghi con `cid:recents` nhưng `readStack` bỏ con này khi đọc, nên widget vừa thêm biến mất.
+
+- [x] **S1 — Loại dùng cho ngăn xếp.** Thêm `TodayWidget.stackKind: WidgetKind?` (`WidgetKind.fromId(kindId)`, GỒM RECENTS). `builtin` giữ nguyên (nhánh vẽ thường của Today). Dùng `stackKind` ở `TodayGridModel.asParticipant` (→ `BUILTIN_WIDGET`), `asPlacedStack` (con recents → `PlacedWidget(kind = RECENTS)`, vẽ qua `HomeWidgetCell` → `HomeRecentsWidget` như Home), `TodayWidgetsStore.stack` (nguồn và đích). `readStack` bỏ điều kiện `!= RECENTS`. Ghi chuỗi không đổi (`cid:recents`). Ngăn xếp giải tán còn con recents thì con về thành thẻ "App gần đây" thường.
+- [x] **S2 — Tài liệu.** `config-schema.md` (bỏ "không có `recents`"), comment SS ở `TodayGridModel`, `TodayWidget`, `TodayWidgetsStore`; bài học "đừng ghi hiện trạng code thành luật" vào `docs/lessons/widgets.md`.
+
+Không đổi planner (`StackPlanner.canStack` đã nhận `BUILTIN_WIDGET`), nên không thêm unit test. Kịch bản kiểm trên máy: (1) Today chế độ sửa: kéo "App gần đây" 4 × 2 vào giữa widget 4 × 2 khác → gộp; kéo widget 4 × 2 vào giữa "App gần đây" → gộp. (2) Vuốt dọc ngăn xếp tới trang "App gần đây": bấm icon mở app; chế độ sửa không mở app. (3) Chế độ Sửa ngăn xếp Today: tên "App gần đây"; "+" → "App gần đây" thêm được và còn sau khi đóng / mở lại Today. (4) Xóa bớt còn 1 con là "App gần đây" → thành thẻ thường đúng chỗ. (5) Home không đổi.
+
 ## Nhật ký
 
 | Ngày | Task | Việc | Commit | Kiểm |
@@ -144,4 +155,5 @@ Mỗi mục một commit, báo cáo sau từng mục.
 | 2026-11-30 | Vòng sửa 4 | Today không gộp được (widget đích đổi chỗ ngay khi ngón tay vào khung): Today theo nhịp tạo thư mục của Home (gộp sau 100 ms ở vùng giữa, đổi chỗ đích gộp được chỉ khi ngón dừng 500 ms), ảnh kéo co vào đích khi thả (8a08759). Home đã dùng sẵn nhịp này | | Chờ kiểm |
 | 2026-11-30 | Sửa Today | Kéo thả Today (chủ dự án kiểm): 2 × 2 thả vào nửa hàng trống / dưới cùng bị bật về; 4 × 2 chỉ đẩy một widget của hàng (và vào hàng chỉ có một 2 × 2); đổi qua đổi lại khi bố cục chảy lại; nháy ô cũ và đứng ~750 ms lúc thả (lambda `offset` không đọc `pos`). Thêm widget 2 × 2 lấp nửa trống đầu tiên, cuộn tới rồi phình ra | | Chủ dự án kiểm |
 | 2026-11-30 | Xong | Chủ dự án kiểm ổn ("tốt rồi đấy"), đánh dấu xong Task 1–8 và R1–R5 | | |
+| 2026-12-02 | Vòng sửa 5 | S1 `TodayWidget.stackKind` (gồm RECENTS) cho `asParticipant`, `asPlacedStack`, `TodayWidgetsStore.stack`; `readStack` nhận `cid:recents`. S2 config-schema, bài học `widgets.md`. Kiểm ở VM: `TodayWidget.kt` biên dịch kotlinc 2.0.21 + kiểm `stackKind` / `builtin` | | Chủ dự án kiểm ổn 2026-12-02 |
 | 2026-11-27 | 8 | Bài học `drag-and-layout.md`, `widgets.md`, AGENTS.md (CRLF khi `git add` ở VM). Chờ chủ dự án build, kiểm Live 4 + Oppo rồi mới đánh dấu Xong | | |
