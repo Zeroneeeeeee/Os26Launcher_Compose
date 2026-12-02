@@ -66,7 +66,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## FS — icon thư mục co còn ~36dp vì trần dock (2026-11-20) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **Triệu chứng:** trên Tecno Spark 40 (màn 360dp, density 3) icon trong panel thư mục chỉ ~36dp, ô ~83dp, khe trống lớn.
 - **Gốc:** trần "icon ≤ 0,8 × chiều cao dock" (polish 2026-11-19) trong `GridMetrics.measure` suy chiều cao dock từ `heightPx / PAGER_WEIGHT`,

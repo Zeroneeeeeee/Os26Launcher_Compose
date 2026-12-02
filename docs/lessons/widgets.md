@@ -69,7 +69,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## TV — dấu "−" hàng widget đầu của Today bị cắt (2026-11-20) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **Gốc (đọc code):** widget Today nằm trong `NestedScrollView`. `ViewGroup.dispatchDraw` cắt con theo mép của chính nó khi `clipToPadding`
   (mặc định `true`), **kể cả** khi `clipChildren = false`. Đệm trên 12dp của lưới không đủ cho dấu "−" (nhô r/2 + bóng) cộng góc widget nâng

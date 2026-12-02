@@ -36,7 +36,7 @@ Các plan và knowledgement cũ ghi "AGENTS.md mục X" bằng chữ; tra tên m
 | Build và toolchain | [AGENTS.md](../AGENTS.md) (giữ nguyên) |
 | Thư viện LiquidGlass (`com.github.QWEA0:liquidglass:v2.0.11`) | [glass.md](glass.md) |
 | Hiệu năng đã đo (demo, 2026-10-15) | [glass.md](glass.md) |
-| Môi trường của Claude khi làm việc trên dự án này | [AGENTS.md](../AGENTS.md) (giữ nguyên) |
+| Môi trường làm việc trên từng máy | `docs/AGENTS.local.md` trên máy mỗi người (không commit, xem [AGENTS.md](../AGENTS.md) mục "Môi trường làm việc") |
 | Kiểm chứng trên máy thật | [AGENTS.md](../AGENTS.md) (giữ nguyên) |
 | Launcher mặc định (M1 Task 3) | [home-pager-animation.md](home-pager-animation.md) |
 | Inset và layout màn hình chính (M1 Task 5) | [home-pager-animation.md](home-pager-animation.md) |

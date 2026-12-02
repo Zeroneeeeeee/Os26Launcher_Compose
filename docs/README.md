@@ -1,13 +1,13 @@
 # Tài liệu Os26Launcher — mục lục
 
-> DO (2026-12-01). Repo Compose `E:\SourceTree\Os26Launcher_Compose`. Nội dung viết tiếng Việt, tên file tiếng Anh ([Workflow.md](Workflow.md) mục 7).
+> Mục lục tài liệu chung của nhóm. Nội dung viết tiếng Việt, tên file tiếng Anh ([Workflow.md](Workflow.md) mục 7).
 
 ## Đọc trước
 
 | File | Khi nào đọc |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Mỗi lần bắt đầu làm: quy ước, build, môi trường Claude, mục lục bài học |
-| [Workflow.md](Workflow.md) | Quy trình một tính năng: plan → code từng task → báo cáo → chủ dự án xác nhận |
+| [AGENTS.md](AGENTS.md) | Quy ước chung (đặt tên, build, kiểm trên máy, viết docs) và mục lục bài học; agent AI đọc file này mỗi lần làm việc |
+| [Workflow.md](Workflow.md) | Quy trình một tính năng: plan → code từng task → báo cáo → review, xác nhận |
 | [plans/README.md](plans/README.md) · [plans/BACKLOG.md](plans/BACKLOG.md) | Plan đang mở / đã xong, việc còn lại |
 | [lessons/README.md](lessons/README.md) | Bài học theo chủ đề (kính, kéo-thả, widget, tìm kiếm...) trước khi đụng vùng code đó |
 

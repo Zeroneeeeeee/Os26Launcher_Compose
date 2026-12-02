@@ -92,7 +92,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - **Sau khi chủ dự án merge, cài bản main thật dựng lại** (đo được, 2026-11-11), không bao giờ cài lại APK "gốc" trước đó.
 - **Không mở `launcher.db` của bản sao lưu bằng sqlite tại chỗ** (đo được, 2026-11-11): sqlite checkpoint WAL và đổi byte. Chép ra chỗ khác trước, hoặc khôi phục từ tar.
 - **Khôi phục dữ liệu app khi Os26 tạm thời không phải launcher mặc định** (đo được, 2026-11-11): `cmd role add-role-holder --user 0 android.app.role.HOME <launcher khác>`; nếu không Home khởi động lại giữa lúc ghi.
-- **`adb shell input` tốn 0,3–0,6 s mỗi lệnh** (đo được, 2026-11-11) nên không tái hiện được cử chỉ nhiều vuốt nhanh. Dùng bộ bơm trong tiến trình `E:\SourceTree\IosLauncher-wt\tools\Swiper.java` (`app_process` + `InputManager.injectInputEvent`, MOVE mỗi 8 ms). **Bộ bơm phải đóng dấu mỗi sự kiện ở giờ đã lên lịch (`down + k·8 ms`) và bơm ASYNC** (đo được, FX7, 2026-11-12): giờ lúc bơm + `WAIT_FOR_FINISH` biến một khung nặng của app thành khoảng hở >= 40 ms giữa hai mẫu, `VelocityTracker` xóa lịch sử và pager thấy vận tốc 0 (xem mục FX7 bên dưới).
+- **`adb shell input` tốn 0,3–0,6 s mỗi lệnh** (đo được, 2026-11-11) nên không tái hiện được cử chỉ nhiều vuốt nhanh. Dùng bộ bơm trong tiến trình `tools/Swiper.java` (ở repo XML) (`app_process` + `InputManager.injectInputEvent`, MOVE mỗi 8 ms). **Bộ bơm phải đóng dấu mỗi sự kiện ở giờ đã lên lịch (`down + k·8 ms`) và bơm ASYNC** (đo được, FX7, 2026-11-12): giờ lúc bơm + `WAIT_FOR_FINISH` biến một khung nặng của app thành khoảng hở >= 40 ms giữa hai mẫu, `VelocityTracker` xóa lịch sử và pager thấy vận tốc 0 (xem mục FX7 bên dưới).
 
 ## FX7 — đo cử chỉ trên máy thật (2026-11-11 tới 2026-11-12, Vsmart Live 4)
 
@@ -157,7 +157,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## Khóa sinh trắc / khóa màn hình (HL, 2026-11-20) (chép từ repo XML)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` (và `DEVICE_CREDENTIAL` riêng) chỉ dùng được từ API 30. API 26–29: hộp `BIOMETRIC_STRONG` kèm nút phủ định, bấm nút thì mở `KeyguardManager.createConfirmDeviceCredentialIntent` (`HiddenAppsAuthenticator`).
 - Màn xác thực của hệ thống ở API 26–29 là Activity khác: màn gọi bị `onStop`. Khóa lại ở `onStop` phải bỏ qua lúc đang xác thực (`inProgress`), nếu không xác thực xong lại bị khóa ngay.

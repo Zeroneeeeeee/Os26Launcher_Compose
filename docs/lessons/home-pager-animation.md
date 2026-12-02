@@ -189,7 +189,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 ## Bổ sung chép từ repo XML (ở bản XML nằm cuối mục «EF — mất tràn viền sau recreate() trên Tecno Spark 40 (2026-11-18, đo được bằng log `SBDBG`, Tecno KM5n Android 15 + Live 4)»)
 
-> Chép từ repo XML (`E:\SourceTree\IosLauncher`) ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
+> Chép từ repo XML ngày 2026-11-23 (PG1 Task 1). Bài học viết cho bản View: tên class View (`IconGridView`, `DockView`, `FolderPanelView`, `DragHelper`...) chỉ để tham khảo cơ chế, bản Compose có thể đã làm khác.
 
 - **(2026-11-19, chủ dự án kiểm Live 4, P2-11) Vùng chạm tính theo tỉ lệ view phải đối chiếu với nội dung vẽ bên trong.** Pill chỉ 112 dp; "rìa = 1/4 mỗi đầu" (28 dp) trùng đúng chấm ngoài cùng (±28 dp từ tâm), nên giữ lên chấm mép bị hiểu thành "giữ rìa" và nhảy trang. Rìa phải tính từ cụm chấm đang hiện (ngoài chấm ngoài cùng + nửa bước). Cử chỉ giữ-rồi-kéo: giữ xong **chưa làm gì**, để chuyển động tiếp theo (dời tay / đứng yên thêm) quyết định chế độ.
 - **(2026-11-19, P2-11) `requestDisallowInterceptTouchEvent` không chặn được cử chỉ ở cấp Activity.** Library và vuốt mở tìm kiếm đọc chạm trong `HomeTouchRouter` (trước cây view), nên view con muốn giữ cử chỉ phải được router hỏi ở DOWN (ở đây `SearchPillView.claimsTouchAt`).
