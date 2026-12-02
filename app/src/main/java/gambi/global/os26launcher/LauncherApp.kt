@@ -44,6 +44,9 @@ class LauncherApp : Application() {
     lateinit var screenTime: ScreenTimeRepository // ST
 
     @Inject
+    lateinit var iconLoader: dagger.Lazy<gambi.global.os26launcher.data.apps.IconLoader> // ST4: icon của lưới app Screen Time 4 × 4 (Lazy: không dựng lúc khởi động)
+
+    @Inject
     lateinit var motionConfig: MotionConfigRepository // TR: hiệu ứng chuyển cảnh
 
     @Inject
@@ -70,7 +73,7 @@ class LauncherApp : Application() {
         TransitionMotion.init(motionConfig, appScope) // TR: các chuyển động mở/đóng đọc cấu hình 4.1
 
         PhotoWidgetHub.init(this, photoWidgets, layoutRepository, appScope) // G3b: nối thư viện ảnh với các widget Ảnh đang hiện
-        ScreenTimeWidgetHub.init(screenTime, appScope) // ST: nối thời gian dùng máy với các widget Screen Time đang hiện
+        ScreenTimeWidgetHub.init(screenTime, { key, px -> iconLoader.get().load(key, px) }, appScope) // ST: nối thời gian dùng máy với các widget Screen Time đang hiện
         registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onTrimMemory(level: Int) {
                 if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) PhotoBitmapCache.evictAll() // G3b: nhả cache ảnh khi app xuống nền

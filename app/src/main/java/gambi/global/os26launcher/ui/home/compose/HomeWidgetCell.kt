@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.min
 import gambi.global.os26launcher.core.designsystem.DsCorner
 import gambi.global.os26launcher.core.designsystem.DsSurface
 import gambi.global.os26launcher.core.glass.compose.dsGlass
+import gambi.global.os26launcher.domain.layout.WidgetCardFrame
 import gambi.global.os26launcher.domain.model.PlacedWidget
 import gambi.global.os26launcher.domain.model.WidgetKind
 import androidx.compose.runtime.withFrameNanos
@@ -78,14 +79,14 @@ import gambi.global.os26launcher.ui.widget.WeatherWidgetHub
  * cấp phát trong lúc vẽ, luật GL Task 6) rồi `drawBehind` đọc giá trị mới nên vẽ lại.
  */
 @Composable
-internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null, stackHover: Boolean = false) {
+internal fun HomeWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)? = null, gapXPx: Int? = null, stackHover: Boolean = false, gapYPx: Int = 0) {
     if (gapXPx == null) {
         WidgetCardContent(widget, onClick)
         return
     }
-    // PW (chủ dự án 2026-11-25): thẻ widget luôn vuông (2 × 2) / cao bằng thẻ 2 × 2 (4 × 2) trong vùng ô của nó, xem [widgetCardFrame].
+    // PW (chủ dự án 2026-11-25): thẻ widget luôn vuông (2 × 2) / cao bằng thẻ 2 × 2 (4 × 2) / cao 2 thẻ + khe hàng (4 × 4, ST4) trong vùng ô, xem [cardFrame].
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val frame = widgetCardFrame(constraints.maxWidth, constraints.maxHeight, widget.position.spanX, gapXPx)
+        val frame = cardFrame(constraints.maxWidth, constraints.maxHeight, widget.position.spanX, widget.position.spanY, gapXPx, gapYPx)
         val density = LocalDensity.current
         Box(
             Modifier
@@ -140,27 +141,12 @@ internal fun WidgetCardContent(widget: PlacedWidget, onClick: (() -> Unit)?) {
 }
 
 /**
- * PW (chủ dự án 2026-11-25) — khung thẻ của widget tự vẽ trong vùng ô [widthPx] × [heightPx] (spanX × 2 ô của lưới Home), kiểu iOS: thẻ 2 × 2
- * luôn VUÔNG, thẻ 4 × 2 cao bằng thẻ 2 × 2 (rộng = 2 thẻ vuông + khe [gapXPx]). Lưới app không đổi: một hàng icon cao hơn một cột (có nhãn
- * tên app) nên vùng 2 × 2 thường cao hơn rộng → thẻ neo TRÊN, phần thừa ở đáy (chỗ nhãn hàng dưới, sau này đặt nhãn tên widget như iOS); tắt
- * nhãn thì vùng rộng hơn cao → thẻ vuông theo chiều cao, căn giữa ngang. Dùng chung cho lưới Home, ảnh kéo và dấu "−".
+ * PW (chủ dự án 2026-11-25), SA (C1, R2), ST4 (2026-12-02) — khung THẺ của mọi widget (tự vẽ, widget app, ngăn xếp) trong vùng ô [widthPx] ×
+ * [heightPx]: 2 × 2 / 4 × 2 / 4 × 4 là thẻ vuông kiểu iOS, cỡ khác cả vùng ô. Hình học ở [WidgetCardFrame] (có test); [gapXPx] / [gapYPx] là khe cột
+ * / khe hàng của lưới đang vẽ (khe hàng chỉ dùng cho 4 × 4). Dùng chung cho lưới Home, ảnh kéo, bóng và dấu "−".
  */
-internal fun widgetCardFrame(widthPx: Int, heightPx: Int, spanX: Int, gapXPx: Int): IntRect {
-    val wide = spanX >= 4
-    val unit = if (wide) (widthPx - gapXPx) / 2 else widthPx
-    val side = minOf(unit, heightPx).coerceAtLeast(0)
-    val w = if (wide) 2 * side + gapXPx else side
-    val left = ((widthPx - w) / 2).coerceAtLeast(0)
-    return IntRect(left, 0, left + w, side)
-}
-
-/**
- * SA (C1) — khung thẻ của ngăn xếp trong vùng ô: cỡ của widget tự vẽ (2 × 2, 4 × 2) dùng [widgetCardFrame] (thẻ vuông kiểu iOS); cỡ khác (chỉ widget
- * app có) dùng cả vùng ô như ô widget app.
- */
-internal fun stackCardFrame(widthPx: Int, heightPx: Int, spanX: Int, spanY: Int, gapXPx: Int): IntRect =
-    if (spanY == 2 && (spanX == 2 || spanX == 4)) widgetCardFrame(widthPx, heightPx, spanX, gapXPx)
-    else IntRect(0, 0, widthPx, heightPx)
+internal fun cardFrame(widthPx: Int, heightPx: Int, spanX: Int, spanY: Int, gapXPx: Int, gapYPx: Int): IntRect =
+    WidgetCardFrame.of(widthPx, heightPx, spanX, spanY, gapXPx, gapYPx).let { IntRect(it.left, it.top, it.right, it.bottom) }
 
 @Composable
 private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {

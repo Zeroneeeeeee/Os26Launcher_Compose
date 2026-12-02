@@ -7,8 +7,8 @@ data class WidgetSize(val spanX: Int, val spanY: Int)
  * G2c — loại widget tự vẽ. [id] là chuỗi ổn định lưu ở cột `className` của hàng `launcher_items` có `itemType = 4`: đã ghi xuống
  * DB thì KHÔNG đổi (tên enum thì đổi được khi refactor, cùng lý do `itemType` là Int, `room-schema.md` mục 3).
  *
- * Mọi cỡ trong [sizes] phải <= 4x2 để vừa cả ba preset lưới (nhỏ nhất 4x5, `GridPreset`): đổi cỡ lưới không bao giờ làm một widget
- * không còn vừa.
+ * Mọi cỡ trong [sizes] phải vừa preset lưới nhỏ nhất (4x5, `GridPreset`): đổi cỡ lưới không bao giờ làm một widget không còn vừa. ST4
+ * (2026-12-02): cỡ lớn nhất 4x4 (thẻ kiểu iOS, `WidgetCardFrame`; Today: mã cỡ `l`).
  */
 enum class WidgetKind(val id: String, val sizes: List<WidgetSize>) {
     CLOCK("clock", listOf(WidgetSize(2, 2), WidgetSize(4, 2))),
@@ -30,10 +30,10 @@ enum class WidgetKind(val id: String, val sizes: List<WidgetSize>) {
     BATTERY("battery", listOf(WidgetSize(2, 2))),
 
     /**
-     * ST (chủ dự án 2026-11-30): thời gian dùng máy hôm nay kiểu iOS Screen Time, 2 × 2 và 4 × 2 (bản 4 × 4 có danh sách app làm sau). Cùng
+     * ST (chủ dự án 2026-11-30): thời gian dùng máy hôm nay kiểu iOS Screen Time, 2 × 2, 4 × 2 và (ST4) 4 × 4 có lưới 6 app dùng nhiều nhất. Cùng
      * `itemType = 4`, không đổi schema; `className = "screen_time"`. Cần quyền "Truy cập dữ liệu sử dụng".
      */
-    SCREEN_TIME("screen_time", listOf(WidgetSize(2, 2), WidgetSize(4, 2)));
+    SCREEN_TIME("screen_time", listOf(WidgetSize(2, 2), WidgetSize(4, 2), WidgetSize(4, 4)));
 
     /** Cỡ ([spanX] x [spanY]) có được phép với loại này không (hàng DB ngoài danh sách bị bỏ qua khi đọc). */
     fun allows(spanX: Int, spanY: Int): Boolean =

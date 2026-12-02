@@ -62,6 +62,7 @@
     <color name="st_other">#FF8E8E93</color>
     <color name="st_grid">#40FFFFFF</color>
     <color name="st_icon_bg">#33FFFFFF</color>
+    <color name="st_list_bg">#14FFFFFF</color> <!-- ST4: nền lưới app (nửa dưới) của Screen Time 4 × 4 -->
 
     <!-- SM: menu nhấn giữ icon (kính, theo sáng/tối). Điểm xuất phát, chỉnh theo mắt trên Oppo. Bản tối: values-night/colors.xml. -->
     <color name="shortcut_menu_glass_tint">#595B5B5B</color>

@@ -157,6 +157,9 @@
     <string name="wp_screen_time_wide_desc">เวลาหน้าจอวันนี้รายชั่วโมงและ 3 หมวดที่ใช้มากที่สุด</string>
     <string name="widget_screen_time_description">เวลาหน้าจอ, %1$s</string>
     <string name="st_no_access">แตะเพื่ออนุญาตการเข้าถึงข้อมูลการใช้งาน</string>
+    <string name="wp_screen_time_large_title">เวลาหน้าจอ</string>
+    <string name="wp_screen_time_large_desc">เวลาหน้าจอวันนี้รายชั่วโมง 3 หมวดที่ใช้มากที่สุด และ 6 แอปที่ใช้บ่อยที่สุด</string>
+    <string name="st_no_apps">วันนี้ยังไม่ได้ใช้แอปใด</string>
     <string name="st_dur_hm">%1$d ชม. %2$d น.</string>
     <string name="st_dur_m">%1$d น.</string>
     <string name="st_dur_s">%1$d วิ</string>

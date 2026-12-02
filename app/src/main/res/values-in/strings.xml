@@ -157,6 +157,9 @@
     <string name="wp_screen_time_wide_desc">Waktu layar hari ini per jam dan 3 kategori aplikasi teratas.</string>
     <string name="widget_screen_time_description">Waktu Layar, %1$s</string>
     <string name="st_no_access">Ketuk untuk mengizinkan akses penggunaan</string>
+    <string name="wp_screen_time_large_title">Waktu Layar</string>
+    <string name="wp_screen_time_large_desc">Waktu layar hari ini per jam, 3 kategori aplikasi teratas, dan 6 aplikasi yang paling sering digunakan.</string>
+    <string name="st_no_apps">Belum ada aplikasi yang digunakan hari ini</string>
     <string name="st_dur_hm">%1$d j %2$d m</string>
     <string name="st_dur_m">%1$d m</string>
     <string name="st_dur_s">%1$d d</string>

@@ -62,7 +62,7 @@ internal object WidgetRenderers {
 
         WidgetKind.BATTERY -> BatteryWidgetRenderer(context) // BW: kể cả bản xem trước, dữ liệu thật ([sample] bỏ qua)
 
-        WidgetKind.SCREEN_TIME -> ScreenTimeWidgetRenderer(context, medium = spanX > 2, sample = sample) // ST
+        WidgetKind.SCREEN_TIME -> ScreenTimeWidgetRenderer(context, medium = spanX > 2, sample = sample, large = spanY >= 4) // ST; ST4: 4 × 4
 
         WidgetKind.RECENTS -> EmptyWidgetRenderer // WF: "App gần đây" vẽ bằng Compose (HomeRecentsWidget), không gọi tới đây
     }

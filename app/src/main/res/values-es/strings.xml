@@ -163,6 +163,9 @@
     <string name="wp_screen_time_wide_desc">Tiempo de uso de hoy por horas y tus 3 categorías principales.</string>
     <string name="widget_screen_time_description">Tiempo de uso, %1$s</string>
     <string name="st_no_access">Toca para permitir el acceso al uso</string>
+    <string name="wp_screen_time_large_title">Tiempo de uso</string>
+    <string name="wp_screen_time_large_desc">Tiempo de uso de hoy por horas, tus 3 categorías principales y tus 6 apps más usadas.</string>
+    <string name="st_no_apps">Hoy no has usado ninguna app</string>
     <string name="st_dur_hm">%1$d h %2$d min</string>
     <string name="st_dur_m">%1$d min</string>
     <string name="st_dur_s">%1$d s</string>

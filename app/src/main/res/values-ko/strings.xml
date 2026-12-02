@@ -157,6 +157,9 @@
     <string name="wp_screen_time_wide_desc">오늘의 사용 시간을 시간대별, 상위 3개 카테고리로 표시.</string>
     <string name="widget_screen_time_description">스크린 타임, %1$s</string>
     <string name="st_no_access">탭하여 사용 정보 접근 허용</string>
+    <string name="wp_screen_time_large_title">스크린 타임</string>
+    <string name="wp_screen_time_large_desc">오늘의 사용 시간을 시간대별, 상위 3개 카테고리, 가장 많이 쓴 앱 6개로 표시.</string>
+    <string name="st_no_apps">오늘 사용한 앱이 없습니다</string>
     <string name="st_dur_hm">%1$d시간 %2$d분</string>
     <string name="st_dur_m">%1$d분</string>
     <string name="st_dur_s">%1$d초</string>

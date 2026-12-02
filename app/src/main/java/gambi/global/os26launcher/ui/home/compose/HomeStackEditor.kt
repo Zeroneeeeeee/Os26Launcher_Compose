@@ -232,7 +232,10 @@ private fun StackEditorContent(
         // SS R4: đệm quanh widget đủ rộng cho dấu "−"; thẻ quá rộng (4 × 2) thì THU NHỎ widget trong chế độ này ([fit]), không bóp đệm.
         val baseW = (a.right - a.left).toFloat()
         val baseH = (a.bottom - a.top).toFloat()
-        val fit = if (baseW <= 0f) 1f else minOf(1f, (rootW - 2f * (EDGE_DP + PAD_X_DP) * d) / baseW).coerceAtLeast(MIN_FIT)
+        val fitX = if (baseW <= 0f) 1f else (rootW - 2f * (EDGE_DP + PAD_X_DP) * d) / baseW
+        // ST4: ngăn xếp 4 × 4 cao: cả khung (thẻ giữa + 2 phần ló + nhãn + đệm dọc) không quá [MAX_FRAME_HEIGHT] chiều cao màn.
+        val fitY = if (baseH <= 0f) 1f else (rootH * MAX_FRAME_HEIGHT - LABEL_DP * d - 2f * PAD_Y_DP * d) / (baseH * (1f + 2f * PEEK_RATIO))
+        val fit = minOf(1f, fitX, fitY).coerceAtLeast(MIN_FIT)
         val cardW = baseW * fit
         val cardH = baseH * fit
         val labelH = LABEL_DP * d
@@ -574,6 +577,7 @@ private const val PAD_X_DP = 24f // R4 (chủ dự án 2026-11-30): rộng hơn 
 private const val PAD_Y_DP = 20f
 private const val EDGE_DP = 12f // lề tối thiểu từ khung tới mép màn
 private const val MIN_FIT = 0.6f
+private const val MAX_FRAME_HEIGHT = 0.85f // ST4: khung chế độ Sửa ngăn xếp cao tối đa chừng này chiều cao màn
 private const val LIFT_DP = 24f
 private const val BAR_GAP_DP = 8f
 private const val FRAME_RADIUS_DP = 36f

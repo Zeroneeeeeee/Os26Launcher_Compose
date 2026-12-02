@@ -802,8 +802,8 @@ class HomeViewModel @Inject constructor(
     }
 
     /** TV-3: thêm widget vào cuối Today ([kindId] = `WidgetKind.id` hoặc `TodayWidget.RECENTS`). */
-    fun addTodayWidget(kindId: String, wide: Boolean) {
-        viewModelScope.launch { todayWidgetsRepository.add(kindId, wide) }
+    fun addTodayWidget(kindId: String, wide: Boolean, tall: Boolean = false) {
+        viewModelScope.launch { todayWidgetsRepository.add(kindId, wide, tall) } // ST4: tall = 4 × 4
     }
 
     /**

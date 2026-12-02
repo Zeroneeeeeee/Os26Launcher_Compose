@@ -160,6 +160,9 @@
     <string name="wp_screen_time_wide_desc">आज का स्क्रीन टाइम घंटे के हिसाब से और सबसे ज़्यादा इस्तेमाल की गई 3 श्रेणियाँ।</string>
     <string name="widget_screen_time_description">स्क्रीन टाइम, %1$s</string>
     <string name="st_no_access">उपयोग डेटा की अनुमति देने के लिए टैप करें</string>
+    <string name="wp_screen_time_large_title">स्क्रीन टाइम</string>
+    <string name="wp_screen_time_large_desc">आज का स्क्रीन टाइम घंटे के हिसाब से, सबसे ज़्यादा इस्तेमाल की गई 3 श्रेणियाँ और 6 ऐप।</string>
+    <string name="st_no_apps">आज कोई ऐप इस्तेमाल नहीं हुआ</string>
     <string name="st_dur_hm">%1$d घं %2$d मि</string>
     <string name="st_dur_m">%1$d मि</string>
     <string name="st_dur_s">%1$d से</string>

@@ -1,12 +1,15 @@
 package gambi.global.os26launcher.ui.widget
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.text.Layout
 import android.text.StaticLayout
+import android.text.TextUtils
 import gambi.global.os26launcher.R
 import gambi.global.os26launcher.domain.model.CategoryGroup
 import gambi.global.os26launcher.domain.screentime.ScreenTimeSnapshot
@@ -21,6 +24,9 @@ import kotlin.math.min
  *   cuối là nhóm hạng 1 (tên tô màu + thời gian).
  * - **4 × 2 ([medium]):** như nửa trên của bản lớn iOS: vòng tròn + tổng; biểu đồ có 3 đường lưới 0 / 30ph / 60ph (nhãn mép phải), vạch dọc nét
  *   đứt ở 00 / 06 / 12 / 18 giờ (nhãn dưới); chú thích 3 cột (tên nhóm tô màu, thời gian dưới).
+ * - **4 × 4 ([large], ST4 2026-12-02, ảnh mẫu `e66d3a3f`):** nửa trên đúng bản 4 × 2; nửa dưới nền sáng hơn ([listBg]), lưới 6 app dùng nhiều nhất
+ *   xếp theo CỘT (hạng 1–3 cột trái, 4–6 cột phải như iOS): icon, tên (chữ thường), thời gian (chữ mờ, dòng dưới). Icon do [ScreenTimeWidgetHub]
+ *   nạp sẵn; bản xem trước vẽ khung xương (không lộ app thật). Chưa dùng app nào: một dòng mờ giữa nửa dưới.
  * Chưa có quyền: vòng tròn + "Thời gian sử dụng" + lời mời chạm để cấp quyền. Cột cao theo phút trong giờ (trục 0–60 phút như iOS).
  *
  * Dữ liệu: [ScreenTimeWidgetHub] (bản xem trước trong bảng chọn: [sample] = số mẫu cố định, không đọc máy). Mọi số đo theo cạnh ngắn của thẻ.
@@ -29,7 +35,9 @@ import kotlin.math.min
 internal class ScreenTimeWidgetRenderer(
     private val context: Context,
     private val medium: Boolean,
-    private val sample: Boolean
+    private val sample: Boolean,
+    /** ST4: 4 × 4 (luôn kèm [medium]). */
+    private val large: Boolean = false
 ) : WidgetRenderer {
     private val textColor = context.getColor(R.color.widget_text)
     private val dimColor = context.getColor(R.color.widget_text_dim)
@@ -62,6 +70,31 @@ internal class ScreenTimeWidgetRenderer(
     private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor }
 
     private val glyph = Path()
+
+    // ST4 — lưới app của bản 4 × 4 (nửa dưới).
+    private val listBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.st_list_bg) }
+    private val skeletonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.st_icon_bg) }
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val appNamePaint = newWidgetTextPaint(context, textColor, WidgetFont.REGULAR).apply { textAlign = Paint.Align.LEFT }
+    private val appTimePaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR, tabular = true).apply { textAlign = Paint.Align.LEFT }
+    private val emptyListPaint = newWidgetTextPaint(context, dimColor, WidgetFont.REGULAR)
+    private val listBg = Path()
+    private var listShown = false
+    private var skeleton = false
+    private var rowCount = 0
+    private var iconRadius = 0f
+    private val rowIcon = arrayOfNulls<Bitmap>(ScreenTimeSnapshot.MAX_TOP_APPS)
+    private val rowIconRect = Array(ScreenTimeSnapshot.MAX_TOP_APPS) { RectF() }
+    private val rowName = Array(ScreenTimeSnapshot.MAX_TOP_APPS) { "" }
+    private val rowTime = Array(ScreenTimeSnapshot.MAX_TOP_APPS) { "" }
+    private val rowTextX = FloatArray(ScreenTimeSnapshot.MAX_TOP_APPS)
+    private val rowNameBaseline = FloatArray(ScreenTimeSnapshot.MAX_TOP_APPS)
+    private val rowTimeBaseline = FloatArray(ScreenTimeSnapshot.MAX_TOP_APPS)
+    private val skeletonBars = Array(ScreenTimeSnapshot.MAX_TOP_APPS * 2) { RectF() } // tên, thời gian của từng dòng
+    private var emptyText = ""
+    private var emptyX = 0f
+    private var emptyBaseline = 0f
+
     private var ready = false
     private var mode = Mode.LOADING
 
@@ -112,11 +145,17 @@ internal class ScreenTimeWidgetRenderer(
     private enum class Mode { LOADING, NO_ACCESS, READY }
 
     override fun prepare(width: Int, height: Int, density: Float, now: ZonedDateTime, locale: Locale, is24h: Boolean) {
-        val side = min(width, height).toFloat()
+        // ST4: bản 4 × 4 vẽ phần 4 × 2 trong nửa trên ([topH]), lưới app ở nửa dưới.
+        val topH = if (large) height / 2 else height
+        val side = min(width, topH).toFloat()
         ready = side > 0f
+        listShown = false
+        emptyText = ""
+        rowCount = 0
         if (!ready) return
         if (!sample) ScreenTimeWidgetHub.refreshIfStale()
-        val snapshot: ScreenTimeSnapshot? = if (sample) SAMPLE else (ScreenTimeWidgetHub.state as? ScreenTimeWidgetHub.State.Ready)?.snapshot
+        val hubState = ScreenTimeWidgetHub.state as? ScreenTimeWidgetHub.State.Ready
+        val snapshot: ScreenTimeSnapshot? = if (sample) SAMPLE else hubState?.snapshot
         mode = when {
             snapshot != null -> Mode.READY
             ScreenTimeWidgetHub.state == ScreenTimeWidgetHub.State.NoAccess -> Mode.NO_ACCESS
@@ -261,14 +300,91 @@ internal class ScreenTimeWidgetRenderer(
             }
         }
 
+        if (large) prepareList(width.toFloat(), height.toFloat(), topH.toFloat(), side, pad, snapshot, hubState?.icons.orEmpty())
+
         description = when (mode) {
             Mode.READY -> context.getString(R.string.widget_screen_time_description, headText)
             else -> context.getString(R.string.widget_screen_time_name)
         }
     }
 
+    /**
+     * ST4 — lưới app ở nửa dưới ([topH] → [h]) của bản 4 × 4: 2 cột × [LIST_ROWS] hàng, xếp theo cột. Bản mẫu ([sample]): khung xương; chưa có dữ
+     * liệu (đang đọc): chỉ nền; có dữ liệu mà không app nào: dòng [R.string.st_no_apps].
+     */
+    private fun prepareList(w: Float, h: Float, topH: Float, side: Float, pad: Float, snapshot: ScreenTimeSnapshot?, icons: Map<gambi.global.os26launcher.domain.model.ComponentKey, Bitmap>) {
+        listShown = true
+        val corner = min(w, h) * CARD_CORNER
+        listBg.reset()
+        listBg.addRoundRect(0f, topH, w, h, floatArrayOf(0f, 0f, 0f, 0f, corner, corner, corner, corner), Path.Direction.CW)
+        val inTop = topH + pad * LIST_PAD
+        val inBottom = h - pad * LIST_PAD
+        val pitch = (inBottom - inTop) / LIST_ROWS
+        val icon = pitch * LIST_ICON
+        iconRadius = icon * ICON_CORNER
+        val colW = (w - 2 * pad) / 2f
+        val textSize = pitch * LIST_TEXT
+        appNamePaint.textSize = textSize
+        appTimePaint.textSize = textSize
+        skeleton = sample
+        val apps = snapshot?.topApps.orEmpty()
+        rowCount = if (sample) ScreenTimeSnapshot.MAX_TOP_APPS else min(apps.size, ScreenTimeSnapshot.MAX_TOP_APPS)
+        for (i in 0 until rowCount) {
+            val col = i / LIST_ROWS
+            val row = i % LIST_ROWS
+            val x = pad + col * colW
+            val cy = inTop + pitch * (row + 0.5f)
+            rowIconRect[i].set(x, cy - icon / 2f, x + icon, cy + icon / 2f)
+            val textX = x + icon + icon * LIST_TEXT_GAP
+            val maxTextW = (colW - (textX - x) - side * 0.02f).coerceAtLeast(0f)
+            rowTextX[i] = textX
+            rowNameBaseline[i] = cy - textSize * 0.12f
+            rowTimeBaseline[i] = cy + textSize * 1.08f
+            if (sample) {
+                skeletonBars[2 * i].set(textX, cy - textSize * 0.85f, textX + maxTextW * 0.6f, cy - textSize * 0.25f)
+                skeletonBars[2 * i + 1].set(textX, cy + textSize * 0.3f, textX + maxTextW * 0.35f, cy + textSize * 0.9f)
+                rowIcon[i] = null
+            } else {
+                val app = apps[i]
+                rowName[i] = TextUtils.ellipsize(app.label, appNamePaint, maxTextW, TextUtils.TruncateAt.END).toString()
+                rowTime[i] = formatDuration(app.ms)
+                rowIcon[i] = icons[app.key]
+            }
+        }
+        for (i in rowCount until ScreenTimeSnapshot.MAX_TOP_APPS) rowIcon[i] = null // không giữ bitmap cũ
+        if (!sample && mode == Mode.READY && rowCount == 0) {
+            emptyText = context.getString(R.string.st_no_apps)
+            emptyListPaint.fitWidth(emptyText, w - 2 * pad, textSize)
+            emptyX = w / 2f
+            emptyBaseline = emptyListPaint.baselineAround((inTop + inBottom) / 2f)
+        }
+    }
+
+    /** ST4: nền + lưới app của bản 4 × 4 (vẽ trước phần trên; không cấp phát). */
+    private fun drawList(canvas: Canvas) {
+        if (!listShown) return
+        canvas.drawPath(listBg, listBgPaint)
+        for (i in 0 until rowCount) {
+            val r = rowIconRect[i]
+            val bmp = rowIcon[i]
+            if (bmp != null && !bmp.isRecycled) canvas.drawBitmap(bmp, null, r, iconPaint)
+            else canvas.drawRoundRect(r, iconRadius, iconRadius, skeletonPaint)
+            if (skeleton) {
+                val n = skeletonBars[2 * i]
+                val t = skeletonBars[2 * i + 1]
+                canvas.drawRoundRect(n, n.height() / 2f, n.height() / 2f, skeletonPaint)
+                canvas.drawRoundRect(t, t.height() / 2f, t.height() / 2f, skeletonPaint)
+            } else {
+                canvas.drawText(rowName[i], rowTextX[i], rowNameBaseline[i], appNamePaint)
+                canvas.drawText(rowTime[i], rowTextX[i], rowTimeBaseline[i], appTimePaint)
+            }
+        }
+        if (emptyText.isNotEmpty()) canvas.drawText(emptyText, emptyX, emptyBaseline, emptyListPaint)
+    }
+
     override fun draw(canvas: Canvas) {
         if (!ready) return
+        drawList(canvas) // ST4
         canvas.drawCircle(circleCx, circleCy, circleR, circlePaint)
         canvas.drawPath(glyph, glyphPaint)
         canvas.drawText(headText, headX, headBaseline, if (headIsTitle) titlePaint else totalPaint)
@@ -345,6 +461,15 @@ internal class ScreenTimeWidgetRenderer(
         const val AXIS_RATIO = 0.062f
         const val LEGEND_RATIO = 0.075f
         const val BAR_FILL = 0.55f
+
+        // ST4 — lưới app của bản 4 × 4 (CHỈNH TAY theo ảnh mẫu: icon ≈ 55 % bước hàng, chữ ≈ 23 %).
+        const val LIST_ROWS = 3
+        const val LIST_PAD = 0.7f // đệm trên / dưới của lưới, × đệm thẻ
+        const val LIST_ICON = 0.56f // cạnh icon, × bước hàng
+        const val LIST_TEXT = 0.23f // cỡ chữ tên / thời gian, × bước hàng
+        const val LIST_TEXT_GAP = 0.35f // khoảng icon → chữ, × cạnh icon
+        const val ICON_CORNER = 0.225f // bo ô icon giữ chỗ (như icon iOS)
+        const val CARD_CORNER = 0.12f // bo thẻ widget (`IconCellView.WIDGET_CORNER_RATIO`), cho đáy nền lưới app
 
         private const val M = 60_000L
 

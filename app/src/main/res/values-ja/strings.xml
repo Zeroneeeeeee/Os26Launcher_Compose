@@ -157,6 +157,9 @@
     <string name="wp_screen_time_wide_desc">今日の使用時間を時間別と上位3カテゴリで表示。</string>
     <string name="widget_screen_time_description">スクリーンタイム、%1$s</string>
     <string name="st_no_access">タップして使用状況へのアクセスを許可</string>
+    <string name="wp_screen_time_large_title">スクリーンタイム</string>
+    <string name="wp_screen_time_large_desc">今日の使用時間を時間別、上位3カテゴリ、よく使うアプリ6件で表示。</string>
+    <string name="st_no_apps">今日はまだアプリを使っていません</string>
     <string name="st_dur_hm">%1$d時間%2$d分</string>
     <string name="st_dur_m">%1$d分</string>
     <string name="st_dur_s">%1$d秒</string>

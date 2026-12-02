@@ -97,6 +97,7 @@ import gambi.global.os26launcher.core.glass.compose.PagePinnedBackdrop
 import gambi.global.os26launcher.core.glass.compose.pinnedBackdropOrigin
 import gambi.global.os26launcher.core.glass.compose.dsGlass
 import gambi.global.os26launcher.core.ui.GridMetrics
+import gambi.global.os26launcher.domain.layout.TodayFlowPlanner
 import gambi.global.os26launcher.domain.model.AppItem
 import gambi.global.os26launcher.domain.model.GridPosition
 import gambi.global.os26launcher.domain.model.PlacedAppWidget
@@ -266,32 +267,21 @@ internal class TodayActions(
 )
 
 /**
- * Khung (trái, trên, rộng) của từng widget theo thứ tự [list] — cùng phép xếp cho bố cục và cho dò ô đích khi kéo (`TodayGridLayout.slots`).
+ * Khung (trái, trên, rộng, cao) của từng widget theo thứ tự [list] — cùng phép xếp cho bố cục và cho dò ô đích khi kéo (`TodayGridLayout.slots`).
+ * ST4: phép xếp ở [TodayFlowPlanner] (có test); 4 × 4 cao 2 khối + [gapY].
  * 2026-11-24 (chủ dự án): khe DỌC giữa 2 hàng widget = [gapY] (lề 2 bên, không còn c.gutterY — 8dp, quá sát) — cộng NGOÀI [blockHeight] (chiều
  * cao khối THẬT, không còn gồm gutter cũ), nên hàng dưới cách hàng trên đúng [gapY].
  */
-internal fun todaySlots(list: List<TodayWidget>, c: GridMetrics.Cells, top: Int, gapY: Int): List<IntArray> {
-    val step = blockHeight(c) + gapY
-    val half = 2 * c.cellWidth + c.gutterX
-    val full = 4 * c.cellWidth + 3 * c.gutterX
-    var row = 0
-    var leftUsed = false
-    return list.map { w ->
-        if (w.wide) {
-            if (leftUsed) {
-                row++
-                leftUsed = false
-            }
-            intArrayOf(c.paddingLeft, top + row++ * step, full)
-        } else if (!leftUsed) {
-            leftUsed = true
-            intArrayOf(c.paddingLeft, top + row * step, half)
-        } else {
-            leftUsed = false
-            intArrayOf(c.paddingLeft + half + c.gutterX, top + row++ * step, half)
-        }
-    }
-}
+internal fun todaySlots(list: List<TodayWidget>, c: GridMetrics.Cells, top: Int, gapY: Int): List<IntArray> =
+    TodayFlowPlanner.slots(
+        list.map { TodayFlowPlanner.Item(it.wide, it.tall) },
+        left = c.paddingLeft,
+        top = top,
+        halfW = 2 * c.cellWidth + c.gutterX,
+        gapX = c.gutterX,
+        blockH = blockHeight(c),
+        gapY = gapY
+    ).map { intArrayOf(it.left, it.top, it.width, it.height) }
 
 /**
  * 2026-11-24: chiều cao THẬT của một khối widget — không còn cộng gutterY cũ (khe giữa hàng tách riêng, xem [todaySlots]).
@@ -359,7 +349,7 @@ private fun TodayPage(
     val slots = todaySlots(entries, layoutCells, gridTop, widgetGapY)
     val slotById = HashMap<Long, IntArray>(slots.size * 2).also { m -> entries.forEachIndexed { i, w -> m[w.id] = slots[i] } }
     SideEffect {
-        model.layout = TodayGridModel.Layout(entries.map { it.id }, slots, bh, scrollTop)
+        model.layout = TodayGridModel.Layout(entries.map { it.id }, slots, scrollTop)
         model.settlePx = TodayGridModel.PUSH_SETTLE_DP * density.density // SS vòng sửa 4
     }
     val glassIds = remember(entries) { entries.take(GLASS_BUDGET).mapTo(HashSet()) { it.id } }
@@ -367,7 +357,7 @@ private fun TodayPage(
 
     BoxWithConstraints(modifier) {
         val viewportH = constraints.maxHeight
-        val contentBottom = if (slots.isEmpty()) 0 else slots.maxOf { it[1] } + bh
+        val contentBottom = if (slots.isEmpty()) 0 else slots.maxOf { it[1] + it[3] } // ST4: cao riêng từng ô
         val contentH = maxOf(viewportH, contentBottom + bottomInset + px(GRID_BOTTOM_DP))
         // Kéo: tự cuộn khi ngón tay ở sát mép trên (đáy thanh trên cùng) / mép dưới của khung.
         val dragging = model.dragId.value != null
@@ -399,7 +389,7 @@ private fun TodayPage(
             delay(ADD_REVEAL_DELAY_MS)
             val s = slotById[id]
             if (s != null) {
-                val below = s[1] + bh + px(GRID_BOTTOM_DP) - viewportH
+                val below = s[1] + s[3] + px(GRID_BOTTOM_DP) - viewportH
                 val above = s[1] - scrollTop - px(GRID_TOP_DP)
                 when {
                     below > scroll.value -> scroll.animateScrollTo(below)
@@ -419,7 +409,7 @@ private fun TodayPage(
                 // Widget đang rời (vừa xóa): thu nhỏ + mờ tại chỗ rồi mới gỡ.
                 model.leaving.forEach { leaving ->
                     key("leaving-${leaving.widget.id}") {
-                        TodayLeaving(model, leaving, cells, layoutCells, bh, apps, icons)
+                        TodayLeaving(model, leaving, cells, layoutCells, bh, widgetGapY, apps, icons)
                     }
                 }
                 entries.forEach { w ->
@@ -430,7 +420,6 @@ private fun TodayPage(
                                 model = model,
                                 widget = w,
                                 slot = s,
-                                blockH = bh,
                                 cells = cells,
                                 editing = editing,
                                 apps = apps,
@@ -481,7 +470,6 @@ private fun TodayEntry(
     model: TodayGridModel,
     widget: TodayWidget,
     slot: IntArray,
-    blockH: Int,
     cells: GridMetrics.Cells,
     editing: Boolean,
     apps: List<AppItem>?,
@@ -537,7 +525,7 @@ private fun TodayEntry(
     val lift = remember { Animatable(1f) }
     LaunchedEffect(dragged) { lift.animateTo(if (dragged) DRAG_SCALE else 1f, tween(DRAG_SCALE_MS)) }
     val widthDp = with(density) { slot[2].toDp() }
-    val heightDp = with(density) { blockH.toDp() }
+    val heightDp = with(density) { slot[3].toDp() } // ST4: 4 × 4 cao 2 khối + khe
     Box(
         Modifier
             .zIndex(if (dragged || landing || model.dropId == widget.id) 1f else 0f)
@@ -588,6 +576,7 @@ private fun TodayLeaving(
     cells: GridMetrics.Cells,
     layoutCells: GridMetrics.Cells,
     blockH: Int,
+    gapY: Int,
     apps: List<AppItem>?,
     icons: HomeIcons
 ) {
@@ -601,7 +590,7 @@ private fun TodayLeaving(
     Box(
         Modifier
             .offset { IntOffset(leaving.at.x.toInt(), leaving.at.y.toInt()) }
-            .requiredSize(with(density) { w.toDp() }, with(density) { blockH.toDp() })
+            .requiredSize(with(density) { w.toDp() }, with(density) { (if (leaving.widget.tall) 2 * blockH + gapY else blockH).toDp() }) // ST4
             .graphicsLayer {
                 val s = 1f - (1f - EXIT_SCALE) * exit.value
                 scaleX = s

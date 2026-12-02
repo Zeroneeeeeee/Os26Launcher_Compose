@@ -474,7 +474,7 @@ internal class HomeWidgetPicker(
                         dragKind = if (forToday || target != null) null else kind, // PG2 (QĐ 3): bảng của Today / ngăn xếp không kéo ra lưới
                         add = {
                             if (target != null) viewModel.addWidgetToStackFromEditor(kind, target.stackId) // SS Task 5: thêm vào cuối ngăn xếp
-                            else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
+                            else if (forToday) viewModel.addTodayWidget(kind.id, size.spanX >= 4, size.spanY >= 4) // TV-3: thêm vào cuối Today (RECENTS.id = TodayWidget.RECENTS)
                             else viewModel.onAddWidget(kind, size.spanX, size.spanY, pagerInfo.currentPage)
                             true
                         }
@@ -608,10 +608,13 @@ internal class HomeWidgetPicker(
                             page.description(),
                             style = TextStyle(color = primary.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = TextAlign.Center)
                         )
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                             val shown = page.previewSize
                             val m = if (shown != null) {
-                                Modifier.width(previewW * if (shown.spanX >= 4) PREVIEW_WIDE_FRACTION else PREVIEW_SMALL_FRACTION)
+                                val byWidth = previewW * if (shown.spanX >= 4) PREVIEW_WIDE_FRACTION else PREVIEW_SMALL_FRACTION
+                                // ST4: thẻ cao (4 × 4) không vượt chiều cao còn lại của trang (máy màn thấp: thẻ nào cũng co theo chiều cao).
+                                val byHeight = maxHeight * (PREVIEW_HEIGHT_FILL * shown.spanX / shown.spanY)
+                                Modifier.width(if (constraints.hasBoundedHeight) minOf(byWidth, byHeight) else byWidth)
                             } else Modifier
                             val kind = page.dragKind
                             page.preview(if (kind != null && shown != null) m.pickerCardDrag(kind, shown) else m)
@@ -856,7 +859,11 @@ internal class HomeWidgetPicker(
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_title else R.string.wp_weather_small_title
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_title else R.string.wp_photo_small_title
             WidgetKind.BATTERY -> R.string.wp_battery_small_title // BW: chỉ 2 × 2
-            WidgetKind.SCREEN_TIME -> if (wide) R.string.wp_screen_time_wide_title else R.string.wp_screen_time_small_title // ST
+            WidgetKind.SCREEN_TIME -> when { // ST; ST4: 4 × 4
+                size.spanY >= 4 -> R.string.wp_screen_time_large_title
+                wide -> R.string.wp_screen_time_wide_title
+                else -> R.string.wp_screen_time_small_title
+            }
         }
     }
 
@@ -869,7 +876,11 @@ internal class HomeWidgetPicker(
             WidgetKind.WEATHER -> if (wide) R.string.wp_weather_wide_desc else R.string.wp_weather_small_desc
             WidgetKind.PHOTO -> if (wide) R.string.wp_photo_wide_desc else R.string.wp_photo_small_desc
             WidgetKind.BATTERY -> R.string.wp_battery_small_desc
-            WidgetKind.SCREEN_TIME -> if (wide) R.string.wp_screen_time_wide_desc else R.string.wp_screen_time_small_desc // ST
+            WidgetKind.SCREEN_TIME -> when { // ST; ST4: 4 × 4
+                size.spanY >= 4 -> R.string.wp_screen_time_large_desc
+                wide -> R.string.wp_screen_time_wide_desc
+                else -> R.string.wp_screen_time_small_desc
+            }
         }
     }
 
@@ -901,6 +912,9 @@ internal class HomeWidgetPicker(
         val ADD_HEIGHT: Dp = 52.dp
         const val PREVIEW_SMALL_FRACTION = 0.45f
         const val PREVIEW_WIDE_FRACTION = 0.9f
+
+        /** ST4: khung xem trước cao tối đa chừng này chiều cao còn lại của trang chi tiết (dưới tiêu đề + mô tả). */
+        const val PREVIEW_HEIGHT_FILL = 0.92f
         val PREVIEW_APP_MAX_W: Dp = 300.dp
         val PREVIEW_APP_MAX_H: Dp = 220.dp
         const val TILT_DEG = 28f
