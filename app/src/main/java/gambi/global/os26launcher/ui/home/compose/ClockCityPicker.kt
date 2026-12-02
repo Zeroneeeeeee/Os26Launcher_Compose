@@ -82,7 +82,7 @@ internal class ClockCityPicker(
         val title = stringResource(if (world) R.string.clock_world_sheet_title else R.string.clock_city_sheet_title)
         androidx.compose.runtime.key(itemId, kind) {
             DsBottomSheetLayer(onDismiss = ::closeIfOpen, title = title, maxHeightFraction = MAX_HEIGHT) {
-                if (world && editing < 0) WorldRows() else Search(itemId, kind)
+                if (world && editing < 0) WorldRows() else Search(itemId, kind, Modifier.weight(1f)) // WC W6
             }
         }
     }
@@ -106,8 +106,12 @@ internal class ClockCityPicker(
         }
     }
 
+    /**
+     * WC W6 (chủ dự án 2026-12-02): màn tìm cao CỐ ĐỊNH bằng chỗ tối đa của sheet ([MAX_HEIGHT] màn): [modifier] = `weight(1f)` trong vùng nội dung
+     * của `DsBottomSheetLayer`, danh sách lấp phần còn lại. Trước là `weight(1f, fill = false)` nên sheet cao thấp theo số kết quả khi gõ.
+     */
     @Composable
-    private fun Search(itemId: Long, kind: WidgetKind) {
+    private fun Search(itemId: Long, kind: WidgetKind, modifier: Modifier) {
         val context = LocalContext.current
         val locale = currentLocale()
         val is24h = remember { DateFormat.is24HourFormat(context) }
@@ -116,7 +120,7 @@ internal class ClockCityPicker(
         var query by remember { mutableStateOf("") }
         val q = ClockZones.normalize(query.trim())
         val shown = remember(all, q) { all?.filter { q.isEmpty() || it.searchKey.contains(q) }.orEmpty() }
-        Column(Modifier.fillMaxWidth()) {
+        Column(modifier.fillMaxWidth()) {
             DsSearchField(query, { query = it }, stringResource(R.string.clock_city_search_hint), Modifier.fillMaxWidth().padding(vertical = 8.dp))
             if (all != null && shown.isEmpty()) {
                 BasicText(
@@ -125,7 +129,7 @@ internal class ClockCityPicker(
                     modifier = Modifier.padding(16.dp)
                 )
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) { // WC W6: lấp hết chỗ còn lại (cao cố định)
                 items(shown, key = { it.zoneId }) { city ->
                     val zone = remember(city.zoneId) { runCatching { ZoneId.of(city.zoneId) }.getOrNull() }
                     DsRow(

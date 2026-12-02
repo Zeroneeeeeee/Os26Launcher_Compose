@@ -383,12 +383,10 @@ internal class HomeWidgetPicker(
         when (kind) {
             WidgetKind.RECENTS -> Box(modifier.aspectRatio(ratio)) {
                 val apps by viewModel.todayApps.collectAsState()
-                val ui by viewModel.uiState.collectAsState()
-                TodayRecentsCard(
+                TodayRecentsCard( // WC W4: không nhãn
                     columns = if (size.spanX >= 4) 4 else 2,
                     apps = apps ?: emptyList(),
                     icons = icons,
-                    showLabels = ui.showLabels,
                     interactive = false,
                     flatColor = bg
                 )

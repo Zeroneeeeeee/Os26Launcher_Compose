@@ -404,9 +404,10 @@ class HomeActivity : AppCompatActivity() {
             // 2026-11-23: lớp Home + Today + Thư viện CHƯA nhoè, ghi khi lớp tìm kiếm đang hiện; ô nhập tìm kiếm là kính thật lấy mẫu lớp này.
             val searchBackdrop = rememberLayerBackdrop()
             val searchLayerOn by remember { derivedStateOf { searchProgress.floatValue > 0f } }
-            // WF Task 1: nguồn của widget "App gần đây" trên lưới Home (cùng dữ liệu với thẻ của Today).
-            val homeRecents = remember(todayApps, state.showLabels) {
-                gambi.global.os26launcher.ui.home.compose.HomeRecents(todayApps, icons, state.showLabels, viewModel::onAppClicked)
+            // WF Task 1: nguồn của widget "App gần đây" trên lưới Home (cùng dữ liệu với thẻ của Today). WC W4: thẻ luôn không nhãn, không còn theo
+            // state.showLabels.
+            val homeRecents = remember(todayApps) {
+                gambi.global.os26launcher.ui.home.compose.HomeRecents(todayApps, icons, viewModel::onAppClicked)
             }
             if (!homeComposeAllowed.value) {
                 // HH: khung 1 chỉ có màn chào; khung 2 đồng bộ lệnh chạy nét viết (AVD) sang RenderThread; từ khung 3 mới dựng Home.

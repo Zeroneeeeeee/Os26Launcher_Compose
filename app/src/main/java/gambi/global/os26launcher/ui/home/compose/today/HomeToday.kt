@@ -635,7 +635,6 @@ private fun TodayWidgetContent(
             columns = if (widget.wide) 4 else 2,
             apps = apps,
             icons = icons,
-            showLabels = cells.showLabels,
             interactive = !editing && actions != null,
             onAppClick = { app, rect -> actions?.onAppClick?.invoke(app, rect) }
         )
@@ -739,13 +738,16 @@ private fun Modifier.todayGestures(
  * TV-3 — thẻ widget "App gần đây" (bản Compose của `RecentsWidgetView`): thẻ kính CARD bo `min(rộng, cao) × 0,12` chứa lưới [columns] × 2 app mở
  * gần đây (lưới riêng của thẻ, `GridMetrics` tự chừa lề). [apps] null = đang tải (thẻ trống), rỗng = chưa mở app nào (dòng chữ), có app = tối đa
  * [columns] × 2 ô. [interactive] false (chế độ sửa, bản xem trước): ô app không bấm được.
+ *
+ * WC W4 (chủ dự án 2026-12-02): widget "App gần đây" luôn KHÔNG nhãn tên app (Home, Today, bảng chọn; chỉ "App gần đây" của Spotlight, không phải
+ * widget, có nhãn). Trước đây nhận `showLabels` của lưới Home: thẻ 4 × 2 tự ẩn nhãn vì ô nhỏ (`GridMetrics` ẩn dưới LABEL_MIN_SCALE), thẻ 2 × 2 thì
+ * còn nhãn — không nhất quán.
  */
 @Composable
 internal fun TodayRecentsCard(
     columns: Int,
     apps: List<AppItem>?,
     icons: HomeIcons,
-    showLabels: Boolean,
     interactive: Boolean,
     flatColor: Color? = null,
     onAppClick: (AppItem, ScreenRect?) -> Unit = { _, _ -> }
@@ -760,7 +762,7 @@ internal fun TodayRecentsCard(
         } else {
             Modifier.dsGlass(DsSurface.CARD, DsCorner.Fixed(radius.value, glass = true))
         }
-        val inner = remember(columns, showLabels, wPx, hPx) { GridMetrics(columns, RECENTS_ROWS, showLabels).measure(wPx, hPx, density.density) }
+        val inner = remember(columns, wPx, hPx) { GridMetrics(columns, RECENTS_ROWS, showLabels = false).measure(wPx, hPx, density.density) } // WC W4
         Box(Modifier.fillMaxSize().then(card)) {
             val shown = apps?.take(columns * RECENTS_ROWS)
             if (shown != null && shown.isEmpty()) {
