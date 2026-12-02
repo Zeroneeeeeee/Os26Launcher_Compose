@@ -126,7 +126,7 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - (**đo được**, Live 4) Lệch Digital Wellbeing 45 phút một lần, sau đó chỉ 2 phút: Digital Wellbeing từng đếm cả chính launcher (~40 phút), sau đó không còn hàng này (suy luận: nó bỏ app Home mặc định). Widget luôn bỏ chính launcher và các package không có biểu tượng khởi động (SystemUI, launcher hãng). So số với Digital Wellbeing thì dùng log so từng package với `queryAndAggregateUsageStats` (`totalTimeInForeground` / `totalTimeVisible`).
 - App ẩn: cộng vào tổng và phần xám "khác", không bao giờ ra tên / màu nhóm. Ẩn app thì phải đọc lại NGAY (`ScreenTimeRepository.invalidations`), không chờ nhịp 1 phút (chủ dự án tưởng widget không chạy).
 - Hub widget đọc dữ liệu chậm: `acquire`/`release` theo ô đang hiện, renderer gọi `refreshIfStale` trong `prepare` (nhịp phút của `WidgetTicker`), Home `onResume` đọc ép; lệnh đọc ép lúc đang đọc thì đánh dấu đọc lại một lần sau.
-- Bản 4 × 4 (lưới 6 app) để backlog B26: khung thẻ hiện tại (`widgetCardFrame`) chỉ biết 2 × 2 / 4 × 2, phần cỡ widget anh dvha đang làm.
+- Bản 4 × 4 (lưới 6 app) để backlog B26: khung thẻ lúc đó (`widgetCardFrame`) chỉ biết 2 × 2 / 4 × 2. Đã làm ở ST4 (2026-12-02), xem mục ST4 bên dưới.
 
 ## SA — widget app trong ngăn xếp (2026-12-01, đọc code). Plan: [../plans/SA-stack-app-widgets.md](../plans/SA-stack-app-widgets.md)
 
@@ -139,3 +139,12 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 
 - **Đừng ghi hiện trạng code thành luật mà không truy nguồn.** Today không gộp được "App gần đây" chỉ vì WF cho `TodayWidget.builtin` bỏ RECENTS (để Today giữ nhánh vẽ riêng), rồi SS Task 6 dùng `builtin` để xét gộp. Comment và `config-schema.md` sau đó viết thành luật, ngược với D3 của plan SS và với Home. Khi một thuộc tính bị lọc cho mục đích A (nhánh vẽ), đừng dùng lại nó cho mục đích B (xét gộp); tách thuộc tính riêng (`stackKind`).
 - Bảng chọn lọc theo `WidgetKind.entries` nhưng kho đọc lọc theo luật khác thì thêm được mà đọc lại mất: hai chỗ "loại nào hợp lệ" phải dùng chung một định nghĩa.
+
+## ST4 — khung widget cao 4 hàng, Screen Time 4 × 4 (2026-12-02, đọc code). Plan: [../plans/ST4-screen-time-large.md](../plans/ST4-screen-time-large.md)
+
+- **Hình học khung thẻ và phép xếp Today là hàm thuần trong `domain/layout`** (`WidgetCardFrame`, `TodayFlowPlanner`) để có test. Trước ST4 phép khung thẻ nằm ở UI (`widgetCardFrame` / `stackCardFrame`) và phép xếp Today lặp hai nơi (`todaySlots`, `TodayWidgetsStore.firstHalfGap`): thêm một cỡ mới là phải sửa nhiều chỗ không test được.
+- **Thẻ 4 × 4 kiểu iOS cần khe HÀNG của lưới** (cao = đơn vị dọc + khe hàng + cạnh vuông, để đáy trùng đáy thẻ 2 × 2 ở 2 hàng dưới). Mọi chỗ vẽ thẻ (ô lưới, ảnh kéo, bóng, dấu "−", khung chạm) phải truyền cả `gutterY`, không chỉ `gutterX`.
+- **Chiều cao ô Today không còn là hằng số** (`blockH` chung): mỗi ô mang `[trái, trên, rộng, cao]`; dò ô đích khi kéo, vùng giữa gộp ngăn xếp, khung menu, đáy nội dung, cuộn tới widget mới đều đọc chiều cao của chính ô.
+- Mã cỡ mới trong chuỗi DataStore chọn sao cho bản cũ đọc ra một cỡ hợp lệ (`l` → bản cũ hiểu là `n` 2 × 2, loại có cỡ 2 × 2 nên widget vẫn hiện) thay vì mất mục.
+- Renderer Canvas cần ảnh (icon app) thì hub nạp sẵn bitmap ngoài luồng chính và giữ trong `State`; nguồn icon có cache bộ nhớ trả cùng bitmap nên `State` bằng nhau khi dữ liệu không đổi (ô không vẽ lại vô ích); đừng tự giữ bitmap cũ (đổi kiểu icon sẽ không cập nhật). Bản xem trước của bảng chọn vẽ khung xương, không lộ app thật.
+

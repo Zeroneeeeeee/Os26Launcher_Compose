@@ -12,6 +12,7 @@
 
 | Plan | Nội dung | Trạng thái |
 |---|---|---|
+| [ST4](ST4-screen-time-large.md) | Khung widget cao 4 hàng (Home, Today, ngăn xếp) và widget Screen Time 4 × 4 có lưới 6 app (B26) | Xong 2026-12-02 |
 | [DO](DO-docs-layout.md) | Sắp lại `docs/`: mục lục `README.md`, tài liệu hiện hành vào `reference/` + `research/`, đánh dấu lịch sử, sửa link (B32) | Xong 2026-12-01 |
 | [SA](SA-stack-app-widgets.md) | Widget app trong ngăn xếp (Home + Today), chạm ngăn xếp ở chế độ sửa mở "Sửa ngăn xếp" (B29) | Xong 2026-12-01 |
 | [PU](PU-icon-push-rules.md) | Luật đẩy dồn icon nhất quán theo iOS 18+ / 26: đẩy dây chuyền tới khe gần nhất, tràn trang không sort cả trang, ẩn / gỡ app để lỗ (B28) | Xong 2026-12-01 |
