@@ -163,3 +163,9 @@ Mỗi mục giữ nguyên ngày, nhãn nguồn (đo được / đọc code / đ�
 - **Kim giây không cần nhịp mỗi giây cho cả màn:** renderer báo `ticksEverySecond()`, ô widget chạy vòng giây trong `repeatOnLifecycle(STARTED)`; renderer giữ khóa bố cục (cỡ, phút, ngôn ngữ, thành phố) và chỉ dựng lại kim giây khi khóa không đổi, vì `prepare` lúc này chạy 60 lần một phút.
 - Đổi quyết định giữa chừng (kim giây: có → bỏ → có) thì sửa cả plan (Goal, quyết định, thiết kế, kịch bản kiểm, rủi ro) trước khi code, ghi giờ đổi.
 
+## CM — Lịch theo ảnh mẫu iOS (2026-12-02, đọc code). Plan: [../plans/CM-calendar-ios.md](../plans/CM-calendar-ios.md)
+
+- **Âm lịch offline:** `android.icu.util.ChineseCalendar` + `DateFormat.getInstanceForSkeleton(lịch, "Md", locale)` cho đúng cách viết từng ngôn ngữ (vi "24/10", zh "十月廿四"). ICU tính theo giờ Trung Quốc: lấy giữa trưa của ngày để không trượt sang ngày bên cạnh; âm lịch Việt / Hàn có thể lệch 1 ngày ở vài năm hiếm.
+- **Sự kiện hôm nay:** `CalendarContract.Instances.query` với khoảng rộng hơn một ngày mỗi phía, rồi lọc lại: sự kiện CẢ NGÀY lưu theo nửa đêm UTC nên so ngày theo UTC; sự kiện có giờ thì `end > bây giờ && begin < hết hôm nay`; bỏ lịch tắt hiện (`VISIBLE`), đã hủy, đã từ chối. Lịch đổi thì `ContentObserver` trên `CalendarContract.CONTENT_URI`.
+- **Xin quyền đúng chỗ:** chỉ widget đang vẽ sự kiện mới xin quyền khi chạm (renderer báo id qua `bindItem` → hub `showsEvents`); widget cùng loại cỡ khác vẫn mở app Lịch như cũ.
+

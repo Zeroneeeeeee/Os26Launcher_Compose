@@ -172,7 +172,7 @@ SS Task 6 (2026-11-27): thêm phần tử **ngăn xếp widget** `<id>|s|<w ho�
 
 ST4 (2026-12-02): mã cỡ **`l` = 4 × 4** (rộng cả hàng, cao 2 khối + khe dọc) cho widget thường và ngăn xếp (`<id>|s|l|…`, mọi con cùng 4 × 4). Chỉ widget tự vẽ có cỡ 4 × 4 (`WidgetKind.allows(4, 4)`, hiện là `screen_time`); mục `l` của loại khác (kể cả `app`) bị bỏ khi đọc. Bản trước ST4 đọc `l` như `n` (2 × 2): widget vẫn hiện, nhỏ lại.
 
-CK (2026-12-02): `kind` của widget Today nhận thêm `clock_digital`, `clock_city`, `clock_world` (Đồng hồ kiểu iOS); bản trước CK bỏ mục có mã lạ khi đọc.
+CK (2026-12-02): `kind` của widget Today nhận thêm `clock_digital`, `clock_city`, `clock_world` (Đồng hồ kiểu iOS); CM: `calendar_month`. Bản trước bỏ mục có mã lạ khi đọc.
 
 ## 4c. DataStore `clock_cities` — `ClockCitiesRepository` (CK, 2026-12-02)
 
