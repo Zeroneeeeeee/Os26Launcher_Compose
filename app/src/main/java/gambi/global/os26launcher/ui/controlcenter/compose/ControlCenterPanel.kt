@@ -774,7 +774,13 @@ private class PanelComposeView(context: Context, private val panel: ControlCente
 
     @Composable
     override fun Content() {
-        androidx.compose.runtime.key(panel.attachGeneration) { ControlCenterScreen(panel) } // TF: dựng lại mỗi lần thêm cửa sổ
+        // UF U1 (chủ dự án 2026-12-03): chữ của Trung tâm điều khiển dùng SF Pro Display như phía launcher.
+        androidx.compose.runtime.CompositionLocalProvider(
+            gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily provides
+                gambi.global.os26launcher.core.designsystem.compose.DsTextStyles.SfProDisplayFamily
+        ) {
+            androidx.compose.runtime.key(panel.attachGeneration) { ControlCenterScreen(panel) } // TF: dựng lại mỗi lần thêm cửa sổ
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

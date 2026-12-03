@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -273,7 +274,7 @@ private fun EditMenuRow(item: HomeEditMenuItem, onClick: () -> Unit) {
         Spacer(Modifier.width(dimensionResource(R.dimen.shortcut_menu_icon_padding)))
         BasicText(
             stringResource(item.label),
-            style = TextStyle(color = color, fontSize = with(LocalDensity.current) { dimensionResource(R.dimen.shortcut_menu_text_size).toSp() }),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = color, fontSize = with(LocalDensity.current) { dimensionResource(R.dimen.shortcut_menu_text_size).toSp() }),
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
@@ -317,7 +318,7 @@ internal fun EditPill(
                 .padding(horizontal = dimensionResource(R.dimen.home_edit_pill_padding_horizontal)),
             contentAlignment = Alignment.Center
         ) {
-            BasicText(text, style = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
+            BasicText(text, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
         }
     }
 }

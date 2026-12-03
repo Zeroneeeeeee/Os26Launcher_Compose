@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.graphics.Picture
 import android.os.Build
 import android.view.ViewGroup
@@ -89,7 +90,7 @@ private fun AppWidgetCellContent(widget: PlacedAppWidget) {
             if (view == null) {
                 BasicText(
                     stringResource(R.string.aw_unavailable),
-                    style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                    style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
                     modifier = Modifier.align(Alignment.Center).padding(inset)
                 )
             } else {
@@ -168,7 +169,7 @@ internal fun HomeAppWidgetDragPreview(widget: PlacedAppWidget) {
             } else {
                 BasicText(
                     stringResource(R.string.aw_unavailable),
-                    style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                    style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
                     modifier = Modifier.align(Alignment.Center).padding(inset)
                 )
             }

@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose.today
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.os.Build
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -769,6 +770,7 @@ internal fun TodayRecentsCard(
                 BasicText(
                     stringResource(R.string.today_recents_empty),
                     style = TextStyle(
+                        fontFamily = LocalDsFontFamily.current,
                         color = Color.White.copy(alpha = RECENTS_EMPTY_ALPHA),
                         fontSize = if (columns >= 4) 15.sp else 13.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -825,7 +827,7 @@ private fun TodayPill(
                 .padding(horizontal = padH.dp),
             contentAlignment = Alignment.Center
         ) {
-            BasicText(text, style = TextStyle(color = Color.White, fontSize = sizeSp.sp, fontWeight = FontWeight.Bold))
+            BasicText(text, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = sizeSp.sp, fontWeight = FontWeight.Bold))
         }
     }
 }
@@ -849,7 +851,7 @@ private fun TodaySearchBar(onClick: () -> Unit, modifier: Modifier) {
     ) {
         Image(painterResource(R.drawable.ic_search_pill_magnifier), null, colorFilter = ColorFilter.tint(hint), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        BasicText(stringResource(R.string.search_field_hint), style = TextStyle(color = hint, fontSize = 17.sp), maxLines = 1)
+        BasicText(stringResource(R.string.search_field_hint), style = TextStyle(fontFamily = LocalDsFontFamily.current, color = hint, fontSize = 17.sp), maxLines = 1)
     }
 }
 

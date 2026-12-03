@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
@@ -156,8 +157,9 @@ fun HomeSearchPill(
 private fun pillWidth(label: String): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val textPx = remember(label, density) {
-        measurer.measure(label, TextStyle(fontSize = LABEL_SP.sp, fontWeight = FontWeight.Bold), maxLines = 1).size.width
+    val font = LocalDsFontFamily.current // UF U1: đo cùng font với chữ vẽ
+    val textPx = remember(label, density, font) {
+        measurer.measure(label, TextStyle(fontFamily = font, fontSize = LABEL_SP.sp, fontWeight = FontWeight.Bold), maxLines = 1).size.width
     }
     val text = with(density) { textPx.toDp() }
     val dots = DOT_STEP_DP.dp * (PageDotsLayout.SLOTS - 1) + DOT_RADIUS_DP.dp * 2 + DOTS_PADDING_DP.dp * 2
@@ -333,7 +335,7 @@ private fun SearchContent(width: Dp, modifier: Modifier) {
         Spacer(Modifier.width(ICON_GAP_DP.dp))
         BasicText(
             stringResource(R.string.search_pill_label),
-            style = TextStyle(color = color, fontSize = LABEL_SP.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = color, fontSize = LABEL_SP.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             // Chữ dài hơn chỗ còn lại của pill (đã chạm trần) thì cắt "…".

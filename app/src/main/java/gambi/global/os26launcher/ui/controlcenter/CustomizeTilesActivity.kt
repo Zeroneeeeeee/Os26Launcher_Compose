@@ -106,8 +106,14 @@ class CustomizeTilesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            DsScreen(title = stringResource(R.string.cc_customize_tiles), onBack = ::finish) {
-                TileList(Modifier.weight(1f))
+            // UF U1 (chủ dự án 2026-12-03): màn sửa ô của Trung tâm điều khiển dùng SF Pro Display như bảng CC.
+            androidx.compose.runtime.CompositionLocalProvider(
+                gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily provides
+                    gambi.global.os26launcher.core.designsystem.compose.DsTextStyles.SfProDisplayFamily
+            ) {
+                DsScreen(title = stringResource(R.string.cc_customize_tiles), onBack = ::finish) {
+                    TileList(Modifier.weight(1f))
+                }
             }
         }
         reassertEdgeToEdge(window)

@@ -25,17 +25,6 @@ internal enum class WidgetFont(val res: Int) {
     MEDIUM(R.font.sf_pro_display_medium)
 }
 
-/**
- * WC W7 (chủ dự án 2026-12-02: nhãn tên app dưới icon dùng đúng font, chọn SF Pro Display) — họ font SF Pro Display cho chữ Compose ngoài widget
- * (nhãn icon Home / thư mục, nhãn nhóm của Thư viện). Cùng tệp `res/font` với [WidgetFont]; chữ không Latin tự rơi về font hệ thống.
- */
-internal val SfProDisplayFamily = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(R.font.sf_pro_display_light, androidx.compose.ui.text.font.FontWeight.Light),
-    androidx.compose.ui.text.font.Font(R.font.sf_pro_display_regular, androidx.compose.ui.text.font.FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(R.font.sf_pro_display_medium, androidx.compose.ui.text.font.FontWeight.Medium),
-    androidx.compose.ui.text.font.Font(R.font.sf_pro_display_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold)
-)
-
 /** Nạp mỗi font một lần cho cả process (renderer dựng lại mỗi lần ô widget đổi cỡ / loại). Lỗi nạp thì null → font mặc định. */
 internal object WidgetFonts {
     private val cache = arrayOfNulls<Typeface>(WidgetFont.entries.size)

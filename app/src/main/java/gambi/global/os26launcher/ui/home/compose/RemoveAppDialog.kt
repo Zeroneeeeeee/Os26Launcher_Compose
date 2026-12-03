@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -189,12 +190,12 @@ private fun RemoveCardContent(
     ) {
         BasicText(
             title,
-            style = TextStyle(color = text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
             modifier = Modifier.padding(horizontal = 6.dp)
         )
         BasicText(
             message,
-            style = TextStyle(color = text, fontSize = 15.sp, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = text, fontSize = 15.sp, textAlign = TextAlign.Center),
             modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 10.dp)
         )
         buttons.forEach { b ->
@@ -222,7 +223,7 @@ private fun PillButton(label: String, color: Color, bold: Boolean, fill: Color? 
     ) {
         BasicText(
             label,
-            style = TextStyle(color = color, fontSize = 17.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = color, fontSize = 17.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal),
             maxLines = 1
         )
     }
