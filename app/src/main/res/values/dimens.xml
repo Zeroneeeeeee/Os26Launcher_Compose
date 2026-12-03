@@ -129,8 +129,6 @@
     <dimen name="cc_swatch">36dp</dimen>
 
     <!-- G3b: màn Ảnh của tiện ích (khối ph_) -->
-    <dimen name="ph_grid_padding">12dp</dimen>
-    <dimen name="ph_remove_size">40dp</dimen>
     <!-- G3c Task 4: lề trong giữa thẻ kính và host view của widget app (CHỈNH TAY, mặc định 0 = host view phủ kín thẻ như renderer của widget tự vẽ) -->
     <dimen name="aw_card_inset">0dp</dimen>
     <!-- CG: bán kính làm mờ màn phía sau (blur xuyên cửa sổ, API 31+) khi panel mở hẳn -->
