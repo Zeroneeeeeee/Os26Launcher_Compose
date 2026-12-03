@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -286,7 +287,7 @@ private fun MenuRow(
         // Như menu ngữ cảnh iOS: chữ bên trái, icon bên PHẢI.
         BasicText(
             text,
-            style = TextStyle(color = color, fontSize = with(LocalDensity.current) { dimensionResource(R.dimen.shortcut_menu_text_size).toSp() }),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = color, fontSize = with(LocalDensity.current) { dimensionResource(R.dimen.shortcut_menu_text_size).toSp() }),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)

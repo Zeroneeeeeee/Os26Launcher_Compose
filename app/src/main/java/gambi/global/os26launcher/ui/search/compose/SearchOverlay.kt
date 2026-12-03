@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.search.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -331,7 +332,7 @@ private fun SearchFieldRow(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+            textStyle = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 17.sp),
             cursorBrush = SolidColor(colorResource(R.color.ds_accent)),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
             keyboardActions = KeyboardActions(onSearch = { onSearch() }),
@@ -347,7 +348,7 @@ private fun SearchFieldRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp), contentAlignment = Alignment.CenterStart) {
-                        if (value.text.isEmpty()) BasicText(stringResource(R.string.search_field_hint), style = TextStyle(color = hint, fontSize = 17.sp), maxLines = 1)
+                        if (value.text.isEmpty()) BasicText(stringResource(R.string.search_field_hint), style = TextStyle(fontFamily = LocalDsFontFamily.current, color = hint, fontSize = 17.sp), maxLines = 1)
                         inner()
                     }
                     if (value.text.isNotEmpty()) {
@@ -369,7 +370,7 @@ private fun SearchFieldRow(
         val interaction = remember { MutableInteractionSource() }
         BasicText(
             stringResource(R.string.search_cancel),
-            style = TextStyle(color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center),
             modifier = Modifier
                 .padding(start = 8.dp)
                 .heightIn(min = dimensionResource(R.dimen.search_field_height))
@@ -394,7 +395,7 @@ private fun StatusMessage(state: SearchUiState, modifier: Modifier): Boolean {
         SearchStatus.IDLE, SearchStatus.NO_RESULTS -> {
             BasicText(
                 stringResource(if (state.status == SearchStatus.IDLE) R.string.search_idle_hint else R.string.search_no_results),
-                style = TextStyle(color = colorResource(R.color.search_hint_text), fontSize = 16.sp, textAlign = TextAlign.Center),
+                style = TextStyle(fontFamily = LocalDsFontFamily.current, color = colorResource(R.color.search_hint_text), fontSize = 16.sp, textAlign = TextAlign.Center),
                 modifier = modifier.fillMaxWidth().padding(top = top)
             )
             return true
@@ -536,7 +537,7 @@ private fun GridCell(app: SearchResult.App, actions: SearchActions) {
         }
         BasicText(
             app.item.label,
-            style = TextStyle(color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp).fillMaxWidth()
@@ -578,7 +579,7 @@ private fun WebRow(web: SearchResult.WebSuggestion, actions: SearchActions, divi
         }
         BasicText(
             web.query,
-            style = TextStyle(color = Color.White, fontSize = 17.sp),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 17.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 12.dp).weight(1f)
@@ -606,14 +607,14 @@ private fun HeaderRow(header: SearchResult.Header, inset: androidx.compose.ui.un
     ) {
         BasicText(
             title,
-            style = TextStyle(color = colorResource(R.color.search_hint_text), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = colorResource(R.color.search_hint_text), fontSize = 13.sp, fontWeight = FontWeight.Bold),
             modifier = Modifier.weight(1f).padding(bottom = 8.dp).semantics { heading() }
         )
         val collapsed = header.collapsed
         if (collapsed != null) {
             BasicText(
                 stringResource(if (collapsed) R.string.search_recent_expand else R.string.search_recent_collapse),
-                style = TextStyle(color = Color.White, fontSize = 13.sp),
+                style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 13.sp),
                 modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.Button) { onToggle(header) }.padding(start = 12.dp, bottom = 8.dp)
             )
         }
@@ -713,11 +714,11 @@ private fun ResultRow(result: SearchResult, actions: SearchActions) {
             else if (icon != null) Image(icon, null, modifier = Modifier.fillMaxSize())
         }
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            BasicText(label, style = TextStyle(color = Color.White, fontSize = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(label, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 BasicText(
                     subtitle,
-                    style = TextStyle(color = colorResource(R.color.search_hint_text), fontSize = 13.sp),
+                    style = TextStyle(fontFamily = LocalDsFontFamily.current, color = colorResource(R.color.search_hint_text), fontSize = 13.sp),
                     maxLines = if (result is SearchResult.ContactsPermissionPrompt) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )

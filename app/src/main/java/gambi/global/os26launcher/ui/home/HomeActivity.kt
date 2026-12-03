@@ -42,6 +42,7 @@ import gambi.global.os26launcher.domain.today.TodayWidget
 import gambi.global.os26launcher.ui.home.compose.today.asPlacedStack
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -351,209 +352,219 @@ class HomeActivity : AppCompatActivity() {
             homeComposeAllowed.value = false
         }
         setContent {
-            val state by viewModel.uiState.collectAsStateWithLifecycle()
-            // SS Task 4: giữ dạng State (không `by`): ô ngăn xếp tự đọc `.value`, vuốt không dựng lại cả Home.
-            val stackStates = viewModel.stackStates.collectAsStateWithLifecycle()
-            stackStatesRef = stackStates // SS Task 6: Today đọc qua todayActions
-            val search by searchViewModel.uiState.collectAsStateWithLifecycle()
-            val toggles by homeScreenConfig.config.collectAsStateWithLifecycle(initialValue = HomeScreenConfig())
-            // BG (như NotificationBadgesController): cài đặt huy hiệu + số đếm.
-            val todayApps by viewModel.todayApps.collectAsStateWithLifecycle() // TV-2
-            // P3-7: widget trên Home của app đã ẩn: ẩn tạm (giữ chỗ, giữ cấu hình), bỏ ẩn là hiện lại.
-            val hiddenWidgetPackages by remember { getHiddenOnlyPackages.observe() }.collectAsStateWithLifecycle(initialValue = emptySet())
-            val badges by remember {
-                combine(homeScreenConfig.config, notificationBadges.counts) { c, counts ->
-                    NotificationBadges.State(c.badgesEnabled, c.badgeStyle, counts, c.badgeDisabledApps)
-                }
-            }.collectAsStateWithLifecycle(initialValue = NotificationBadges.State())
-
-            // JH3a D4 — Back theo thứ tự HomeBackController (LIFO): đăng ký sau thì được hỏi trước. Gốc: ở màn Home thì Back không làm gì (nuốt sự kiện).
-            BackHandler(enabled = true) { /* no-op: tắt Back ở màn Home */ }
-            BackHandler(enabled = state.libraryOpen) { library.closeIfOpen() }
-            BackHandler(enabled = state.libraryOpen && library.editing) { library.exitEditing() } // LD Task 2: Back thoát chế độ sửa trước khi đóng Library
-            BackHandler(enabled = state.todayOpen) { today.closeIfOpen() } // TV: cùng lớp "nền" với Library (không mở chồng nhau)
-            BackHandler(enabled = state.todayEditMode) { viewModel.exitTodayEditMode() } // TV-3: Back thoát chế độ sửa của Today trước khi đóng Today
-            BackHandler(enabled = state.openCategoryGroup != null) { viewModel.closeCategoryGroup() }
-            BackHandler(enabled = state.editMode) { viewModel.exitEditMode() }
-            BackHandler(enabled = state.openFolderId != null) { viewModel.closeFolder() }
-            BackHandler(enabled = state.iconMenu != null) { viewModel.closeIconMenu() }
-            BackHandler(enabled = state.stackMenu != null) { viewModel.closeStackMenu() } // SS Task 4
-            BackHandler(enabled = state.stackEditor != null) { viewModel.closeStackEditor() } // SS Task 5
-            BackHandler(enabled = search.isOpen) { searchViewModel.close() }
-
-            LaunchedEffect(state.editMode) { setStatusBarHidden(state.editMode) }
-            LaunchedEffect(state) { library.render(state) }
-            LaunchedEffect(state) { today.render(state) }
-            LaunchedEffect(state.editMode, state.todayEditMode, state.stackEditor != null) {
-                // SS Task 5: thoát chế độ Sửa ngăn xếp cũng đóng bảng chọn mở từ "+" của nó.
-                widgetPicker.onEditMode(state.editMode || state.todayEditMode || state.stackEditor != null) // G2c Task 9: thoát edit mode thì đóng bảng chọn (TV-3: cả chế độ sửa của Today)
-            }
-            LaunchedEffect(state.backdrop) {
-                GlassEnvironment.from(this@HomeActivity).notifyBackdropChanged() // AN H1: kính View (Thư viện, bảng chọn) vẽ lại theo ảnh nền mới
-            }
-            LaunchedEffect(toggles.todayEnabled) { // TV (Q6): tắt thì đóng màn đang mở (render đọc `enabled`)
-                today.enabled = toggles.todayEnabled
-                if (!toggles.todayEnabled) today.closeIfOpen()
-            }
-            LaunchedEffect(toggles.libraryEnabled) {
-                library.enabled = toggles.libraryEnabled
-                if (!toggles.libraryEnabled) library.closeIfOpen() // LO D2
-            }
-
-            // PG3: lớp nền mờ tĩnh của ảnh nền (HomeScreen ghi lớp, ảnh kéo ở tầng Activity cũng đọc).
-            val frosted = rememberFrostedBackdrop(state.backdrop)
-            // 2026-11-23: lớp Home + Today + Thư viện CHƯA nhoè, ghi khi lớp tìm kiếm đang hiện; ô nhập tìm kiếm là kính thật lấy mẫu lớp này.
-            val searchBackdrop = rememberLayerBackdrop()
-            val searchLayerOn by remember { derivedStateOf { searchProgress.floatValue > 0f } }
-            // WF Task 1: nguồn của widget "App gần đây" trên lưới Home (cùng dữ liệu với thẻ của Today). WC W4: thẻ luôn không nhãn, không còn theo
-            // state.showLabels.
-            val homeRecents = remember(todayApps) {
-                gambi.global.os26launcher.ui.home.compose.HomeRecents(todayApps, icons, viewModel::onAppClicked)
-            }
-            if (!homeComposeAllowed.value) {
-                // HH: khung 1 chỉ có màn chào; khung 2 đồng bộ lệnh chạy nét viết (AVD) sang RenderThread; từ khung 3 mới dựng Home.
-                LaunchedEffect(Unit) {
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    homeComposeAllowed.value = true
-                }
-            }
-            if (homeComposeAllowed.value) Box(Modifier.fillMaxSize()) {
-            // JS2: lớp tìm kiếm mở thì Home + Library phía sau nhoè (API 31+), như ảnh chụp mờ của SearchOverlayView.
-            Box(
-                Modifier.fillMaxSize().graphicsLayer {
-                    alpha = if (helloCovering.value) 0f else 1f // HH
-                    val sp = searchProgress.floatValue
-                    renderEffect = if (sp > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val r = SEARCH_BLUR_DP * density * sp
-                        BlurEffect(r, r)
-                    } else {
-                        null
-                    }
-                    // Đứng TRONG renderEffect: lớp ghi bản chưa nhoè, kính ô nhập tự làm mờ theo thông số kính.
-                    // PD: thẻ xác nhận (RemoveAppOverlay, trên cùng) cũng lấy mẫu lớp này (Home / Today / Thư viện chưa nhoè).
-                }.then(
-                    if (searchLayerOn || search.isOpen || gambi.global.os26launcher.ui.home.compose.isRemoveDialogShown) {
-                        Modifier.layerBackdrop(searchBackdrop)
-                    } else {
-                        Modifier
-                    }
-                )
+            // UF U1 (chủ dự án 2026-12-03): mọi chữ phía launcher (Home, Today, Thư viện, Spotlight, bảng chọn, sheet, hộp thoại) dùng SF Pro Display
+            // như nhãn app; màn Cài đặt / Onboarding không cung cấp nên giữ Be Vietnam Pro.
+            androidx.compose.runtime.CompositionLocalProvider(
+                gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily provides
+                    gambi.global.os26launcher.core.designsystem.compose.DsTextStyles.SfProDisplayFamily
             ) {
-                CompositionLocalProvider(
-                    LocalHostedWidgets provides hostedWidgets,
-                    gambi.global.os26launcher.ui.home.compose.LocalHomeRecents provides homeRecents,
-                    LocalIconGlassCorner provides iconGlassCorner // LI: kính thật sau icon kiểu Kính (lưới, dock)
-                ) {
-                HomeScreen(
-                    state = state,
-                    frosted = frosted,
-                    icons = icons,
-                    showSearch = toggles.searchPill,
-                    showDots = toggles.pageDots,
-                    actions = dragActions,
-                    onAppClick = viewModel::onAppClicked,
-                    onSearchClick = {
-                        // M8c D3: edit mode / kéo-thả không mở.
-                        val s = viewModel.uiState.value
-                        if (!search.isOpen && !s.editMode && s.draggingItemId == null) searchViewModel.open(SearchMode.SPOTLIGHT)
-                    },
-                    onRemoveApp = { viewModel.confirmQuickRemove(this@HomeActivity, it) },
-                    onRemoveWidget = ::confirmRemoveWidget,
-                    // P2-9e: mục "Hình nền" của menu "Sửa" mở màn hình nền trong Cài đặt.
-                    onWallpapers = {
-                        startActivity(
-                            Intent(this@HomeActivity, SettingsActivity::class.java)
-                                .putExtra(SettingsActivity.EXTRA_SCREEN, gambi.global.os26launcher.ui.settings.SettingsScreenId.WALLPAPER.name)
-                        )
-                    },
-                    badges = badges,
-                    searchSwipeEnabled = toggles.swipeDownSearch && !search.isOpen && !state.todayOpen,
-                    onSearchSwipe = { searchViewModel.open() },
-                    overlays = overlays,
-                    libraryProgress = { libraryProgress.floatValue },
-                    todayProgress = { today.swipeProgress.floatValue },
-                    pagerInfo = pagerInfo,
-                    onAddWidget = { widgetPicker.show() },
-                    onWidgetClick = ::onWidgetClick,
-                    hiddenWidgetPackages = hiddenWidgetPackages,
-                    pageScrollRequests = pageScrollRequests,
-                    isNavBarHidden = { navBarHidden },
-                    onDragState = { homeDrag = it }, // LD Task 4
-                    onFirstScreenIcons = homeWarmup::rememberFirstScreenIcons, // HW
-                    onHomeShown = { homeShown.value = true }, // HH
-                    prebuildAllAtStart = helloVisible.value, // HH: dựng hết trang khi màn chào còn che
-                    stackState = { stackStates.value[it] }, // SS Task 4
-                    onStackPageChanged = viewModel::onStackPageChanged,
-                    onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
-                    modifier = Modifier.onSizeChanged { onRootSize(it.width, it.height) }
-                )
-                // TV Task 3: màn Today phía trên Home (trong LocalHostedWidgets để widget app vẽ được), trượt vào từ trái.
-                // SS R3: lớp Today ghi thành [todayLayer] khi menu / chế độ Sửa ngăn xếp của Today mở (kính của khung lấy mẫu, ảnh chụp mờ dưới
-                // API 31); từ API 31 làm mờ cả trang Today theo tiến độ chế độ Sửa (đọc trong graphicsLayer: không dựng lại mỗi khung).
-                val todayLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
-                val todayStackLayerOn = todayStackOverlayOn.value ||
-                    (state.stackMenu ?: state.stackEditor)?.stackId?.let(TodayWidget::isTodayId) == true
-                HomeToday(
-                    state = today,
-                    model = todayModel,
-                    apps = todayApps,
-                    editing = state.todayEditMode,
-                    backdrop = state.backdrop,
-                    // MP (2026-11-25): luôn truyền cỡ ô (Today giữ sẵn trong composition, như ZeroPage của Launcher3); KHÔNG đọc
-                    // today.swipeProgress ở đây — đọc ở scope gốc này làm cả HomeScreen recompose mỗi khung khi vuốt Today.
-                    cells = todayCells(state),
-                    icons = icons,
-                    actions = todayActions,
-                    modifier = if (!todayStackLayerOn) Modifier else Modifier
-                        .graphicsLayer {
-                            val r = TODAY_STACK_BLUR_DP * density * todayStackEditorProgress.value
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && r > 0f) {
-                                renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
-                                clip = true
-                            } else {
-                                renderEffect = null
-                            }
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                // SS Task 4: giữ dạng State (không `by`): ô ngăn xếp tự đọc `.value`, vuốt không dựng lại cả Home.
+                val stackStates = viewModel.stackStates.collectAsStateWithLifecycle()
+                stackStatesRef = stackStates // SS Task 6: Today đọc qua todayActions
+                val search by searchViewModel.uiState.collectAsStateWithLifecycle()
+                val toggles by homeScreenConfig.config.collectAsStateWithLifecycle(initialValue = HomeScreenConfig())
+                // BG (như NotificationBadgesController): cài đặt huy hiệu + số đếm.
+                val todayApps by viewModel.todayApps.collectAsStateWithLifecycle() // TV-2
+                // P3-7: widget trên Home của app đã ẩn: ẩn tạm (giữ chỗ, giữ cấu hình), bỏ ẩn là hiện lại.
+                val hiddenWidgetPackages by remember { getHiddenOnlyPackages.observe() }.collectAsStateWithLifecycle(initialValue = emptySet())
+                val badges by remember {
+                    combine(homeScreenConfig.config, notificationBadges.counts) { c, counts ->
+                        NotificationBadges.State(c.badgesEnabled, c.badgeStyle, counts, c.badgeDisabledApps)
+                    }
+                }.collectAsStateWithLifecycle(initialValue = NotificationBadges.State())
+
+                // JH3a D4 — Back theo thứ tự HomeBackController (LIFO): đăng ký sau thì được hỏi trước. Gốc: ở màn Home thì Back không làm gì (nuốt sự kiện).
+                BackHandler(enabled = true) { /* no-op: tắt Back ở màn Home */ }
+                BackHandler(enabled = state.libraryOpen) { library.closeIfOpen() }
+                BackHandler(enabled = state.libraryOpen && library.editing) { library.exitEditing() } // LD Task 2: Back thoát chế độ sửa trước khi đóng Library
+                BackHandler(enabled = state.todayOpen) { today.closeIfOpen() } // TV: cùng lớp "nền" với Library (không mở chồng nhau)
+                BackHandler(enabled = state.todayEditMode) { viewModel.exitTodayEditMode() } // TV-3: Back thoát chế độ sửa của Today trước khi đóng Today
+                BackHandler(enabled = state.openCategoryGroup != null) { viewModel.closeCategoryGroup() }
+                BackHandler(enabled = state.editMode) { viewModel.exitEditMode() }
+                BackHandler(enabled = state.openFolderId != null) { viewModel.closeFolder() }
+                BackHandler(enabled = state.iconMenu != null) { viewModel.closeIconMenu() }
+                BackHandler(enabled = state.stackMenu != null) { viewModel.closeStackMenu() } // SS Task 4
+                BackHandler(enabled = state.stackEditor != null) { viewModel.closeStackEditor() } // SS Task 5
+                BackHandler(enabled = search.isOpen) { searchViewModel.close() }
+
+                // UF U2 (chủ dự án 2026-12-03): chế độ sửa của Today cũng ẩn thanh trạng thái (viên "+" / "Xong" nằm ở vùng đó, như Home).
+                val hideStatusBar = state.editMode || state.todayEditMode
+                LaunchedEffect(hideStatusBar) { setStatusBarHidden(hideStatusBar) }
+                LaunchedEffect(state) { library.render(state) }
+                LaunchedEffect(state) { today.render(state) }
+                LaunchedEffect(state.editMode, state.todayEditMode, state.stackEditor != null) {
+                    // SS Task 5: thoát chế độ Sửa ngăn xếp cũng đóng bảng chọn mở từ "+" của nó.
+                    widgetPicker.onEditMode(state.editMode || state.todayEditMode || state.stackEditor != null) // G2c Task 9: thoát edit mode thì đóng bảng chọn (TV-3: cả chế độ sửa của Today)
+                }
+                LaunchedEffect(state.backdrop) {
+                    GlassEnvironment.from(this@HomeActivity).notifyBackdropChanged() // AN H1: kính View (Thư viện, bảng chọn) vẽ lại theo ảnh nền mới
+                }
+                SideEffect { todaySwipeSearch = toggles.swipeDownSearch } // UF U2
+                LaunchedEffect(toggles.todayEnabled) { // TV (Q6): tắt thì đóng màn đang mở (render đọc `enabled`)
+                    today.enabled = toggles.todayEnabled
+                    if (!toggles.todayEnabled) today.closeIfOpen()
+                }
+                LaunchedEffect(toggles.libraryEnabled) {
+                    library.enabled = toggles.libraryEnabled
+                    if (!toggles.libraryEnabled) library.closeIfOpen() // LO D2
+                }
+
+                // PG3: lớp nền mờ tĩnh của ảnh nền (HomeScreen ghi lớp, ảnh kéo ở tầng Activity cũng đọc).
+                val frosted = rememberFrostedBackdrop(state.backdrop)
+                // 2026-11-23: lớp Home + Today + Thư viện CHƯA nhoè, ghi khi lớp tìm kiếm đang hiện; ô nhập tìm kiếm là kính thật lấy mẫu lớp này.
+                val searchBackdrop = rememberLayerBackdrop()
+                val searchLayerOn by remember { derivedStateOf { searchProgress.floatValue > 0f } }
+                // WF Task 1: nguồn của widget "App gần đây" trên lưới Home (cùng dữ liệu với thẻ của Today). WC W4: thẻ luôn không nhãn, không còn theo
+                // state.showLabels.
+                val homeRecents = remember(todayApps) {
+                    gambi.global.os26launcher.ui.home.compose.HomeRecents(todayApps, icons, viewModel::onAppClicked)
+                }
+                if (!homeComposeAllowed.value) {
+                    // HH: khung 1 chỉ có màn chào; khung 2 đồng bộ lệnh chạy nét viết (AVD) sang RenderThread; từ khung 3 mới dựng Home.
+                    LaunchedEffect(Unit) {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                        homeComposeAllowed.value = true
+                    }
+                }
+                if (homeComposeAllowed.value) Box(Modifier.fillMaxSize()) {
+                // JS2: lớp tìm kiếm mở thì Home + Library phía sau nhoè (API 31+), như ảnh chụp mờ của SearchOverlayView.
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        alpha = if (helloCovering.value) 0f else 1f // HH
+                        val sp = searchProgress.floatValue
+                        renderEffect = if (sp > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            val r = SEARCH_BLUR_DP * density * sp
+                            BlurEffect(r, r)
+                        } else {
+                            null
                         }
-                        .layerBackdrop(todayLayer)
-                )
-                TodayStackOverlays(state, todayCells(state)?.iconSize ?: 0, todayLayer, todayStackLayerOn) // SS Task 6
-                }
-                // JS4: App Library Compose phía trên Home (trước đây là View thêm bằng addContentView, JH3c).
-                HomeLibrary(library, icons, state.backdrop)
-                // LD Task 4: ảnh nổi kéo-thả trên cả Library (kéo app từ Library ra Home), toạ độ gốc = cửa sổ như HomeScreen.
-                homeDrag?.let {
-                    // PG3: ô thư mục đang kéo vẫn có kính mờ tĩnh. LocalHostedWidgets: ảnh nổi của widget app chụp host view của nó.
+                        // Đứng TRONG renderEffect: lớp ghi bản chưa nhoè, kính ô nhập tự làm mờ theo thông số kính.
+                        // PD: thẻ xác nhận (RemoveAppOverlay, trên cùng) cũng lấy mẫu lớp này (Home / Today / Thư viện chưa nhoè).
+                    }.then(
+                        if (searchLayerOn || search.isOpen || gambi.global.os26launcher.ui.home.compose.isRemoveDialogShown) {
+                            Modifier.layerBackdrop(searchBackdrop)
+                        } else {
+                            Modifier
+                        }
+                    )
+                ) {
                     CompositionLocalProvider(
-                        LocalDsFrostedBackdrop provides if (PerfSwitches.noFrosted) null else frosted.backdropOrNull,
                         LocalHostedWidgets provides hostedWidgets,
-                        gambi.global.os26launcher.ui.home.compose.LocalHomeRecents provides homeRecents, // WF: ảnh kéo của "App gần đây"
-                        LocalIconGlassCorner provides iconGlassCorner // LI: icon kiểu Kính đang kéo giữ kính thật
+                        gambi.global.os26launcher.ui.home.compose.LocalHomeRecents provides homeRecents,
+                        LocalIconGlassCorner provides iconGlassCorner // LI: kính thật sau icon kiểu Kính (lưới, dock)
                     ) {
-                        gambi.global.os26launcher.ui.home.compose.HomeDragLayer(it, it.cells, icons)
+                    HomeScreen(
+                        state = state,
+                        frosted = frosted,
+                        icons = icons,
+                        showSearch = toggles.searchPill,
+                        showDots = toggles.pageDots,
+                        actions = dragActions,
+                        onAppClick = viewModel::onAppClicked,
+                        onSearchClick = {
+                            // M8c D3: edit mode / kéo-thả không mở.
+                            val s = viewModel.uiState.value
+                            if (!search.isOpen && !s.editMode && s.draggingItemId == null) searchViewModel.open(SearchMode.SPOTLIGHT)
+                        },
+                        onRemoveApp = { viewModel.confirmQuickRemove(this@HomeActivity, it) },
+                        onRemoveWidget = ::confirmRemoveWidget,
+                        // P2-9e: mục "Hình nền" của menu "Sửa" mở màn hình nền trong Cài đặt.
+                        onWallpapers = {
+                            startActivity(
+                                Intent(this@HomeActivity, SettingsActivity::class.java)
+                                    .putExtra(SettingsActivity.EXTRA_SCREEN, gambi.global.os26launcher.ui.settings.SettingsScreenId.WALLPAPER.name)
+                            )
+                        },
+                        badges = badges,
+                        searchSwipeEnabled = toggles.swipeDownSearch && !search.isOpen && !state.todayOpen,
+                        onSearchSwipe = { searchViewModel.open() },
+                        overlays = overlays,
+                        libraryProgress = { libraryProgress.floatValue },
+                        todayProgress = { today.swipeProgress.floatValue },
+                        pagerInfo = pagerInfo,
+                        onAddWidget = { widgetPicker.show() },
+                        onWidgetClick = ::onWidgetClick,
+                        hiddenWidgetPackages = hiddenWidgetPackages,
+                        pageScrollRequests = pageScrollRequests,
+                        isNavBarHidden = { navBarHidden },
+                        onDragState = { homeDrag = it }, // LD Task 4
+                        onFirstScreenIcons = homeWarmup::rememberFirstScreenIcons, // HW
+                        onHomeShown = { homeShown.value = true }, // HH
+                        prebuildAllAtStart = helloVisible.value, // HH: dựng hết trang khi màn chào còn che
+                        stackState = { stackStates.value[it] }, // SS Task 4
+                        onStackPageChanged = viewModel::onStackPageChanged,
+                        onStackArrive = { stackRotator.rotate(listOf(it)) }, // SS Task 7
+                        modifier = Modifier.onSizeChanged { onRootSize(it.width, it.height) }
+                    )
+                    // TV Task 3: màn Today phía trên Home (trong LocalHostedWidgets để widget app vẽ được), trượt vào từ trái.
+                    // SS R3: lớp Today ghi thành [todayLayer] khi menu / chế độ Sửa ngăn xếp của Today mở (kính của khung lấy mẫu, ảnh chụp mờ dưới
+                    // API 31); từ API 31 làm mờ cả trang Today theo tiến độ chế độ Sửa (đọc trong graphicsLayer: không dựng lại mỗi khung).
+                    val todayLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+                    val todayStackLayerOn = todayStackOverlayOn.value ||
+                        (state.stackMenu ?: state.stackEditor)?.stackId?.let(TodayWidget::isTodayId) == true
+                    HomeToday(
+                        state = today,
+                        model = todayModel,
+                        apps = todayApps,
+                        editing = state.todayEditMode,
+                        backdrop = state.backdrop,
+                        // MP (2026-11-25): luôn truyền cỡ ô (Today giữ sẵn trong composition, như ZeroPage của Launcher3); KHÔNG đọc
+                        // today.swipeProgress ở đây — đọc ở scope gốc này làm cả HomeScreen recompose mỗi khung khi vuốt Today.
+                        cells = todayCells(state),
+                        icons = icons,
+                        actions = todayActions,
+                        modifier = if (!todayStackLayerOn) Modifier else Modifier
+                            .graphicsLayer {
+                                val r = TODAY_STACK_BLUR_DP * density * todayStackEditorProgress.value
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && r > 0f) {
+                                    renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+                                    clip = true
+                                } else {
+                                    renderEffect = null
+                                }
+                            }
+                            .layerBackdrop(todayLayer)
+                    )
+                    TodayStackOverlays(state, todayCells(state)?.iconSize ?: 0, todayLayer, todayStackLayerOn) // SS Task 6
+                    }
+                    // JS4: App Library Compose phía trên Home (trước đây là View thêm bằng addContentView, JH3c).
+                    HomeLibrary(library, icons, state.backdrop)
+                    // LD Task 4: ảnh nổi kéo-thả trên cả Library (kéo app từ Library ra Home), toạ độ gốc = cửa sổ như HomeScreen.
+                    homeDrag?.let {
+                        // PG3: ô thư mục đang kéo vẫn có kính mờ tĩnh. LocalHostedWidgets: ảnh nổi của widget app chụp host view của nó.
+                        CompositionLocalProvider(
+                            LocalDsFrostedBackdrop provides if (PerfSwitches.noFrosted) null else frosted.backdropOrNull,
+                            LocalHostedWidgets provides hostedWidgets,
+                            gambi.global.os26launcher.ui.home.compose.LocalHomeRecents provides homeRecents, // WF: ảnh kéo của "App gần đây"
+                            LocalIconGlassCorner provides iconGlassCorner // LI: icon kiểu Kính đang kéo giữ kính thật
+                        ) {
+                            gambi.global.os26launcher.ui.home.compose.HomeDragLayer(it, it.cells, icons)
+                        }
                     }
                 }
-            }
-                SearchOverlay(search, searchActions, state.backdrop, onProgress = { searchProgress.floatValue = it }, backdrop = searchBackdrop)
-                // PG2: bảng chọn widget là lớp phủ trong cửa sổ Home (không còn Dialog), trên Home / Today / Thư viện, để thẻ kéo được ra lưới.
-                widgetPicker.Render()
-                clockCityPicker.Render() // CK: bảng chọn thành phố của widget Đồng hồ
-                // PD (2026-11-25): thẻ xác nhận xóa (lưới chính, dock, thư mục, Thư viện, Today) là lớp TRÊN CÙNG: anh em phía dưới không nhận chạm
-                // (hit test dừng ở anh em trên cùng bị chạm), không còn nằm dưới `homeGestures` của HomeScreen.
-                gambi.global.os26launcher.ui.home.compose.RemoveAppOverlay(searchBackdrop)
-            }
-            dsDialogs.Render() // JS1: hộp thoại Compose (gợi ý launcher mặc định...)
-            // HH: màn "Xin chào" trên cùng (cả trên hộp thoại), phủ Home đang dựng / nạp icon; Home hiện đủ thì mờ đi rồi tự gỡ.
-            if (helloVisible.value) {
-                gambi.global.os26launcher.ui.home.compose.HomeHello(
-                    backdrop = state.backdrop, // nền = ảnh nền Home làm mờ
-                    homeReady = { homeShown.value },
-                    onUncover = { helloCovering.value = false },
-                    onFinished = {
-                        helloCovering.value = false
-                        helloVisible.value = false
-                    }
-                )
+                    SearchOverlay(search, searchActions, state.backdrop, onProgress = { searchProgress.floatValue = it }, backdrop = searchBackdrop)
+                    // PG2: bảng chọn widget là lớp phủ trong cửa sổ Home (không còn Dialog), trên Home / Today / Thư viện, để thẻ kéo được ra lưới.
+                    widgetPicker.Render()
+                    clockCityPicker.Render() // CK: bảng chọn thành phố của widget Đồng hồ
+                    // PD (2026-11-25): thẻ xác nhận xóa (lưới chính, dock, thư mục, Thư viện, Today) là lớp TRÊN CÙNG: anh em phía dưới không nhận chạm
+                    // (hit test dừng ở anh em trên cùng bị chạm), không còn nằm dưới `homeGestures` của HomeScreen.
+                    gambi.global.os26launcher.ui.home.compose.RemoveAppOverlay(searchBackdrop)
+                }
+                dsDialogs.Render() // JS1: hộp thoại Compose (gợi ý launcher mặc định...)
+                // HH: màn "Xin chào" trên cùng (cả trên hộp thoại), phủ Home đang dựng / nạp icon; Home hiện đủ thì mờ đi rồi tự gỡ.
+                if (helloVisible.value) {
+                    gambi.global.os26launcher.ui.home.compose.HomeHello(
+                        backdrop = state.backdrop, // nền = ảnh nền Home làm mờ
+                        homeReady = { homeShown.value },
+                        onUncover = { helloCovering.value = false },
+                        onFinished = {
+                            helloCovering.value = false
+                            helloVisible.value = false
+                        }
+                    )
+                }
             }
         }
         reassertEdgeToEdge(window)
@@ -747,10 +758,16 @@ class HomeActivity : AppCompatActivity() {
     /** Hộp xác nhận gỡ widget, dùng chung cho lưới Home và màn Today (TV Task 4). UI sync U3: cùng kiểu thẻ iOS với hộp xóa app. */
     private fun confirmRemove(onConfirm: () -> Unit) = showRemoveWidgetDialog(this, onRemove = onConfirm)
 
+    /** UF U2: công tắc "Vuốt xuống để tìm kiếm" (`HomeScreenConfig.swipeDownSearch`), `setContent` cập nhật; Today đọc lúc vuốt. */
+    private var todaySwipeSearch = true
+
     /** TV Task 4 — việc của màn Today. */
     private val todayActions by lazy {
         TodayActions(
-            onSearchClick = { if (!searchViewModel.uiState.value.isOpen) searchViewModel.open(SearchMode.SPOTLIGHT) },
+            // UF U2 (chủ dự án 2026-12-03): Today bỏ thanh tìm kiếm; vuốt xuống ở đầu danh sách mở Spotlight (như thanh cũ), theo công tắc
+            // "Vuốt xuống để tìm kiếm" của Home.
+            onPullSearch = { if (!searchViewModel.uiState.value.isOpen) searchViewModel.open(SearchMode.SPOTLIGHT) },
+            pullSearchEnabled = { todaySwipeSearch },
             onWidgetClick = ::onWidgetClick, // Thời tiết: bảng chọn địa điểm cho đúng widget (id trong dải Today); Ảnh: màn "Ảnh của tiện ích"
             onAppClick = viewModel::onAppClicked,
             onEnterEditMode = viewModel::enterTodayEditMode,

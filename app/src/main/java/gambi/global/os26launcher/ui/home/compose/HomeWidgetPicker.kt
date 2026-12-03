@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.graphics.Bitmap
 import android.text.format.DateFormat
 import android.view.animation.DecelerateInterpolator
@@ -323,10 +324,10 @@ internal class HomeWidgetPicker(
             Preview(f.kind, f.size, Modifier.fillMaxWidth())
             BasicText(
                 name,
-                style = TextStyle(color = primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                style = TextStyle(fontFamily = LocalDsFontFamily.current, color = primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 modifier = Modifier.padding(top = GAP)
             )
-            BasicText(variant, style = TextStyle(color = primary.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center))
+            BasicText(variant, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = primary.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center))
         }
     }
 
@@ -364,7 +365,7 @@ internal class HomeWidgetPicker(
                 Spacer(Modifier.width(GAP * 2))
                 BasicText(
                     app.appLabel,
-                    style = TextStyle(color = primary, fontSize = 16.sp),
+                    style = TextStyle(fontFamily = LocalDsFontFamily.current, color = primary, fontSize = 16.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -563,7 +564,7 @@ internal class HomeWidgetPicker(
                 icon(Modifier.size(HEADER_ICON))
                 BasicText(
                     name(),
-                    style = TextStyle(color = primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold), // PK: chữ đầu trang nhỏ như iOS 26
+                    style = TextStyle(fontFamily = LocalDsFontFamily.current, color = primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold), // PK: chữ đầu trang nhỏ như iOS 26
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = GAP * 2)
@@ -625,14 +626,14 @@ internal class HomeWidgetPicker(
                         // PK (iOS 26): tiêu đề kiểu lớn, mô tả xám nhỏ hơn dưới nó.
                         BasicText(
                             page.title(),
-                            style = TextStyle(color = primary, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = primary, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = GAP * 3, bottom = GAP)
                         )
                         BasicText(
                             page.description(),
-                            style = TextStyle(color = primary.copy(alpha = 0.6f), fontSize = 15.sp, textAlign = TextAlign.Center),
+                            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = primary.copy(alpha = 0.6f), fontSize = 15.sp, textAlign = TextAlign.Center),
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -685,7 +686,7 @@ internal class HomeWidgetPicker(
             ) {
                 Image(painterResource(R.drawable.wp_ic_add), null, colorFilter = ColorFilter.tint(Color.White), modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                BasicText(stringResource(R.string.wp_add_widget), style = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                BasicText(stringResource(R.string.wp_add_widget), style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold))
             }
         }
     }

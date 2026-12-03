@@ -28,7 +28,7 @@ Bố cục màn hình chính (trang, ô, thư mục, widget) không phải confi
 | File `backdrop_image` | `files/backdrop_image` | Ảnh nền người dùng chọn (dùng khi `appearance_wallpaper_kind` = PHOTO, hoặc AUTO và file có) | Có |
 | File `control_center_background.jpg` | `files/` | Ảnh nền riêng của Trung tâm điều khiển | Có |
 | File `weather_places.json` | `noBackupFilesDir/` | Địa điểm theo dõi (tối đa 3), chế độ vị trí Tự động/Thủ công, địa điểm của từng widget | Không (tọa độ là dữ liệu cá nhân) |
-| File `photo_widgets.json` + ảnh | `noBackupFilesDir/` | Ảnh của từng widget ảnh | Không |
+| ~~File `photo_widgets.json` + ảnh~~ | `noBackupFilesDir/` | **Bỏ ở UF U3 (2026-12-03):** ảnh riêng của từng widget Ảnh (màn chọn + cắt G3b). Widget Ảnh lấy ảnh ngẫu nhiên từ thư viện, không lưu gì; `PhotoWidgetHub` xóa thư mục `photo_widgets/` + file này còn sót lúc khởi động | — |
 | Hệ thống | `AppCompatDelegate.setApplicationLocales` (API 33+: `LocaleManager` của hệ thống; API < 33: file riêng của AppCompat nhờ `AppLocalesMetadataHolderService` `autoStoreLocales`) | Ngôn ngữ app (màn 1.3, chip Onboarding 0.1; LG). Danh sách rỗng = Theo hệ thống | Do hệ thống |
 | SharedPreferences `app_list_diag` (khóa `fault`) | `shared_prefs/app_list_diag.xml` | ST Task 6 (2026-11-30): CHỈ BẢN DEBUG — lỗi giả lập `throw` / `empty` cho lần nạp danh sách app kế tiếp (ghi bởi `debug/AppListDiagReceiver`, đọc và xóa bởi `data/apps/AppListDiag.consumeFault`). Bản release không đọc | Có |
 | SharedPreferences `app_locale` (khóa `tag`) | `shared_prefs/app_locale.xml` | **Bản sao** tag ngôn ngữ đã chọn (LG Task 4), vắng = Theo hệ thống. Chỉ đọc ở API < 33 để bọc context không phải Activity (`core/locale/AppLocaleContext`); ghi đồng bộ ở `AppLanguages.apply` trước `setApplicationLocales`. Không phải nguồn chân lý: màn 1.3 đọc `AppCompatDelegate.getApplicationLocales()` | Có |
@@ -182,7 +182,7 @@ CK (2026-12-02): `kind` của widget Today nhận thêm `clock_digital`, `clock_
 
 Id widget như địa điểm thời tiết: Home = id hàng `launcher_items`, Today = dải id Today. Chỉ ghi khi người dùng chọn thành phố (chạm widget). Xóa widget thì `RemoveWidgetUseCase` / `RemoveTodayWidgetUseCase` dọn mục. Zone id máy không biết: giữ trong kho, hub bỏ qua lúc vẽ.
 
-Id của widget Today nằm trong dải >= 2^40 (`TodayWidget.ID_BASE`), không có hàng `launcher_items`. Địa điểm thời tiết (`weather_places.json`) và ảnh (`photo_widgets.json`) của chúng đánh theo id này như widget trên Home; quét mồ côi của widget Ảnh bỏ qua dải này, xóa widget trên Today thì `RemoveTodayWidgetUseCase` dọn.
+Id của widget Today nằm trong dải >= 2^40 (`TodayWidget.ID_BASE`), không có hàng `launcher_items`. Địa điểm thời tiết (`weather_places.json`) và ảnh (`photo_widgets.json`, bỏ ở UF U3 2026-12-03) của chúng đánh theo id này như widget trên Home; quét mồ côi của widget Ảnh bỏ qua dải này, xóa widget trên Today thì `RemoveTodayWidgetUseCase` dọn.
 
 Chuyển dữ liệu (bản Compose 2026-11-21): bản Compose trước lưu Today thành hàng Room `container = -102`. `LayoutReconciler.migrateLegacyToday` (mỗi lần nạp bố cục, idempotent) chép widget tự vẽ của các hàng đó (theo `rank`, rộng = spanX >= 4) vào `widgets` nếu khóa còn vắng, rồi xóa các hàng. Mất: widget app trên Today cũ (id host được giải phóng; REF không cho widget app ở Today) và địa điểm thời tiết / ảnh riêng của widget Today cũ (khóa theo id hàng cũ).
 

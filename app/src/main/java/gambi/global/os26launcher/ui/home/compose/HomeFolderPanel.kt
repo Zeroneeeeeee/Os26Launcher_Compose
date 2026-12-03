@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateIntOffsetAsState
@@ -446,6 +447,7 @@ private fun FolderTitle(f: PlacedFolder, iconLeft: Float, panelTop: Float, panel
         onValueChange = { text = it.take(TITLE_MAX) },
         singleLine = true,
         textStyle = TextStyle(
+            fontFamily = LocalDsFontFamily.current,
             color = Color.White,
             fontSize = with(density) { size.toSp() },
             fontWeight = FontWeight.Bold,
@@ -464,6 +466,7 @@ private fun FolderTitle(f: PlacedFolder, iconLeft: Float, panelTop: Float, panel
                     androidx.compose.foundation.text.BasicText(
                         default,
                         style = TextStyle(
+                            fontFamily = LocalDsFontFamily.current,
                             color = if (focused) colorResource(R.color.folder_title_hint) else Color.White,
                             fontSize = with(density) { size.toSp() },
                             fontWeight = FontWeight.Bold,

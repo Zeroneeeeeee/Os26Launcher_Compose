@@ -12,6 +12,8 @@
 
 | Plan | Nội dung | Trạng thái |
 |---|---|---|
+| [PF](PF-home-scroll-perf.md) | Hiệu năng cuộn Home / Today / Thư viện trên Live 4: widget vào lớp riêng, nhịp widget theo trang hiện, bỏ khung vẽ thừa, script so app mẫu (B42) | Xong 2026-12-03 |
+| [UF](UF-font-today-search.md) | Font SF Pro Display đồng nhất phía launcher, Today vuốt xuống để tìm kiếm (nảy, viên sửa như Home), bỏ màn chọn ảnh (B39, B40, B41) | Xong 2026-12-03 |
 | [CM](CM-calendar-ios.md) | Lịch theo ảnh mẫu iOS 26: Ngày, Tháng 2 × 2, Tiếp theo 4 × 2 có sự kiện (quyền lịch), âm lịch theo ngôn ngữ (B36) | Xong 2026-12-02 |
 | [CK](CK-clock-faces.md) | Đồng hồ kiểu iOS: Đồng hồ III, số 2 × 2, Thành phố, Giờ quốc tế, bảng chọn thành phố, nền đặc; Screen Time bỏ kính (B35) | Xong 2026-12-02 |
 | [PK](PK-picker-detail-ios26.md) | Trang chi tiết bảng chọn widget theo iOS 26 (chữ, khung xem trước tự nghiêng 3D + bóng, về phẳng khi chạm) (B34) | Xong 2026-12-02 |

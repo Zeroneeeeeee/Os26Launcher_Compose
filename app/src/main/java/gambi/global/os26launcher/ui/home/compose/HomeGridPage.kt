@@ -404,10 +404,11 @@ internal fun HomeAppCell(
 private fun HomeLabel(text: String, cells: GridMetrics.Cells, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val shadowRadius = with(density) { dimensionResource(R.dimen.icon_label_shadow_radius).toPx() }
-    val style = remember(cells.labelScale, cells.labelTextSp, shadowRadius) {
+    val font = gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily.current // WC W7 / UF U1: SF Pro Display phía launcher
+    val style = remember(cells.labelScale, cells.labelTextSp, shadowRadius, font) {
         TextStyle(
             color = Color.White,
-            fontFamily = gambi.global.os26launcher.ui.widget.SfProDisplayFamily, // WC W7
+            fontFamily = font,
             fontSize = (cells.labelTextSp * cells.labelScale).sp,
             textAlign = TextAlign.Center,
             shadow = Shadow(LABEL_SHADOW, Offset.Zero, maxOf(1f, shadowRadius * cells.labelScale))

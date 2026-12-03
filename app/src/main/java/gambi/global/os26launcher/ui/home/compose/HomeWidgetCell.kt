@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -46,6 +47,8 @@ import gambi.global.os26launcher.ui.widget.BatteryWidgetHub
 import gambi.global.os26launcher.ui.widget.ScreenTimeWidgetHub
 import gambi.global.os26launcher.ui.widget.PHOTO_SWAP_SECONDS
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.snapshotFlow
 import gambi.global.os26launcher.ui.widget.WidgetRenderers
 import gambi.global.os26launcher.ui.widget.WidgetTicker
 import java.time.ZonedDateTime
@@ -185,29 +188,42 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
             if (events) gambi.global.os26launcher.ui.widget.CalendarEventsHub.release()
         }
     }
+    // PF (2026-12-03): nhịp riêng của widget chỉ chạy khi trang của nó đang hiện trên màn và ngón tay không kéo pager ([LocalWidgetLive]); vào lại
+    // trạng thái đó thì vẽ ngay một lần cho đúng giờ / ảnh.
+    val live = LocalWidgetLive.current
     // Widget Ảnh: đổi ảnh mỗi PHOTO_SWAP_SECONDS giây (nhịp phút của WidgetTicker quá thưa), chỉ khi màn đang hiện (STARTED); canh đúng ranh giới
     // khung giờ treo tường để mọi widget Ảnh đổi cùng lúc và khớp chỉ số ảnh renderer tính.
     if (widget.kind == WidgetKind.PHOTO) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(lifecycle) {
+        LaunchedEffect(lifecycle, live) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 val periodMs = PHOTO_SWAP_SECONDS * 1000L
-                while (true) {
-                    delay(periodMs - System.currentTimeMillis() % periodMs + SWAP_EDGE_MS)
-                    tick++
+                suspend fun swapLoop(): Nothing {
+                    while (true) {
+                        delay(periodMs - System.currentTimeMillis() % periodMs + SWAP_EDGE_MS)
+                        tick++
+                    }
+                }
+                snapshotFlow { live.value }.collectLatest { on ->
+                    if (on) {
+                        tick++ // PF: có thể đã qua ranh giới đổi ảnh lúc trang không hiện
+                        swapLoop()
+                    }
                 }
             }
         }
     }
     // CK (chủ dự án 2026-12-02 15:01): đồng hồ có kim giây: vẽ lại ở mỗi ranh giới giây, chỉ khi màn đang hiện (STARTED); rời màn / ô rời composition
-    // thì dừng. Renderer có lối nhanh (chỉ dựng lại kim giây khi phút chưa đổi).
+    // thì dừng. Renderer có lối nhanh (chỉ dựng lại kim giây khi phút chưa đổi). PF: mọi ô nghe chung [SecondTicker] (cùng một khung mỗi giây).
     if (renderer.ticksEverySecond()) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(renderer, lifecycle) {
+        LaunchedEffect(renderer, lifecycle, live) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    delay(1000L - System.currentTimeMillis() % 1000L + SECOND_EDGE_MS)
-                    tick++
+                snapshotFlow { live.value }.collectLatest { on ->
+                    if (on) {
+                        tick++ // PF: kim đứng lúc trang không hiện / đang vuốt: nhảy về đúng giây ngay khi dừng
+                        SecondTicker.seconds.collect { tick++ }
+                    }
                 }
             }
         }
@@ -222,16 +238,28 @@ private fun RendererWidgetCell(widget: PlacedWidget, onClick: (() -> Unit)?) {
             renderer.prepare(widthPx, heightPx, density.density, ZonedDateTime.now(), locale, is24h)
             renderer.contentDescription()
         }
-        // Hiệu ứng của renderer (crossfade widget Ảnh): sau mỗi lần prepare, vẽ lại từng frame tới khi renderer báo xong. Không hiệu ứng = 1 frame rồi dừng.
+        // Hiệu ứng của renderer (crossfade widget Ảnh): sau mỗi lần prepare, vẽ lại từng frame tới khi renderer báo xong.
+        // PF (2026-12-03, đo `idle` Live 4: 20 khung / 10 giây = 2 khung mỗi nhịp kim giây): không hiệu ứng thì KHÔNG vẽ thêm khung nào (trước là
+        // do-while: luôn thêm 1 khung sau mỗi nhịp, vẽ lại lớp của widget lần 2 dù `tick` đã làm drawBehind vẽ lại trong khung của nhịp).
         var frame by remember { mutableIntStateOf(0) }
         LaunchedEffect(renderer, tick) {
-            do {
+            while (renderer.isAnimating()) {
                 withFrameNanos { frame++ }
-            } while (renderer.isAnimating())
+            }
         }
         Spacer(
             Modifier
                 .fillMaxSize()
+                .then(
+                    // PF (2026-12-03, đo Live 4: mỗi khung ~13 ms ở pha `issue`, khung chậm dồn ở trang nhiều widget kể cả khi tắt nhịp kim giây):
+                    // widget nền ĐẶC vẽ vào lớp riêng (hardware layer, `CompositingStrategy.Offscreen`): HWUI giữ ảnh của lớp giữa các khung và chỉ
+                    // vẽ lại khi chính widget đổi (kim giây, phút), nên khung vuốt trang / chấm ngăn xếp / trang trôi về chỉ dán ảnh thay vì phát lại
+                    // hàng trăm lệnh vẽ (vạch đồng hồ, số lịch). Widget nền KÍNH không dùng: kính lấy mẫu nền phía sau, đổi theo vị trí.
+                    // Đo 2026-12-03 (Live 4): khung chậm lúc đứng yên ở trang nhiều widget 131–166 → 51–74.
+                    if (renderer.cardColor() != null) {
+                        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    } else Modifier
+                )
                 .then(
                     // CK: renderer có nền đặc riêng (đồng hồ kiểu iOS) thì vẽ nền đó, không vẽ thẻ kính.
                     renderer.cardColor()?.let { c ->
@@ -312,7 +340,6 @@ private const val REFRESH_SPIN_MS = 700
 
 /** Trễ nhỏ sau ranh giới khung đổi ảnh để giờ treo tường chắc chắn đã sang khung mới (như `WidgetTicker.EDGE_MS`). */
 private const val SWAP_EDGE_MS = 40L
-private const val SECOND_EDGE_MS = 15L // CK: vẽ kim giây ngay sau ranh giới giây
 
 /** Bán kính thẻ widget: `min(rộng, cao) × 0.12` (`IconCellView.WIDGET_CORNER_RATIO`, companion private). */
 internal fun widgetRadius(width: Dp, height: Dp): Dp = min(width, height) * WIDGET_CORNER_RATIO

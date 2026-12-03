@@ -3,11 +3,8 @@ package gambi.global.os26launcher.ui.widget
 import android.content.Context
 import gambi.global.os26launcher.core.permission.PermissionKind
 import gambi.global.os26launcher.data.photo.GalleryPhotos
-import gambi.global.os26launcher.domain.photo.PhotoWidgetRepository
-import gambi.global.os26launcher.domain.repository.LayoutRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -32,16 +29,24 @@ internal object PhotoWidgetHub {
     private var querying = false
     private val shown = HashMap<Long, Long>()
 
-    fun init(context: Context, repo: PhotoWidgetRepository, layout: LayoutRepository, scope: CoroutineScope) {
+    fun init(context: Context, scope: CoroutineScope) {
         if (appContext != null) return
         appContext = context.applicationContext
         this.scope = scope
-        // Dọn ảnh đã chép của bản cũ (widget từng chọn ảnh riêng): quét mồ côi MỘT lần mỗi lần khởi động tiến trình, SAU khi bố cục đã nạp.
-        scope.launch {
-            val existing = layout.pages.first().flatMap { page -> page.items.map { it.itemId } }.toSet()
-            repo.sweep(existing) // TV-3: id của widget Today (không có hàng bố cục) được sweep tự bỏ qua
+        // UF U3 (chủ dự án 2026-12-03): kho ảnh riêng của từng widget (màn chọn + cắt ảnh G3b) đã bỏ cùng code của nó. Máy từng dùng bản đó còn thư
+        // mục ảnh + file cấu hình trong noBackupFilesDir: xóa ở nền mỗi lần khởi động (không có thì không làm gì), thay cho `sweep` của kho cũ.
+        val dir = context.applicationContext.noBackupFilesDir
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                java.io.File(dir, LEGACY_PHOTO_DIR).deleteRecursively()
+                java.io.File(dir, LEGACY_PHOTO_CONFIG).delete()
+            }
         }
     }
+
+    /** UF U3: thư mục ảnh và file cấu hình của kho G3b đã bỏ (`PhotoFileStore.DIR_NAME`, `PhotoWidgetStore.FILE_NAME` cũ). */
+    private const val LEGACY_PHOTO_DIR = "photo_widgets"
+    private const val LEGACY_PHOTO_CONFIG = "photo_widgets.json"
 
     /** Luồng chính. App đã được đọc ảnh (cả thư viện, hoặc ảnh người dùng đã chọn trên Android 14+). */
     fun hasAccess(): Boolean = appContext?.let { PermissionKind.PHOTOS.isGranted(it) } == true

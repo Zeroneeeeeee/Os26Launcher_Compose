@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -475,8 +476,8 @@ private fun StackEditorContent(
                 )
             }
             Spacer(Modifier.height(6.dp))
-            BasicText(rotateLabel, style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center))
-            BasicText(stateLabel, style = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center))
+            BasicText(rotateLabel, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center))
+            BasicText(stateLabel, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center))
         }
     }
 }
@@ -543,7 +544,7 @@ private fun StackEditorItem(
             }
             BasicText(
                 stackChildLabel(child),
-                style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
+                style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier

@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose.library
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.os.Build
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
@@ -186,7 +187,8 @@ internal fun HomeLibrary(state: HomeLibraryState, icons: HomeIcons, backdrop: Bi
         modifier
             .fillMaxSize()
             // Đóng hẳn: giữ composition + layout (lưới ô đã dựng sẵn) nhưng không vẽ gì, như View.INVISIBLE.
-            .drawWithContent { if (swipeState.floatValue > 0f || panel.value > 0f) drawContent() }
+            // PF (2026-12-03): đọc [shown] (derivedStateOf) thay vì tiến độ: chỉ vẽ lại khi Thư viện chuyển ẩn / hiện, không mỗi khung vuốt.
+            .drawWithContent { if (shown) drawContent() }
             .then(if (shown) Modifier else Modifier.clearAndSetSemantics {})
     ) {
         // 1. Nền mờ (ghi làm lớp backdrop của kính ô nhóm).
@@ -284,7 +286,7 @@ private fun LibraryPage(state: HomeLibraryState, icons: HomeIcons, modifier: Mod
 
 @Composable
 private fun EmptyText(modifier: Modifier) {
-    BasicText(stringResource(R.string.library_page_empty), modifier, style = TextStyle(color = Color.White, fontSize = 16.sp))
+    BasicText(stringResource(R.string.library_page_empty), modifier, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 16.sp))
 }
 
 /** Dải tối dần ở đáy (AP Task 4): nội dung chạy dưới thanh điều hướng mà chữ ô cuối không cắt cụt. */
@@ -372,7 +374,7 @@ private fun LibrarySearchBar(sz: LibrarySizes, onClick: () -> Unit) {
     ) {
         Image(painterResource(R.drawable.ic_search_pill_magnifier), null, colorFilter = ColorFilter.tint(hint), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        BasicText(stringResource(R.string.search_field_hint), style = TextStyle(color = hint, fontSize = sz.barTextSp.sp), maxLines = 1)
+        BasicText(stringResource(R.string.search_field_hint), style = TextStyle(fontFamily = LocalDsFontFamily.current, color = hint, fontSize = sz.barTextSp.sp), maxLines = 1)
     }
 }
 
@@ -444,7 +446,7 @@ private fun GroupTile(entry: CategoryGroupApps, sz: LibrarySizes, icons: HomeIco
             label,
             style = TextStyle(
                 color = Color.White,
-                fontFamily = gambi.global.os26launcher.ui.widget.SfProDisplayFamily, // WC W7: cùng font nhãn icon Home (giữ cỡ)
+                fontFamily = gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily.current, // WC W7 / UF U1: cùng font nhãn icon Home (giữ cỡ)
                 fontSize = sz.labelSp.sp,
                 textAlign = TextAlign.Center,
                 shadow = Shadow(Color(LABEL_SHADOW), blurRadius = with(density) { dimensionResource(R.dimen.icon_label_shadow_radius).toPx() })
@@ -558,7 +560,7 @@ private fun AlphabeticalList(content: LibraryContent.Alphabetical, sz: LibrarySi
                 item(key = "letter:${section.letter}", contentType = "letter") {
                     BasicText(
                         section.letter,
-                        style = TextStyle(color = Color(0xB3FFFFFF), fontSize = 13.sp, fontWeight = FontWeight.Bold, shadow = LIST_SHADOW),
+                        style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color(0xB3FFFFFF), fontSize = 13.sp, fontWeight = FontWeight.Bold, shadow = LIST_SHADOW),
                         modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 4.dp).semantics { heading() }
                     )
                 }
@@ -609,7 +611,7 @@ private fun ListAppRow(app: AppItem, iconPx: Int, icons: HomeIcons, state: HomeL
         }
         BasicText(
             app.label,
-            style = TextStyle(color = Color.White, fontSize = 17.sp, shadow = LIST_SHADOW),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 17.sp, shadow = LIST_SHADOW),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 12.dp).weight(1f)
@@ -759,7 +761,7 @@ private fun GroupPanel(
         ) {
             BasicText(
                 stringResource(categoryGroupLabelRes(group.group)),
-                style = TextStyle(color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 modifier = Modifier.padding(start = titleStart, end = titleStart).semantics { heading() }
             )
@@ -809,7 +811,7 @@ private fun GroupApp(app: AppItem, iconPx: Int, icons: HomeIcons, state: HomeLib
         }
         BasicText(
             app.label,
-            style = TextStyle(color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp).fillMaxWidth()

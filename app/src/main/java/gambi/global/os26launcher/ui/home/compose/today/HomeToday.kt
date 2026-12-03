@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.home.compose.today
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.os.Build
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -20,8 +21,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
@@ -56,21 +57,22 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,8 +89,6 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import gambi.global.os26launcher.R
 import gambi.global.os26launcher.core.designsystem.DsCorner
 import gambi.global.os26launcher.core.designsystem.DsSurface
-import gambi.global.os26launcher.core.designsystem.compose.dsPressHighlight
-import gambi.global.os26launcher.core.designsystem.compose.dsPressable
 import gambi.global.os26launcher.core.designsystem.compose.wallpaperSoftBlur
 import gambi.global.os26launcher.core.glass.compose.FrostedWallpaperImage
 import gambi.global.os26launcher.core.glass.compose.LocalDsBackdrop
@@ -178,7 +178,8 @@ internal fun HomeToday(
         modifier
             .fillMaxSize()
             // Đóng hẳn: giữ composition + layout nhưng không vẽ, như View.INVISIBLE.
-            .drawWithContent { if (swipeState.floatValue > 0f) drawContent() }
+            // PF (2026-12-03): đọc [shown] (derivedStateOf) thay vì tiến độ: chỉ vẽ lại khi Today chuyển ẩn / hiện, không mỗi khung vuốt.
+            .drawWithContent { if (shown) drawContent() }
             .then(if (shown) Modifier else Modifier.clearAndSetSemantics {})
     ) {
         Box(
@@ -240,7 +241,10 @@ private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
 
 /** TV-3 — việc của Today View, nối vào `HomeViewModel` / Activity (như các callback của `TodayView`). */
 internal class TodayActions(
-    val onSearchClick: () -> Unit,
+    /** UF U2: vuốt xuống khi danh sách đang ở đầu (thay thanh tìm kiếm cũ). */
+    val onPullSearch: () -> Unit,
+    /** UF U2: công tắc "Vuốt xuống để tìm kiếm" của Home. */
+    val pullSearchEnabled: () -> Boolean = { true },
     val onWidgetClick: (WidgetKind, Long) -> Unit,
     val onAppClick: (AppItem, ScreenRect?) -> Unit,
     val onEnterEditMode: () -> Unit,
@@ -320,7 +324,9 @@ private fun TodayPage(
 ) {
     val density = LocalDensity.current
     val insets = WindowInsets.systemBars
-    val topInset = insets.getTop(density)
+    // UF U2: chế độ sửa của Today ẩn thanh trạng thái (như Home) → đỉnh tính theo inset "bỏ qua visibility" để danh sách không nhảy khi thanh ẩn / hiện.
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val topInset = WindowInsets.systemBarsIgnoringVisibility.getTop(density)
     val bottomInset = insets.getBottom(density)
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -329,11 +335,11 @@ private fun TodayPage(
     val editingNow = androidx.compose.runtime.rememberUpdatedState(editing)
     fun px(dp: Float): Int = (dp * density.density).toInt()
 
-    // Như TodayView.place: thanh trên cùng cách thanh trạng thái search_field_margin_top; viên "+" / "Xong" cao PILL_TOUCH_DP căn giữa theo thanh.
-    val barTop = topInset + with(density) { dimensionResource(R.dimen.search_field_margin_top).roundToPx() }
-    val barH = with(density) { dimensionResource(R.dimen.search_field_height).roundToPx() }
+    // UF U2 (chủ dự án 2026-12-03 09:56, theo Home): bỏ thanh tìm kiếm thì đỉnh danh sách = max(thanh trạng thái, chỗ của viên "+" / "Xong") như
+    // `gridTopPx = max(statusBar, editToolbarClearancePx)` của `HomeScreen`; viên nằm GIỮA mép trên màn và hàng widget đầu, chồng lên vùng thanh trạng
+    // thái (chế độ sửa ẩn thanh trạng thái, `HomeActivity.setStatusBarHidden`). Trước: hàng riêng dưới thanh trạng thái, cao theo thanh tìm kiếm.
     val pillH = px(PILL_TOUCH_DP)
-    val barBottom = barTop + maxOf(barH, pillH)
+    val barBottom = maxOf(topInset, pillH + px(PILL_ROW_GAP_DP))
     val scrollTop = barBottom + px(SCROLL_GAP_DP)
     val gridTop = scrollTop + px(GRID_TOP_DP) // đệm trên: chỗ cho dấu "−" của hàng đầu nhô lên
     val spanW = 4 * cells.cellWidth + 3 * cells.gutterX
@@ -399,7 +405,20 @@ private fun TodayPage(
             model.revealed.value = id
         }
 
-        Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = !dragging)) {
+        // UF U2: nestedScroll đứng NGOÀI verticalScroll (cha của khung cuộn) để nhận phần kéo xuống khung không dùng hết (đang ở đầu danh sách).
+        // UF U2 (chủ dự án 2026-12-03 09:45): kéo xuống ở đầu danh sách thì cả danh sách NẢY xuống theo ngón (co giãn kiểu iOS) rồi lò xo về.
+        val rubberMax = LocalConfiguration.current.screenHeightDp * density.density
+        val pullSearch = remember(scroll) { TodayPullSearch(scroll, with(density) { PULL_SEARCH_TRIGGER_DP.dp.toPx() }) }
+        pullSearch.rubberMax = rubberMax
+        pullSearch.enabled = { !editingNow.value && actions.pullSearchEnabled() }
+        pullSearch.onTrigger = actions.onPullSearch
+        Box(
+            Modifier
+                .fillMaxSize()
+                .nestedScroll(pullSearch)
+                .graphicsLayer { translationY = pullSearch.offset }
+                .verticalScroll(scroll, enabled = !dragging)
+        ) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -435,17 +454,12 @@ private fun TodayPage(
             }
         }
 
-        // Thanh trên cùng (cố định trên khung cuộn).
+        // Hàng trên cùng (cố định trên khung cuộn). UF U2 (chủ dự án 2026-12-03): bỏ thanh tìm kiếm, hàng vẫn GIỮ CHỖ như Home chừa chỗ viên
+        // edit mode: ngoài chế độ sửa để trống, chế độ sửa có viên "+" / "Xong"; danh sách không dịch khi vào / ra sửa. Tìm kiếm mở bằng vuốt xuống
+        // ở đầu danh sách ([todayPullSearch]).
         val left = cells.paddingLeft
-        if (!editing) {
-            TodaySearchBar(
-                actions.onSearchClick,
-                Modifier
-                    .offset { IntOffset(left, barTop) }
-                    .size(with(density) { spanW.toDp() }, with(density) { barH.toDp() })
-            )
-        } else {
-            val pillTop = barTop + (maxOf(barH, pillH) - pillH) / 2
+        if (editing) {
+            val pillTop = maxOf(0, gridTop / 2 - pillH / 2) // như editToolbarTopPaddingPx của HomeScreen
             TodayPill(
                 "+", TITLE_PLUS_SP, padH = 0f,
                 description = stringResource(R.string.wp_add_widget),
@@ -769,6 +783,7 @@ internal fun TodayRecentsCard(
                 BasicText(
                     stringResource(R.string.today_recents_empty),
                     style = TextStyle(
+                        fontFamily = LocalDsFontFamily.current,
                         color = Color.White.copy(alpha = RECENTS_EMPTY_ALPHA),
                         fontSize = if (columns >= 4) 15.sp else 13.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -825,33 +840,77 @@ private fun TodayPill(
                 .padding(horizontal = padH.dp),
             contentAlignment = Alignment.Center
         ) {
-            BasicText(text, style = TextStyle(color = Color.White, fontSize = sizeSp.sp, fontWeight = FontWeight.Bold))
+            BasicText(text, style = TextStyle(fontFamily = LocalDsFontFamily.current, color = Color.White, fontSize = sizeSp.sp, fontWeight = FontWeight.Bold))
         }
     }
 }
 
 /**
- * Thanh tìm kiếm trên cùng (cùng kiểu thanh của App Library: bề mặt `CONTROL`, co nhẹ khi giữ); chỉ là nút mở lớp tìm kiếm.
- * SP Task 5 (chủ dự án 2026-11-26): kính thật như viên "+" / "Xong" ([TodayPill]), lấy mẫu nền Today; dưới API 31 vẫn bề mặt tĩnh.
+ * UF U2 (chủ dự án 2026-12-03) — kéo xuống ở ĐẦU danh sách Today:
+ * - **Nảy (09:45):** phần kéo xuống mà khung cuộn không dùng được (đang ở đầu) bị TIÊU THỤ thành độ dời [offset] của cả danh sách, co giãn kiểu iOS
+ *   (`(1 − 1 / (x × 0,55 / d + 1)) × d`, d = chiều cao màn [rubberMax]); kéo ngược lên thì trả độ dời trước khi cuộn; nhấc ngón thì lò xo về 0.
+ *   Vì đã tiêu thụ nên hiệu ứng kéo giãn mặc định của Android không chạy chồng.
+ * - **Mở tìm kiếm:** quãng ngón kéo (chưa co giãn) đủ [trigger] (64 dp như `HomeSearchSwipe`) thì gọi [onTrigger] một lần mỗi cử chỉ, chỉ khi [enabled]
+ *   (ngoài chế độ sửa, công tắc "Vuốt xuống để tìm kiếm" bật). Nảy vẫn có khi tắt.
+ * Ngăn xếp (pager dọc) ở trang đầu vuốt xuống cũng chuyền phần dư lên đây (chấp nhận, ghi ở plan UF).
  */
-@Composable
-private fun TodaySearchBar(onClick: () -> Unit, modifier: Modifier) {
-    val hint = colorResource(R.color.search_hint_text)
-    val interaction = remember { MutableInteractionSource() }
-    Row(
-        modifier
-            .dsPressable(interaction)
-            .dsGlass(DsSurface.CONTROL, DsCorner.Pill, realGlass = true, lensScale = PILL_LENS_SCALE)
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
-            .dsPressHighlight(interaction)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(painterResource(R.drawable.ic_search_pill_magnifier), null, colorFilter = ColorFilter.tint(hint), modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        BasicText(stringResource(R.string.search_field_hint), style = TextStyle(color = hint, fontSize = 17.sp), maxLines = 1)
+private class TodayPullSearch(private val scroll: ScrollState, private val trigger: Float) : NestedScrollConnection {
+    var enabled: () -> Boolean = { false }
+    var onTrigger: () -> Unit = {}
+    var rubberMax = 1f
+
+    /** Độ dời hiện của danh sách (px, ≥ 0); chỉ đọc trong `graphicsLayer` nên không recompose mỗi khung. */
+    var offset by mutableFloatStateOf(0f)
+        private set
+    private var pulled = 0f // quãng ngón kéo xuống (chưa co giãn)
+    private var fired = false
+
+    private fun rubber(x: Float): Float = (1f - 1f / (x * RUBBER_COEFF / rubberMax + 1f)) * rubberMax
+
+    /** Ngược của [rubber]: quãng ngón ứng với độ dời [y]. */
+    private fun unrubber(y: Float): Float = if (y >= rubberMax) pulled else rubberMax * (1f / (1f - y / rubberMax) - 1f) / RUBBER_COEFF
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // Đang nảy mà kéo lên: thu độ dời trước, khung cuộn chưa cuộn.
+        if (source != NestedScrollSource.UserInput || offset <= 0f || available.y >= 0f) return Offset.Zero
+        val next = (offset + available.y).coerceAtLeast(0f)
+        val used = next - offset
+        offset = next
+        pulled = if (next == 0f) 0f else unrubber(next)
+        return Offset(0f, used)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (available.y > 0f && scroll.value == 0) {
+            pulled += available.y
+            offset = rubber(pulled)
+            if (!fired && pulled >= trigger && enabled()) {
+                fired = true
+                onTrigger()
+            }
+            return Offset(0f, available.y)
+        }
+        if (consumed.y != 0f || available.y < 0f) pulled = 0f
+        return Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        pulled = 0f
+        fired = false
+        if (offset <= 0f) return Velocity.Zero
+        androidx.compose.animation.core.animate(offset, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f)) { v, _ -> offset = v }
+        return available // đang nảy về: không cho fling cuộn tiếp
+    }
+
+    private companion object {
+        /** Hệ số co giãn của UIScrollView (iOS). */
+        const val RUBBER_COEFF = 0.55f
     }
 }
+
+/** UF U2: ngưỡng vuốt xuống mở tìm kiếm (= `SEARCH_TRIGGER_DP` của `HomeSearchSwipe`). */
+private const val PULL_SEARCH_TRIGGER_DP = 64f
 
 private val OvershootEasing = Easing { OvershootInterpolator(ENTER_OVERSHOOT).getInterpolation(it) }
 private val AccelerateEasing = Easing { AccelerateInterpolator().getInterpolation(it) }
@@ -868,6 +927,9 @@ private const val TITLE_DONE_SP = 13f
 
 /** CHỈNH TAY: khoảng từ thanh trên cùng tới khung cuộn, đệm trên (chỗ cho dấu "−") và đệm dưới của danh sách widget. */
 private const val SCROLL_GAP_DP = 4f
+
+/** UF U2: khe dưới viên "+" / "Xong" khi chừa chỗ cho chúng ở đỉnh (như `home_edit_pill_gap`). */
+private const val PILL_ROW_GAP_DP = 2f
 private const val GRID_TOP_DP = 12f
 private const val GRID_BOTTOM_DP = 24f
 

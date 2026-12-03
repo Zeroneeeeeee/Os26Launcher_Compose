@@ -109,3 +109,8 @@ Plan: [../plans/RS-settings-reskin.md](../plans/RS-settings-reskin.md). Hai bài
 - (PD, 2026-11-25) Đổi màu nền một thành phần (vd tint menu từ sáng sang xám đậm) thì đổi cả màu chữ / icon / đường kẻ dùng chung khối màu đó, ở cả `values` lẫn `values-night`; grep tên màu ra mọi nơi dùng (drawable `android:tint` nữa).
 - (PD, 2026-11-25) `BackHandler` hỏi callback thêm SAU trước. Lớp phủ hiện theo yêu cầu (thẻ xác nhận) nên đăng ký trong `key(request)` để mỗi lần hiện là mới nhất, thắng cả `BackHandler` của bảng mở sau lúc khởi động.
 - (PD, 2026-11-25) `DsBottomSheetLayer`: `maxHeightFraction` giới hạn cả khối bảng (tính tay nắm, lề, inset) — đặt chiều cao cứng cho nội dung thì bảng thật cao hơn con số đó; `retracted` trượt bảng đi mà vẫn giữ trong composition để cử chỉ đang chạy trong bảng không bị huỷ.
+
+## UF — font theo màn (2026-12-03, đọc code). Plan: [../plans/UF-font-today-search.md](../plans/UF-font-today-search.md)
+
+- **Một thành phần DS, hai font theo màn:** `DsTextStyles.*` là getter `@Composable @ReadOnlyComposable` đọc `LocalDsFontFamily` (mặc định Be Vietnam Pro); gốc màn launcher (`HomeActivity.setContent`, `PanelComposeView` của CC, `CustomizeTilesActivity`) cung cấp SF Pro Display. Không phải sửa ~80 chỗ gọi; màn mới phía launcher chỉ cần nằm dưới gốc đó. Chữ tự dựng `TextStyle(...)` phải tự đặt `fontFamily = LocalDsFontFamily.current` (không có `LocalTextStyle` vì DS không dùng Material).
+- Chỗ đọc local này không được nằm trong `remember { }` / DrawScope: đọc ra biến trước rồi đưa vào khóa `remember` (vd `HomeSearchPill.pillWidth`); vẽ trong DrawScope thì dùng thẳng họ font (`HomeHello`).

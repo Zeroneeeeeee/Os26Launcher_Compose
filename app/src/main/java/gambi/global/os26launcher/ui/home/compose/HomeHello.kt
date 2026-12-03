@@ -44,8 +44,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -195,7 +193,9 @@ private val HELLO_GREETINGS = listOf(
 private fun helloGreetings(local: String): List<String> =
     (listOf(local) + HELLO_GREETINGS).distinct().filterNot { it.equals("hello", ignoreCase = true) }
 
-private val GREETING_FONT = FontFamily(Font(R.font.be_vietnam_pro_bold, FontWeight.Bold))
+// UF U1 (chủ dự án 2026-12-03): màn "Xin chào" là phía launcher, dùng SF Pro Display Bold như mọi chữ khác (trước: Be Vietnam Pro Bold).
+// Vẽ trong DrawScope (không đọc được CompositionLocal) nên dùng thẳng họ font.
+private val GREETING_FONT = gambi.global.os26launcher.core.designsystem.compose.DsTextStyles.SfProDisplayFamily
 
 /**
  * Một lớp của kiểu ống kính, cùng đơn vị với viewport 440 × 200 của `avd_hello.xml` (nét AVD [width] ↔ chữ nở thêm ([width] −

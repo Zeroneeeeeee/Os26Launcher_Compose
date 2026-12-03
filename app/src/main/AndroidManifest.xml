@@ -257,13 +257,6 @@
             android:name=".ui.weather.notify.WeatherNotificationJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
-        <!-- G3b: màn "Ảnh của tiện ích" (chọn ảnh, cắt), chỉ mở từ HomeActivity khi bấm widget Ảnh. -->
-        <activity
-            android:name=".ui.photo.PhotoWidgetActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds"
-            android:screenOrientation="nosensor" />
-
         <!-- G3d: service chủ của Trung tâm điều khiển. Là NotificationListenerService để hệ thống tự bind và giữ process sau khi
              người dùng cấp "Truy cập thông báo" (như LauncherNotificationService của Launcher OS, RE mục 2), và để đọc phiên media.
              Không xử lý thông báo nào. -->

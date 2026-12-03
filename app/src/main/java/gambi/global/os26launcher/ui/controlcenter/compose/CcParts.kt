@@ -1,5 +1,6 @@
 package gambi.global.os26launcher.ui.controlcenter.compose
 
+import gambi.global.os26launcher.core.designsystem.compose.LocalDsFontFamily
 import android.graphics.Bitmap
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
@@ -155,6 +156,7 @@ internal fun CcText(
     color: Color = colorResource(R.color.cc_icon)
 ) {
     val style = TextStyle(
+        fontFamily = LocalDsFontFamily.current,
         color = color.copy(alpha = color.alpha * alpha),
         fontSize = sizeSp.sp,
         fontWeight = if (bold) FontWeight.Bold else null,
