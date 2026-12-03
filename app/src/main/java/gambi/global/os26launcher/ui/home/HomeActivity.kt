@@ -42,6 +42,7 @@ import gambi.global.os26launcher.domain.today.TodayWidget
 import gambi.global.os26launcher.ui.home.compose.today.asPlacedStack
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -387,7 +388,9 @@ class HomeActivity : AppCompatActivity() {
                 BackHandler(enabled = state.stackEditor != null) { viewModel.closeStackEditor() } // SS Task 5
                 BackHandler(enabled = search.isOpen) { searchViewModel.close() }
 
-                LaunchedEffect(state.editMode) { setStatusBarHidden(state.editMode) }
+                // UF U2 (chủ dự án 2026-12-03): chế độ sửa của Today cũng ẩn thanh trạng thái (viên "+" / "Xong" nằm ở vùng đó, như Home).
+                val hideStatusBar = state.editMode || state.todayEditMode
+                LaunchedEffect(hideStatusBar) { setStatusBarHidden(hideStatusBar) }
                 LaunchedEffect(state) { library.render(state) }
                 LaunchedEffect(state) { today.render(state) }
                 LaunchedEffect(state.editMode, state.todayEditMode, state.stackEditor != null) {
@@ -397,6 +400,7 @@ class HomeActivity : AppCompatActivity() {
                 LaunchedEffect(state.backdrop) {
                     GlassEnvironment.from(this@HomeActivity).notifyBackdropChanged() // AN H1: kính View (Thư viện, bảng chọn) vẽ lại theo ảnh nền mới
                 }
+                SideEffect { todaySwipeSearch = toggles.swipeDownSearch } // UF U2
                 LaunchedEffect(toggles.todayEnabled) { // TV (Q6): tắt thì đóng màn đang mở (render đọc `enabled`)
                     today.enabled = toggles.todayEnabled
                     if (!toggles.todayEnabled) today.closeIfOpen()
@@ -754,10 +758,16 @@ class HomeActivity : AppCompatActivity() {
     /** Hộp xác nhận gỡ widget, dùng chung cho lưới Home và màn Today (TV Task 4). UI sync U3: cùng kiểu thẻ iOS với hộp xóa app. */
     private fun confirmRemove(onConfirm: () -> Unit) = showRemoveWidgetDialog(this, onRemove = onConfirm)
 
+    /** UF U2: công tắc "Vuốt xuống để tìm kiếm" (`HomeScreenConfig.swipeDownSearch`), `setContent` cập nhật; Today đọc lúc vuốt. */
+    private var todaySwipeSearch = true
+
     /** TV Task 4 — việc của màn Today. */
     private val todayActions by lazy {
         TodayActions(
-            onSearchClick = { if (!searchViewModel.uiState.value.isOpen) searchViewModel.open(SearchMode.SPOTLIGHT) },
+            // UF U2 (chủ dự án 2026-12-03): Today bỏ thanh tìm kiếm; vuốt xuống ở đầu danh sách mở Spotlight (như thanh cũ), theo công tắc
+            // "Vuốt xuống để tìm kiếm" của Home.
+            onPullSearch = { if (!searchViewModel.uiState.value.isOpen) searchViewModel.open(SearchMode.SPOTLIGHT) },
+            pullSearchEnabled = { todaySwipeSearch },
             onWidgetClick = ::onWidgetClick, // Thời tiết: bảng chọn địa điểm cho đúng widget (id trong dải Today); Ảnh: màn "Ảnh của tiện ích"
             onAppClick = viewModel::onAppClicked,
             onEnterEditMode = viewModel::enterTodayEditMode,
