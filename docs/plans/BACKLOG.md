@@ -43,6 +43,7 @@
 
 | Việc | Plan |
 |---|---|
+| B39–B41: Font SF Pro Display đồng nhất phía launcher (gồm CC, trừ Cài đặt / Onboarding); Today bỏ thanh tìm kiếm, vuốt xuống ở đầu danh sách mở tìm kiếm + nảy, viên "+" / "Xong" như Home; bỏ màn chọn ảnh + kho ảnh riêng của widget Ảnh (chủ dự án kiểm 2026-12-03) | `UF-font-today-search.md` |
 | B38: Việc vặt widget / bảng chọn: X trang chi tiết trượt xuống, App gần đây + Thời gian sử dụng 2 × 2 trên Ảnh, ảnh mặc định widget Ảnh (cắt từ `wp_night_street`) + hỏi quyền ảnh khi thêm, App gần đây không nhãn, Today mặc định có Ảnh 4 × 2, sheet tìm thành phố cao cố định, nhãn icon 9,5 sp SF Pro Display, hết dấu "−" sau widget mới thả (chủ dự án kiểm 2026-12-02) | `WC-widget-chores.md` |
 | B9: `GridMetricsTest` hỏng (không biên dịch vì `GridPreset.P5X6` đã bỏ, 4 ca đỏ sẵn): sửa số cùng WC W7 (2026-12-02) | `WC-widget-chores.md` |
 | B36: Lịch theo ảnh mẫu iOS 26 nền trắng đặc: Ngày 2 × 2, Tháng 2 × 2 (mới, `calendar_month`), Tiếp theo 4 × 2 có sự kiện hôm nay (quyền lịch xin khi chạm nửa trái widget), âm lịch cho vi / zh / ko (chủ dự án kiểm 2026-12-02) | `CM-calendar-ios.md` |
