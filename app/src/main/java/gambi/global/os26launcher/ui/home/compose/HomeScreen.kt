@@ -496,6 +496,13 @@ internal fun HomeScreen(
         Box(
             Modifier
                 .fillMaxSize()
+                // PF (2026-12-03, đo kịch bản today / library: khung chậm chờ GPU ở `swap`): Today / Thư viện mở HẲN thì phủ kín Home (nền mờ đục),
+                // nên không vẽ lớp Home (ảnh nền, lưới, dock) phía dưới nữa — bớt một lượt tô kín màn mỗi khung. Đọc tiến độ trong pha vẽ (không
+                // recompose).
+                .drawWithContent {
+                    val covered = libraryProgress() >= 1f || todayProgress() >= 1f
+                    if (!covered) drawContent()
+                }
                 // JH3b + sửa 2026-11-20: menu hoặc thư mục mở thì CẢ lớp Home (ảnh nền + lưới + dock) mờ và tối, như iOS (View: BlurredSnapshotScrim).
                 // blur cần API 31+, dưới đó chỉ tối. Hai modifier này đứng NGOÀI layerBackdrop nên lớp ghi cho kính bảng thư mục là Home CHƯA mờ:
                 // qua bảng vẫn thấy rõ icon phía sau, kính của bảng tự làm mờ theo thông số kính.
@@ -635,7 +642,20 @@ internal fun HomeScreen(
                             )
                         }
                         SideEffect { iconGlassHost.cacheKey = state.backdrop }
-                        CompositionLocalProvider(LocalDsBackdrop provides if (onScreen) backdrop else null, LocalIconGlassHost provides iconGlassHost) {
+                        // PF (2026-12-03): nhịp riêng của widget (kim giây, đổi ảnh) chỉ chạy ở trang đang HIỆN trên màn (kể cả một phần, như app mẫu:
+                        // chủ dự án 11:38), trừ lúc NGÓN TAY đang kéo pager (phương án b, chủ dự án 14:41: đo 14:23 cho thấy kim giây vẽ lại giữa lúc vuốt
+                        // là phần lớn khung giật còn lại; trang trôi về chỗ sau khi nhấc ngón thì kim vẫn chạy). Trang dựng sẵn ngoài màn thì đứng.
+                        // Xem [LocalWidgetLive].
+                        val widgetLive = remember(index) {
+                            derivedStateOf {
+                                !pagerDragged.value && abs(index - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) < 1f
+                            }
+                        }
+                        CompositionLocalProvider(
+                            LocalDsBackdrop provides if (onScreen) backdrop else null,
+                            LocalIconGlassHost provides iconGlassHost,
+                            LocalWidgetLive provides widgetLive
+                        ) {
                             if (page != null && cells != null) {
                                 HomeGridPage(
                                     page, cells, icons, edit, onAppClick,

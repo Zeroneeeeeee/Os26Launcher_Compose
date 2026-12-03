@@ -14,22 +14,33 @@
     jiggle - nhấn giữ chỗ trống (-GapX, -GapY) vào edit mode, đứng yên -IdleSec giây (icon rung).
     folder - chạm ô thư mục (-FolderX, -FolderY) rồi Back, -Cycles lần.
     idle   - đứng yên -IdleSec giây.
+    today  - PF: ở trang 1 vuốt sang phải mở Today View, chờ, vuốt sang trái đóng; -Cycles lần.
+    library - PF: vuốt tới trang cuối (-Pages trang), vuốt thêm một lần mở Thư viện ứng dụng, chờ, vuốt sang phải đóng, vuốt về trang 1;
+             -Cycles lần. Launcher ref:<package> có số trang khác thì đặt -RefPages.
     spotlight - SP: vuốt xuống giữa màn mở Spotlight (-OpenY1 -> -OpenY2, phần chiều cao), gõ -Query, chờ -ResultsMs rồi mới bắt đầu
              đo; mỗi vòng -Cycles lần kéo danh sách lên rồi xuống (0,45 -> 0,15 chiều cao). Cần bật "Vuốt xuống để tìm kiếm", launcher
              mặc định (có lối tắt) và truy vấn ra đủ section để danh sách cuộn được (danh sách không cuộn được thì kéo lên là đóng lớp).
 
+  PF (2026-12-03): cấu hình dạng ref:<package> đo LAUNCHER KHÁC (vd app mẫu) cùng kịch bản, xen kẽ trong cùng phiên: đặt launcher đó làm
+  mặc định (activity HOME tự dò), mở, đo gfxinfo của gói đó; công tắc đo không áp; cột SlowLog / PagesComposed = 0. Xong phiên đặt lại app ta.
+  Home của launcher kia phải mở ở trang 1 và có ít nhất -Pages trang.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\tools\perf\measure-home.ps1 -Scenario swipe -Pages 3
+.EXAMPLE
+  .\tools\perf\measure-home.ps1 -Scenario swipe -Pages 3 -Rounds 5 -Configs full,ref:com.launcher.ios27.liquid.glass
 .EXAMPLE
   .\tools\perf\measure-home.ps1 -Scenario jiggle -GapX 540 -GapY 1500 -Configs full,noRealGlass
 .EXAMPLE
   .\tools\perf\measure-home.ps1 -Scenario spotlight -Configs full,flatSearchCards -Cycles 5 -Query ca
 #>
 param(
-    [ValidateSet('swipe', 'cold', 'jiggle', 'folder', 'idle', 'spotlight')] [string]$Scenario = 'swipe',
+    [ValidateSet('swipe', 'cold', 'jiggle', 'folder', 'idle', 'spotlight', 'today', 'library')] [string]$Scenario = 'swipe',
     [string[]]$Configs = @('full', 'noRealGlass', 'noRealGlass+noFrosted', 'noRealGlass+noFrosted+noWidgets'),
     [int]$Rounds = 3,
     [int]$Pages = 2,
+    # PF: số trang Home của launcher ref:<package> (kịch bản library cần đúng số trang để tới trang cuối); -1 = bằng -Pages.
+    [int]$RefPages = -1,
     [int]$Cycles = 5,
     [int]$SwipeMs = 250,
     [int]$SettleMs = 700,
@@ -49,7 +60,9 @@ param(
     [bool]$SetHome = $true,
     # SW: ép ART biên dịch xong app (theo profile) trước khi đo. Vừa cài APK thì máy yếu còn biên dịch nền vài phút, làm số đo xấu đi
     # ở MỌI cấu hình (đo 2026-11-25, Live 4: 6–10 % so với 0–1 % sau khi biên dịch xong). Bỏ qua với bản debug.
-    [bool]$Compile = $true
+    [bool]$Compile = $true,
+    # PF (2026-12-03): chờ máy nguội sau bước ép biên dịch: mọi phiên đo PF có vòng 1 xấu nhất (Live 4, máy vừa biên dịch xong còn nóng / bận).
+    [int]$CooldownSec = 20
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,8 +93,8 @@ function Get-Number([string]$text, [string]$pattern) {
     return $null
 }
 
-function Read-GfxInfo {
-    $text = (Invoke-Adb shell dumpsys gfxinfo $pkg) -join "`n"
+function Read-GfxInfo([string]$target = $pkg) {
+    $text = (Invoke-Adb shell dumpsys gfxinfo $target) -join "`n"
     return [pscustomobject]@{
         Frames = Get-Number $text '^\s*Total frames rendered:\s*(\d+)'
         Janky  = Get-Number $text '^\s*Janky frames:\s*\d+\s*\(([\d.]+)%\)'
@@ -119,9 +132,50 @@ function Start-Home([string]$config) {
     Start-Sleep -Seconds $WarmupSec
 }
 
-function Invoke-Scenario([int]$w, [int]$h) {
+# PF: cấu hình ref:<package> = launcher khác (app mẫu). Trả gói, activity HOME của gói (dò bằng resolve-activity).
+function Get-RefTarget([string]$config) {
+    if (-not $config.StartsWith('ref:')) { return $null }
+    $refPkg = $config.Substring(4)
+    $act = ((Invoke-Adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME $refPkg) |
+        Where-Object { $_ -match '/' } | Select-Object -Last 1)
+    if (-not $act) { throw "Không tìm thấy activity HOME của $refPkg (đã cài chưa?)" }
+    return [pscustomobject]@{ Pkg = $refPkg; Activity = $act.Trim() }
+}
+
+function Start-RefHome($ref) {
+    Invoke-Adb shell cmd package set-home-activity $ref.Activity | Out-Null
+    Invoke-Adb shell am force-stop $ref.Pkg | Out-Null
+    Invoke-Adb shell am start -W -n $ref.Activity | Out-Null
+    Start-Sleep -Seconds $WarmupSec
+}
+
+function Invoke-Scenario([int]$w, [int]$h, [int]$pages = $Pages) {
     $y = [int]($h * 0.45)
     switch ($Scenario) {
+        'today' {
+            $left = [int]($w * 0.2); $right = [int]($w * 0.8)
+            for ($c = 0; $c -lt $Cycles; $c++) {
+                Invoke-Adb shell input swipe $left $y $right $y $SwipeMs | Out-Null
+                Start-Sleep -Milliseconds $SettleMs
+                Invoke-Adb shell input swipe $right $y $left $y $SwipeMs | Out-Null
+                Start-Sleep -Milliseconds $SettleMs
+            }
+        }
+        'library' {
+            $left = [int]($w * 0.2); $right = [int]($w * 0.8)
+            for ($c = 0; $c -lt $Cycles; $c++) {
+                for ($i = 1; $i -le $pages; $i++) {
+                    Invoke-Adb shell input swipe $right $y $left $y $SwipeMs | Out-Null
+                    Start-Sleep -Milliseconds $SettleMs
+                }
+                Invoke-Adb shell input swipe $left $y $right $y $SwipeMs | Out-Null
+                Start-Sleep -Milliseconds $SettleMs
+                for ($i = 1; $i -lt $pages; $i++) {
+                    Invoke-Adb shell input swipe $left $y $right $y $SwipeMs | Out-Null
+                    Start-Sleep -Milliseconds $SettleMs
+                }
+            }
+        }
         'cold' {
             $left = [int]($w * 0.2); $right = [int]($w * 0.8)
             for ($i = 1; $i -lt $Pages; $i++) {
@@ -222,6 +276,10 @@ $size = Get-ScreenSize
 if ($Compile -and -not ($flags -match 'pkgFlags=\[[^\]]*DEBUGGABLE')) {
     Write-Host 'Đang ép biên dịch app (cmd package compile -m speed-profile -f), có thể mất một lúc trên máy yếu...'
     Invoke-Adb shell cmd package compile -m speed-profile -f $pkg | Out-Null
+    if ($CooldownSec -gt 0) {
+        Write-Host "Chờ máy nguội $CooldownSec giây sau khi biên dịch (đổi bằng -CooldownSec)..."
+        Start-Sleep -Seconds $CooldownSec
+    }
 }
 if ($SetHome) {
     Invoke-Adb shell cmd package set-home-activity $activity | Out-Null
@@ -240,13 +298,21 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $results = @()
 foreach ($step in $plan) {
     Write-Host "-> vòng $($step.Round): $($step.Config)"
-    Start-Home $step.Config
+    $ref = Get-RefTarget $step.Config
+    $target = if ($ref) { $ref.Pkg } else { $pkg }
+    if ($ref) {
+        Start-RefHome $ref
+    } else {
+        if ($SetHome) { Invoke-Adb shell cmd package set-home-activity $activity | Out-Null } # PF: lượt ref trước đã đổi launcher mặc định
+        Start-Home $step.Config
+    }
     if ($Scenario -eq 'jiggle') { Enter-EditMode }
     if ($Scenario -eq 'spotlight') { Enter-Spotlight $size[0] $size[1] }
-    Invoke-Adb shell dumpsys gfxinfo $pkg reset | Out-Null
+    Invoke-Adb shell dumpsys gfxinfo $target reset | Out-Null
     Invoke-Adb logcat -c | Out-Null
-    Invoke-Scenario $size[0] $size[1]
-    $g = Read-GfxInfo
+    $stepPages = if ($ref -and $RefPages -gt 0) { $RefPages } else { $Pages }
+    Invoke-Scenario $size[0] $size[1] $stepPages
+    $g = Read-GfxInfo $target
     # SW: log khung chậm / dựng trang của app (HomePerfLog, chỉ bản debug / perf), lưu mỗi lượt.
     $log = Invoke-Adb logcat -d -s SwFrame:I SwPage:I SwDock:I SwSpot:I
     $logFile = Join-Path $outDir ("{0}-{1}-{2}-r{3}-{4}.log" -f $stamp, ($model -replace '\W', ''), $Scenario, $step.Round, ($step.Config -replace '\W', '_'))
@@ -264,6 +330,7 @@ foreach ($step in $plan) {
     }
 }
 Invoke-Adb shell setprop debug.os26.perf none | Out-Null
+if ($SetHome) { Invoke-Adb shell cmd package set-home-activity $activity | Out-Null } # PF: trả launcher mặc định về app ta sau lượt ref
 
 $results | Format-Table Round, Config, Frames, JankyPct, P50, P90, P95, P99, Slow33, SlowLog, PagesComposed, DockLive, SpotClosed, TempC -AutoSize
 

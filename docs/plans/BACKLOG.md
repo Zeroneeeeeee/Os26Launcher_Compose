@@ -15,6 +15,7 @@
 | B31 | Today: widget app của app đang ẩn vẫn hiện (ô đơn và con của ngăn xếp); Home đã ẩn tạm (P3-7) | Riêng tư | — | Đọc code SA 2026-12-01 | Theo luật "app ẩn không lộ ở màn nào khác" |
 | B33 | Luật ưu tiên khi kéo thả trên Home: icon / thư mục thấp nhất, widget theo diện tích; item thấp hơn bị dời, bằng / cao hơn đứng yên (thay luật "widget là vật cản, chồng ≥ 2 widget thì từ chối" của G2c / WS) | Hành vi | — | Chủ dự án 2026-12-01 | Chưa chốt: item nhỏ thả lên item lớn đi đâu, cùng ưu tiên, so theo diện tích, icon có lấp chỗ widget vừa rời |
 | B37 | Pin 4 × 2 (4 vòng như iOS): khảo sát thêm nguồn pin thiết bị ghép nối trước khi làm | Khảo sát | — | Khảo sát widget iOS 2026-12-02 | Chủ dự án gác 2026-12-02 |
+| B43 | Dưới API 31: kính mờ tĩnh của thẻ Today / ô Thư viện gây cú khựng > 33 ms lúc mở / đóng (đo PF: tắt kính 16 → 4, 37 → 19). Vẽ kính rẻ hơn mà giữ hình (lát ảnh mờ vẽ thẳng thay vì lấy mẫu lớp ghi lại), đo bằng `measure-home.ps1 -Scenario today|library` | Hiệu năng | — | Chủ dự án 2026-12-03 16:38 (giữ kính, ghi backlog) | `PF-home-scroll-perf.md` |
 
 ## Chờ anh dvha (tick khi merge lên `master`)
 
@@ -43,6 +44,7 @@
 
 | Việc | Plan |
 |---|---|
+| B42: Hiệu năng cuộn Home / Today / Thư viện trên Live 4: widget nền đặc vẽ vào lớp riêng, nhịp widget chỉ ở trang hiện + đứng khi kéo, kim giây dùng chung một nhịp, bỏ khung vẽ thừa sau mỗi nhịp, không vẽ Home dưới Today / Thư viện đã mở hẳn; script đo so app mẫu cùng phiên (`ref:`), kịch bản `today` / `library` (chủ dự án đo 2026-12-03) | `PF-home-scroll-perf.md` |
 | B39–B41: Font SF Pro Display đồng nhất phía launcher (gồm CC, trừ Cài đặt / Onboarding); Today bỏ thanh tìm kiếm, vuốt xuống ở đầu danh sách mở tìm kiếm + nảy, viên "+" / "Xong" như Home; bỏ màn chọn ảnh + kho ảnh riêng của widget Ảnh (chủ dự án kiểm 2026-12-03) | `UF-font-today-search.md` |
 | B38: Việc vặt widget / bảng chọn: X trang chi tiết trượt xuống, App gần đây + Thời gian sử dụng 2 × 2 trên Ảnh, ảnh mặc định widget Ảnh (cắt từ `wp_night_street`) + hỏi quyền ảnh khi thêm, App gần đây không nhãn, Today mặc định có Ảnh 4 × 2, sheet tìm thành phố cao cố định, nhãn icon 9,5 sp SF Pro Display, hết dấu "−" sau widget mới thả (chủ dự án kiểm 2026-12-02) | `WC-widget-chores.md` |
 | B9: `GridMetricsTest` hỏng (không biên dịch vì `GridPreset.P5X6` đã bỏ, 4 ca đỏ sẵn): sửa số cùng WC W7 (2026-12-02) | `WC-widget-chores.md` |

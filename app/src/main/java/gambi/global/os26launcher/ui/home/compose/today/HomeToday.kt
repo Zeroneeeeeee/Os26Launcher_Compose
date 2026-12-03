@@ -178,7 +178,8 @@ internal fun HomeToday(
         modifier
             .fillMaxSize()
             // Đóng hẳn: giữ composition + layout nhưng không vẽ, như View.INVISIBLE.
-            .drawWithContent { if (swipeState.floatValue > 0f) drawContent() }
+            // PF (2026-12-03): đọc [shown] (derivedStateOf) thay vì tiến độ: chỉ vẽ lại khi Today chuyển ẩn / hiện, không mỗi khung vuốt.
+            .drawWithContent { if (shown) drawContent() }
             .then(if (shown) Modifier else Modifier.clearAndSetSemantics {})
     ) {
         Box(

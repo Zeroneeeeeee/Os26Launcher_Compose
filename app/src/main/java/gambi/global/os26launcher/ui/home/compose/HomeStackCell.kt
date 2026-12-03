@@ -169,8 +169,19 @@ internal fun HomeStackCell(
                     userScrollEnabled = false, // R2: cuộn do [stackSwipe]
                     key = { latestChildren.getOrNull(it)?.itemId ?: it.toLong() }
                 ) { page ->
+                    // PF (2026-12-03): con đang bị che hẳn (trang dựng sẵn của ngăn xếp) hoặc ngón tay đang kéo ngăn xếp (phương án b, chủ dự án 14:41) thì
+                    // nhịp của widget con đứng; còn lại chạy như app mẫu (xem [LocalWidgetLive]).
+                    val parentLive = LocalWidgetLive.current
+                    val childLive = remember(page, parentLive) {
+                        androidx.compose.runtime.derivedStateOf {
+                            parentLive.value && !swiping &&
+                                kotlin.math.abs(page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) < 1f
+                        }
+                    }
                     when (val child = children.getOrNull(page) ?: return@VerticalPager) {
-                        is PlacedWidget -> WidgetCardContent(child, onChildClick?.let { click -> { click(child) } })
+                        is PlacedWidget -> androidx.compose.runtime.CompositionLocalProvider(LocalWidgetLive provides childLive) {
+                            WidgetCardContent(child, onChildClick?.let { click -> { click(child) } })
+                        }
                         is PlacedAppWidget -> Box(Modifier.fillMaxSize()) {
                             HomeAppWidgetCell(child)
                             // Không bấm được (edit mode, Today chưa có hành động): lớp trên cùng nhận chạm thay host view, KHÔNG tiêu thụ nên nhấn

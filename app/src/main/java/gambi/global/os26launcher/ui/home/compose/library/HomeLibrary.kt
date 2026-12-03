@@ -187,7 +187,8 @@ internal fun HomeLibrary(state: HomeLibraryState, icons: HomeIcons, backdrop: Bi
         modifier
             .fillMaxSize()
             // Đóng hẳn: giữ composition + layout (lưới ô đã dựng sẵn) nhưng không vẽ gì, như View.INVISIBLE.
-            .drawWithContent { if (swipeState.floatValue > 0f || panel.value > 0f) drawContent() }
+            // PF (2026-12-03): đọc [shown] (derivedStateOf) thay vì tiến độ: chỉ vẽ lại khi Thư viện chuyển ẩn / hiện, không mỗi khung vuốt.
+            .drawWithContent { if (shown) drawContent() }
             .then(if (shown) Modifier else Modifier.clearAndSetSemantics {})
     ) {
         // 1. Nền mờ (ghi làm lớp backdrop của kính ô nhóm).
