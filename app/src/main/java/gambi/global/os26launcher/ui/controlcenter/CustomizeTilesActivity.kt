@@ -56,6 +56,7 @@ import gambi.global.os26launcher.core.designsystem.DsCornerRole
 import gambi.global.os26launcher.core.designsystem.DsSurface
 import gambi.global.os26launcher.core.designsystem.compose.DsScreen
 import gambi.global.os26launcher.core.designsystem.compose.DsTextStyles
+import gambi.global.os26launcher.core.designsystem.compose.dsBottomInset
 import gambi.global.os26launcher.core.glass.compose.dsGlass
 import gambi.global.os26launcher.core.ui.reassertEdgeToEdge
 import gambi.global.os26launcher.domain.controlcenter.ControlCenterPrefsRepository
@@ -182,7 +183,7 @@ class CustomizeTilesActivity : AppCompatActivity() {
         var dragging by remember { mutableIntStateOf(-1) }
         var dragOffset by remember { mutableFloatStateOf(0f) }
         val margin = dimensionResource(R.dimen.ds_screen_margin_h)
-        LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(start = margin, end = margin, bottom = 32.dp)) {
+        LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(start = margin, end = margin, bottom = 32.dp + dsBottomInset())) {
             item(key = "h_included") { Header(R.string.cc_tiles_included) }
             itemsIndexed(included, key = { _, t -> "in:" + tileKey(t) }) { index, tile ->
                 val isDragged = index == dragging

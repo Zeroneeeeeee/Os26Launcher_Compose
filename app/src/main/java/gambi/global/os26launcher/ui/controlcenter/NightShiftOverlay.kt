@@ -59,7 +59,7 @@ internal class NightShiftOverlay(private val context: Context) {
     ).apply {
         gravity = Gravity.TOP or Gravity.START
         alpha = MIN_ALPHA + (MAX_ALPHA - MIN_ALPHA) * warmth.coerceIn(0f, 1f)
-        title = "OS26 Night Shift"
+        title = "OS27 Night Shift"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }

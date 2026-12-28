@@ -42,6 +42,7 @@ import gambi.global.os26launcher.core.designsystem.compose.DsButtonSize
 import gambi.global.os26launcher.core.designsystem.compose.DsButtonVariant
 import gambi.global.os26launcher.core.designsystem.compose.DsSliderRow
 import gambi.global.os26launcher.core.designsystem.compose.DsTextStyles
+import gambi.global.os26launcher.core.designsystem.compose.dsBottomInset
 import gambi.global.os26launcher.core.glass.compose.dsGlass
 import kotlin.math.roundToInt
 
@@ -52,7 +53,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun CcFormColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val margin = dimensionResource(R.dimen.ds_screen_margin_h)
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = margin, end = margin, top = 8.dp, bottom = 32.dp)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = margin, end = margin, top = 8.dp, bottom = 32.dp + dsBottomInset())) {
         content()
     }
 }

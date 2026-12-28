@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">OS26 Launcher</string>
+    <string name="app_name">OS27 Launcher</string>
 
     <string name="app_launch_failed">Couldn\'t open %1$s. The app may have just been uninstalled.</string>
     <string name="home_set_default_failed">Couldn\'t open the default launcher picker</string>
@@ -288,7 +288,7 @@
     <string name="settings_search_contacts">Search contacts</string>
     <string name="settings_search_contacts_description">Turning this off only hides contacts from search. It doesn\'t revoke the Android permission.</string>
 
-    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định (ảnh iOS 27 chỉ để thử, xóa trước bản cửa hàng) -->
+    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định -->
     <string name="settings_backdrop_default">Default image</string>
 
     <!-- G3e: widget thời tiết (khối weather_) -->
@@ -328,7 +328,7 @@
     <string name="weather_attribution_url" translatable="false">https://openweathermap.org</string>
 
     <!-- G3d: Trung tâm điều khiển (khối cc_) -->
-    <string name="cc_service_label">OS26 Launcher Control Center</string>
+    <string name="cc_service_label">OS27 Launcher Control Center</string>
     <string name="cc_title">Control Center</string>
     <string name="cc_state_on">On</string>
     <string name="cc_state_off">Off</string>
@@ -451,7 +451,7 @@
     <string name="settings_hub_language">Language</string>
     <string name="settings_hub_weather">Weather</string>
     <string name="settings_hub_location">Location</string>
-    <string name="settings_hub_glass">Liquid Glass</string>
+    <string name="settings_hub_glass">Glass effect</string>
     <string name="settings_hub_wallpaper">Wallpaper</string>
     <string name="settings_hub_icon_set">Icons</string>
     <string name="settings_hub_swipe">Page scrolling</string>
@@ -487,10 +487,10 @@
     <string name="wallpaper_color_confirm_message">The Home Screen will use this wallpaper.</string>
     <string name="wallpaper_color_confirm_ok">Confirm</string>
     <!-- WI: tên 5 hình nền cài sẵn (ảnh thử, xem plan WI) ở 0.3 và 2.2; nút ngắn của hộp hỏi đặt mặc định khi về Home. -->
-    <string name="wallpaper_preset_ios27_1">Gold</string>
-    <string name="wallpaper_preset_ios27_2">Midnight</string>
-    <string name="wallpaper_preset_ios27_3">Sky blue</string>
-    <string name="wallpaper_preset_ios27_4">Rose</string>
+    <string name="wallpaper_preset_os27_1">Gold</string>
+    <string name="wallpaper_preset_os27_2">Midnight</string>
+    <string name="wallpaper_preset_os27_3">Sky blue</string>
+    <string name="wallpaper_preset_os27_4">Rose</string>
     <string name="wallpaper_preset_lake">Lake</string>
     <string name="wallpaper_preset_blue_wave">Blue wave</string>
     <string name="wallpaper_preset_red">Red</string>
@@ -650,7 +650,7 @@
     <string name="onboarding_set_default">Set as default</string>
     <string name="onboarding_later">Later</string>
     <string name="onboarding_go_home">Go to Home Screen</string>
-    <string name="onboarding_welcome_title">A liquid glass look for your phone</string>
+    <string name="onboarding_welcome_title">A glass look for your phone</string>
     <string name="onboarding_welcome_subtitle">Clear icons, vivid wallpapers and smooth effects — just a few steps to get started.</string>
     <string name="onboarding_icon_style_title">Choose an icon style</string>
     <string name="onboarding_icon_style_subtitle">You can change it anytime in Settings.</string>

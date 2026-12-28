@@ -1,6 +1,6 @@
 <resources>
     <!-- LG: bản dịch máy (Claude, 2026-11-18), chưa có người bản ngữ duyệt. -->
-    <string name="app_name">OS26 Launcher</string>
+    <string name="app_name">OS27 Launcher</string>
 
     <string name="app_launch_failed">No se pudo abrir %1$s. Es posible que la app se haya desinstalado.</string>
     <string name="home_set_default_failed">No se pudo abrir el selector de launcher predeterminado</string>
@@ -265,8 +265,8 @@
     <string name="settings_search_contacts">Buscar en contactos</string>
     <string name="settings_search_contacts_description">Al desactivarlo solo se ocultan los contactos de la búsqueda. No se revoca el permiso de Android.</string>
 
-    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định (ảnh iOS 27 chỉ để thử, xóa trước bản cửa hàng) -->
-    <string name="settings_backdrop_default">Predeterminado (iOS 27, imagen de prueba)</string>
+    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định -->
+    <string name="settings_backdrop_default">Imagen predeterminada</string>
 
     <!-- G3e: widget thời tiết (khối weather_) -->
     <string name="weather_name">Tiempo</string>
@@ -303,7 +303,7 @@
     <string name="weather_sheet_hi_lo_note">Máx./mín. corresponden a las próximas 24 horas, no al día completo.</string>
 
     <!-- G3d: Trung tâm điều khiển (khối cc_) -->
-    <string name="cc_service_label">Centro de control de OS26 Launcher</string>
+    <string name="cc_service_label">Centro de control de OS27 Launcher</string>
     <string name="cc_title">Centro de control</string>
     <string name="cc_state_on">Activado</string>
     <string name="cc_state_off">Desactivado</string>
@@ -426,7 +426,7 @@
     <string name="settings_hub_language">Idioma</string>
     <string name="settings_hub_weather">Tiempo</string>
     <string name="settings_hub_location">Ubicación</string>
-    <string name="settings_hub_glass">Liquid Glass</string>
+    <string name="settings_hub_glass">Efecto cristal</string>
     <string name="settings_hub_wallpaper">Fondo de pantalla</string>
     <string name="settings_hub_icon_set">Iconos</string>
     <string name="settings_hub_swipe">Desplazamiento de páginas</string>
@@ -614,7 +614,7 @@
     <string name="onboarding_set_default">Establecer como predeterminado</string>
     <string name="onboarding_later">Más tarde</string>
     <string name="onboarding_go_home">Ir a la pantalla de inicio</string>
-    <string name="onboarding_welcome_title">Un aspecto de cristal líquido para tu teléfono</string>
+    <string name="onboarding_welcome_title">Un aspecto de cristal para tu teléfono</string>
     <string name="onboarding_welcome_subtitle">Iconos transparentes, fondos vivos y efectos fluidos: solo unos pasos para empezar.</string>
     <string name="onboarding_icon_style_title">Elige un estilo de iconos</string>
     <string name="onboarding_icon_style_subtitle">Puedes cambiarlo cuando quieras en Ajustes.</string>
@@ -734,10 +734,10 @@
     <string name="today_widget_remove_message">El widget se quitará de Hoy. Puedes volver a añadirlo con el botón +.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_ios27_1">Dorado</string>
-    <string name="wallpaper_preset_ios27_2">Medianoche</string>
-    <string name="wallpaper_preset_ios27_3">Azul cielo</string>
-    <string name="wallpaper_preset_ios27_4">Rosa</string>
+    <string name="wallpaper_preset_os27_1">Dorado</string>
+    <string name="wallpaper_preset_os27_2">Medianoche</string>
+    <string name="wallpaper_preset_os27_3">Azul cielo</string>
+    <string name="wallpaper_preset_os27_4">Rosa</string>
     <string name="wallpaper_preset_lake">Lago</string>
     <string name="wallpaper_preset_blue_wave">Ola azul</string>
     <string name="wallpaper_preset_red">Rojo</string>

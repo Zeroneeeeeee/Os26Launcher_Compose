@@ -53,6 +53,7 @@ import gambi.global.os26launcher.core.designsystem.compose.DsRow
 import gambi.global.os26launcher.core.designsystem.compose.DsRowTrailing
 import gambi.global.os26launcher.core.designsystem.compose.DsSearchField
 import gambi.global.os26launcher.core.designsystem.compose.DsTextStyles
+import gambi.global.os26launcher.core.designsystem.compose.dsBottomInset
 import gambi.global.os26launcher.core.glass.compose.dsGlass
 import gambi.global.os26launcher.domain.model.AppItem
 import gambi.global.os26launcher.domain.model.ComponentKey
@@ -162,7 +163,7 @@ fun SettingsList(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = dimensionResource(R.dimen.ds_screen_content_top),
-                bottom = dimensionResource(R.dimen.ds_screen_content_bottom)
+                bottom = dimensionResource(R.dimen.ds_screen_content_bottom) + dsBottomInset()
             ),
             overscrollEffect = null
         ) {

@@ -14,8 +14,8 @@
          ViewCompat.setAccessibilityHeading(view, true) trong code (phủ cả API 26–27). -->
 
     <!-- HC Task 3: TextView mặc định của theme v3: font Be Vietnam Pro qua textAppearance (không qua fontFamily ở theme, xem ds_themes.xml). -->
-    <style name="Widget.Os26.Ds.TextView" parent="android:Widget.TextView">
-        <item name="android:textAppearance">@style/TextAppearance.Os26.Ds.Body</item>
+    <style name="Widget.Os27.Ds.TextView" parent="android:Widget.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.Os27.Ds.Body</item>
     </style>
 
 

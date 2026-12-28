@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-28: từ API 29 hệ thống tự phủ lớp mờ lên thanh điều hướng 3 nút khi thanh trong suốt; tắt đi để trong suốt thật.
+     Bản này thay cho values-v27 nên phải giữ cả windowLightNavigationBar. -->
+<resources>
+    <style name="Theme.Os27Launcher.Ds" parent="Base.Theme.Os27Launcher.Ds">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+</resources>

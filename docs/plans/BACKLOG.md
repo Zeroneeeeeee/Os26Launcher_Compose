@@ -36,7 +36,7 @@
 
 | Việc | Quyết định |
 |---|---|
-| B14: ghép hình nền cài sẵn với preset theme (`wp_ios27_1..3`, `wp_sunset`) | Chủ dự án 2026-11-26: bỏ, vì B19 bỏ luôn màn chọn preset theme |
+| B14: ghép hình nền cài sẵn với preset theme (`wp_os27_1..3`, `wp_sunset`) | Chủ dự án 2026-11-26: bỏ, vì B19 bỏ luôn màn chọn preset theme |
 | B10: kính cho widget Today ngoài 4 widget đầu | Chủ dự án 2026-11-26: giữ nguyên (`GLASS_BUDGET = 4` tính theo thứ tự danh sách, xóa / kéo widget thì widget kế lên có kính) |
 | Kính mờ tĩnh kiểu XML cho mọi bề mặt còn lại dưới API 31 | Chủ dự án 2026-11-25: dưới API 31 chỉ mờ tĩnh cho qua, tập trung API 31+ (`AGENTS.md`) |
 

@@ -140,6 +140,6 @@
             android:name="gambi.global.os26launcher.debug.DsComposeCatalogActivity"
             android:exported="true"
             android:permission="android.permission.DUMP"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
     </application>
 </manifest>

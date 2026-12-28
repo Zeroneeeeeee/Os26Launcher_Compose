@@ -30,11 +30,7 @@ data class GridMetrics(
      */
     data class IconSizing(val iconScale: Float, val labelTextSp: Float) {
         companion object {
-            /**
-             * CHỈNH MẮT Ở ĐÂY (mặc định toàn app cho tới khi có cài đặt). WC W7 (chủ dự án 2026-12-02 16:08): nhãn nhỏ lại (12,5 → 7,5 sp = 60 %;
-             * 17:21 chỉnh lên 8,5 sp, 17:24 lên 9,5 sp); chỗ chừa cho nhãn thu theo nên các hàng icon sát lại (chủ dự án chốt "hàng sát lại").
-             */
-            val DEFAULT = IconSizing(iconScale = 1f, labelTextSp = 9.5f)
+            val DEFAULT = IconSizing(iconScale = 1f, labelTextSp = 12f)
 
             /** Cỡ chữ nhãn mà các hằng chiều cao nhãn ([LABEL_HEIGHT_DP]) được đo theo. */
             const val BASE_LABEL_SP = 10f
@@ -167,7 +163,7 @@ data class GridMetrics(
         // GL Task 11: nhãn co theo icon, ẩn khi quá nhỏ (chủ dự án, bài kiểm TL1 2026-11-03).
         // - icon (tính với nhãn đầy đủ) >= LABEL_FULL_ICON_DP: y hệt trước đây, labelScale = 1;
         // - nhỏ hơn: tỉ lệ icon / LABEL_FULL_ICON_DP; nếu < LABEL_MIN_SCALE thì ẩn nhãn và để icon lấy chỗ nhãn.
-        // WC W7 (chủ dự án 2026-12-02): chữ nhãn đã nhỏ (9,5 sp) nên KHÔNG co theo icon nữa: còn nhãn thì luôn cỡ đầy đủ (labelScale = 1, khe
+        // WC W7 (chủ dự án 2026-12-02): chữ nhãn đã nhỏ nên KHÔNG co theo icon nữa: còn nhãn thì luôn cỡ đầy đủ (labelScale = 1, khe
         // và chiều cao nhãn đầy đủ, icon = cỡ tính với nhãn đầy đủ). Trước W7: labelScale = tỉ lệ trên, chữ / khe co theo và icon tính lại.
         var effectiveShowLabels = showLabels
         val labelScale = 1f // WC W7: nhãn không co nữa; giữ trường Cells.labelScale để nơi vẽ không phải đổi

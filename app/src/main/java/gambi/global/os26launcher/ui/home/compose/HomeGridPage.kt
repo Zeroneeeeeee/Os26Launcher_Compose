@@ -398,7 +398,7 @@ internal fun HomeAppCell(
 /**
  * Nhãn dưới icon: trắng, bóng đen ~60 %, một dòng có "…". Polish 2026-11-19: cỡ chữ = `cells.labelTextSp` (GridMetrics.IconSizing) × labelScale
  * (GL Task 11) và rộng bằng cạnh ICON (trước: cả bề ngang ô), như `IconCellView.labelWidthPx`. WC W7 (chủ dự án 2026-12-02): font SF Pro Display
- * (trước: font hệ thống), cỡ 7,5 sp ở `GridMetrics.IconSizing.DEFAULT`, labelScale luôn 1.
+ * (trước: font hệ thống), cỡ ở `GridMetrics.IconSizing.DEFAULT`, labelScale luôn 1.
  */
 @Composable
 private fun HomeLabel(text: String, cells: GridMetrics.Cells, modifier: Modifier = Modifier) {

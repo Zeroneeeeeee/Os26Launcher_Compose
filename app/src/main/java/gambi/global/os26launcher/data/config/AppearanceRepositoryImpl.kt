@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import gambi.global.os26launcher.core.wallpaper.WallpaperPresets
 import gambi.global.os26launcher.domain.config.AppearanceConfig
 import gambi.global.os26launcher.domain.config.AppearanceRepository
 import gambi.global.os26launcher.domain.config.SurfaceTone
@@ -43,7 +44,7 @@ class AppearanceRepositoryImpl @Inject constructor(
         return AppearanceConfig(
             wallpaperKind = enumFromName(p[K.WALLPAPER_KIND], d.wallpaperKind),
             wallpaperColor = p[K.WALLPAPER_COLOR] ?: d.wallpaperColor,
-            wallpaperPreset = p[K.WALLPAPER_PRESET]?.takeIf { it.isNotBlank() }, // WI
+            wallpaperPreset = WallpaperPresets.migrateId(p[K.WALLPAPER_PRESET]?.takeIf { it.isNotBlank() }), // WI
             pickedImageName = p[K.PICKED_IMAGE_NAME]?.takeIf { it.isNotBlank() }, // P3-2
             // Không valueOf: tên lạ (bản cũ đổi tên) rơi về mặc định thay vì crash cả Flow.
             iconStyle = IconStyle.fromName(p[K.ICON_STYLE]),

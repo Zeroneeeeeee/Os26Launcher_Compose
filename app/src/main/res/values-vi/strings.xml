@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">OS26 Launcher</string>
+    <string name="app_name">OS27 Launcher</string>
 
     <string name="app_launch_failed">Không mở được %1$s. App có thể vừa bị gỡ.</string>
     <string name="home_set_default_failed">Không mở được màn chọn launcher mặc định</string>
@@ -258,8 +258,8 @@
     <string name="settings_search_contacts">Tìm trong danh bạ</string>
     <string name="settings_search_contacts_description">Tắt chỉ ẩn danh bạ khỏi tìm kiếm, không thu hồi quyền của Android.</string>
 
-    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định (ảnh iOS 27 chỉ để thử, xóa trước bản cửa hàng) -->
-    <string name="settings_backdrop_default">Mặc định (iOS 27, bản thử)</string>
+    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định -->
+    <string name="settings_backdrop_default">Ảnh mặc định</string>
 
     <!-- G3e: widget thời tiết (khối weather_) -->
     <string name="weather_name">Thời tiết</string>
@@ -296,7 +296,7 @@
     <string name="weather_sheet_hi_lo_note">Cao/thấp là trong 24 giờ tới, không phải cả ngày.</string>
 
     <!-- G3d: Trung tâm điều khiển (khối cc_) -->
-    <string name="cc_service_label">Trung tâm điều khiển của OS26 Launcher</string>
+    <string name="cc_service_label">Trung tâm điều khiển của OS27 Launcher</string>
     <string name="cc_title">Trung tâm điều khiển</string>
     <string name="cc_state_on">Bật</string>
     <string name="cc_state_off">Tắt</string>
@@ -419,7 +419,7 @@
     <string name="settings_hub_language">Ngôn ngữ</string>
     <string name="settings_hub_weather">Thời tiết</string>
     <string name="settings_hub_location">Vị trí</string>
-    <string name="settings_hub_glass">Liquid Glass</string>
+    <string name="settings_hub_glass">Hiệu ứng kính</string>
     <string name="settings_hub_wallpaper">Hình nền</string>
     <string name="settings_hub_icon_set">Bộ biểu tượng</string>
     <string name="settings_hub_swipe">Lướt màn hình</string>
@@ -605,7 +605,7 @@
     <string name="onboarding_set_default">Đặt làm mặc định</string>
     <string name="onboarding_later">Để sau</string>
     <string name="onboarding_go_home">Về màn hình chính</string>
-    <string name="onboarding_welcome_title">Giao diện kính lỏng cho điện thoại của bạn</string>
+    <string name="onboarding_welcome_title">Giao diện kính cho điện thoại của bạn</string>
     <string name="onboarding_welcome_subtitle">Biểu tượng trong suốt, hình nền sống động và hiệu ứng mượt mà — chỉ vài bước để bắt đầu.</string>
     <string name="onboarding_icon_style_title">Chọn kiểu icon</string>
     <string name="onboarding_icon_style_subtitle">Bạn có thể đổi lại bất cứ lúc nào trong Cài đặt.</string>
@@ -725,10 +725,10 @@
     <string name="today_widget_remove_message">Tiện ích sẽ bị xoá khỏi màn Hôm nay. Bạn có thể thêm lại bằng nút +.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_ios27_1">Vàng kim</string>
-    <string name="wallpaper_preset_ios27_2">Nửa đêm</string>
-    <string name="wallpaper_preset_ios27_3">Xanh trời</string>
-    <string name="wallpaper_preset_ios27_4">Hồng</string>
+    <string name="wallpaper_preset_os27_1">Vàng kim</string>
+    <string name="wallpaper_preset_os27_2">Nửa đêm</string>
+    <string name="wallpaper_preset_os27_3">Xanh trời</string>
+    <string name="wallpaper_preset_os27_4">Hồng</string>
     <string name="wallpaper_preset_lake">Hồ nước</string>
     <string name="wallpaper_preset_blue_wave">Sóng xanh</string>
     <string name="wallpaper_preset_red">Đỏ</string>

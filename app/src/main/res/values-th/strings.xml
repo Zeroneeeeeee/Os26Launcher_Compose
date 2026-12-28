@@ -1,6 +1,6 @@
 <resources>
     <!-- LG: bản dịch máy (Claude, 2026-11-18), chưa có người bản ngữ duyệt. -->
-    <string name="app_name">OS26 Launcher</string>
+    <string name="app_name">OS27 Launcher</string>
 
     <string name="app_launch_failed">เปิด %1$s ไม่ได้ แอปอาจเพิ่งถูกถอนการติดตั้ง</string>
     <string name="home_set_default_failed">เปิดหน้าเลือกตัวเรียกใช้งานเริ่มต้นไม่ได้</string>
@@ -259,8 +259,8 @@
     <string name="settings_search_contacts">ค้นหาในรายชื่อติดต่อ</string>
     <string name="settings_search_contacts_description">การปิดจะซ่อนรายชื่อติดต่อจากการค้นหาเท่านั้น ไม่ได้เพิกถอนสิทธิ์ของ Android</string>
 
-    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định (ảnh iOS 27 chỉ để thử, xóa trước bản cửa hàng) -->
-    <string name="settings_backdrop_default">ค่าเริ่มต้น (iOS 27 รูปทดสอบ)</string>
+    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định -->
+    <string name="settings_backdrop_default">รูปเริ่มต้น</string>
 
     <!-- G3e: widget thời tiết (khối weather_) -->
     <string name="weather_name">สภาพอากาศ</string>
@@ -297,7 +297,7 @@
     <string name="weather_sheet_hi_lo_note">สูงสุด/ต่ำสุดเป็นของ 24 ชั่วโมงข้างหน้า ไม่ใช่ทั้งวัน</string>
 
     <!-- G3d: Trung tâm điều khiển (khối cc_) -->
-    <string name="cc_service_label">ศูนย์ควบคุมของ OS26 Launcher</string>
+    <string name="cc_service_label">ศูนย์ควบคุมของ OS27 Launcher</string>
     <string name="cc_title">ศูนย์ควบคุม</string>
     <string name="cc_state_on">เปิด</string>
     <string name="cc_state_off">ปิด</string>
@@ -420,7 +420,7 @@
     <string name="settings_hub_language">ภาษา</string>
     <string name="settings_hub_weather">สภาพอากาศ</string>
     <string name="settings_hub_location">ตำแหน่ง</string>
-    <string name="settings_hub_glass">Liquid Glass</string>
+    <string name="settings_hub_glass">เอฟเฟกต์กระจก</string>
     <string name="settings_hub_wallpaper">วอลเปเปอร์</string>
     <string name="settings_hub_icon_set">ชุดไอคอน</string>
     <string name="settings_hub_swipe">การเลื่อนหน้า</string>
@@ -606,7 +606,7 @@
     <string name="onboarding_set_default">ตั้งเป็นค่าเริ่มต้น</string>
     <string name="onboarding_later">ไว้ทีหลัง</string>
     <string name="onboarding_go_home">ไปที่หน้าจอหลัก</string>
-    <string name="onboarding_welcome_title">ดีไซน์กระจกเหลวสำหรับโทรศัพท์ของคุณ</string>
+    <string name="onboarding_welcome_title">ดีไซน์กระจกสำหรับโทรศัพท์ของคุณ</string>
     <string name="onboarding_welcome_subtitle">ไอคอนโปร่งใส วอลเปเปอร์มีชีวิตชีวา และเอฟเฟกต์ลื่นไหล — แค่ไม่กี่ขั้นตอนก็เริ่มได้</string>
     <string name="onboarding_icon_style_title">เลือกสไตล์ไอคอน</string>
     <string name="onboarding_icon_style_subtitle">คุณเปลี่ยนได้ทุกเมื่อในการตั้งค่า</string>
@@ -726,10 +726,10 @@
     <string name="today_widget_remove_message">วิดเจ็ตจะถูกลบออกจากหน้าวันนี้ คุณเพิ่มกลับได้ด้วยปุ่ม +</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_ios27_1">ทอง</string>
-    <string name="wallpaper_preset_ios27_2">เที่ยงคืน</string>
-    <string name="wallpaper_preset_ios27_3">ฟ้าคราม</string>
-    <string name="wallpaper_preset_ios27_4">ชมพูกุหลาบ</string>
+    <string name="wallpaper_preset_os27_1">ทอง</string>
+    <string name="wallpaper_preset_os27_2">เที่ยงคืน</string>
+    <string name="wallpaper_preset_os27_3">ฟ้าคราม</string>
+    <string name="wallpaper_preset_os27_4">ชมพูกุหลาบ</string>
     <string name="wallpaper_preset_lake">ทะเลสาบ</string>
     <string name="wallpaper_preset_blue_wave">คลื่นสีน้ำเงิน</string>
     <string name="wallpaper_preset_red">สีแดง</string>

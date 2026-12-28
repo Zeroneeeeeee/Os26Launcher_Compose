@@ -13,6 +13,7 @@ import dagger.hilt.components.SingletonComponent
 import gambi.global.os26launcher.R
 import gambi.global.os26launcher.core.designsystem.DsTileColor
 import gambi.global.os26launcher.domain.controlcenter.ControlCenterPrefsRepository
+import gambi.global.os26launcher.domain.model.controlcenter.ControlCenterConfig
 import gambi.global.os26launcher.ui.controlcenter.ControlCenterSettingsActivity
 import gambi.global.os26launcher.ui.language.AppLanguages
 
@@ -62,7 +63,7 @@ object SettingsHubLayout {
                     "hub_glass",
                     R.string.settings_hub_glass,
                     HubTarget.External(GlassTuningActivity::class.java),
-                    tile(R.drawable.ds_ic_liquid_glass, DsTileColor.VIOLET)
+                    tile(R.drawable.ds_ic_glass_effect, DsTileColor.VIOLET)
                 ),
                 screen(SettingsScreenId.WALLPAPER, R.string.settings_hub_wallpaper, tile(R.drawable.ds_ic_wallpaper, DsTileColor.PINK)),
                 screen(SettingsScreenId.ICON_SET, R.string.settings_hub_icon_set, tile(R.drawable.ds_ic_icon_pack, DsTileColor.ORANGE))
@@ -76,12 +77,13 @@ object SettingsHubLayout {
                 screen(SettingsScreenId.BADGES, R.string.settings_hub_badges, tile(R.drawable.ds_ic_badge, DsTileColor.RED))
             )
         ),
-        HubGroup(
-            "transitions", R.string.settings_hub_group_transitions, listOf(
-                // P3-1 (2026-11-20): bỏ hàng "Hiệu ứng ứng dụng" (4.2), chủ dự án quyết định không làm.
-                screen(SettingsScreenId.TRANSITIONS, R.string.settings_hub_transitions, tile(R.drawable.ds_ic_transition, DsTileColor.VIOLET))
-            )
-        ),
+        // 2026-12-28 (chủ dự án): tạm ẩn mục "Hiệu ứng chuyển cảnh"; nhóm chỉ có một mục nên ẩn cả nhóm. Bật lại: bỏ comment.
+//        HubGroup(
+//            "transitions", R.string.settings_hub_group_transitions, listOf(
+//                // P3-1 (2026-11-20): bỏ hàng "Hiệu ứng ứng dụng" (4.2), chủ dự án quyết định không làm.
+//                screen(SettingsScreenId.TRANSITIONS, R.string.settings_hub_transitions, tile(R.drawable.ds_ic_transition, DsTileColor.VIOLET))
+//            )
+//        ),
         HubGroup(
             "icons", R.string.settings_hub_group_icons, listOf(
                 // HL-1: 5.1 là màn Cài đặt (id "hub_hidden_apps" = HIDDEN_APPS_ID), thay AppLibraryActivity.
@@ -146,10 +148,11 @@ class SettingsHubScreen(private val ctx: SettingsScreenContext) : SettingsScreen
     // HC Task 1: trạng thái mặc định lần dựng trước (null = chưa dựng) để biết lúc Chưa → Đã.
     private var lastDefault: Boolean? = null
 
-    /** AB4: mục "Tải ứng dụng khác" ẩn hẳn (không mờ) khi `about_more_apps_enabled` = false. */
+    /** AB4: mục "Tải ứng dụng khác" ẩn hẳn (không mờ) khi `about_more_apps_enabled` = false. Trung tâm điều khiển ẩn theo cờ (2026-12-28). */
     private fun isHiddenByConfig(entry: HubEntry): Boolean =
-        entry.target == HubTarget.Screen(SettingsScreenId.MORE_APPS) &&
-            !activity.resources.getBoolean(R.bool.about_more_apps_enabled)
+        (entry.id == CONTROL_CENTER_ID && !ControlCenterConfig.FEATURE_ENABLED) ||
+            (entry.target == HubTarget.Screen(SettingsScreenId.MORE_APPS) &&
+                !activity.resources.getBoolean(R.bool.about_more_apps_enabled))
 
     override fun rows(state: SettingsUiState): List<SettingsRow> {
         val rows = ArrayList<SettingsRow>()

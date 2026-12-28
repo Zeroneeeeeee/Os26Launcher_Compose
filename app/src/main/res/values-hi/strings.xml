@@ -1,6 +1,6 @@
 <resources>
     <!-- LG: bản dịch máy (Claude, 2026-11-18), chưa có người bản ngữ duyệt. -->
-    <string name="app_name">OS26 Launcher</string>
+    <string name="app_name">OS27 Launcher</string>
 
     <string name="app_launch_failed">%1$s नहीं खुल सका। हो सकता है ऐप अभी-अभी अनइंस्टॉल हुआ हो।</string>
     <string name="home_set_default_failed">डिफ़ॉल्ट लॉन्चर चुनने की स्क्रीन नहीं खुल सकी</string>
@@ -262,8 +262,8 @@
     <string name="settings_search_contacts">संपर्कों में खोजें</string>
     <string name="settings_search_contacts_description">बंद करने पर संपर्क सिर्फ़ खोज से छिपते हैं। Android की अनुमति वापस नहीं ली जाती।</string>
 
-    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định (ảnh iOS 27 chỉ để thử, xóa trước bản cửa hàng) -->
-    <string name="settings_backdrop_default">डिफ़ॉल्ट (iOS 27, टेस्ट इमेज)</string>
+    <!-- WP: nhãn dòng Ảnh nền khi dùng ảnh mặc định -->
+    <string name="settings_backdrop_default">डिफ़ॉल्ट इमेज</string>
 
     <!-- G3e: widget thời tiết (khối weather_) -->
     <string name="weather_name">मौसम</string>
@@ -300,7 +300,7 @@
     <string name="weather_sheet_hi_lo_note">अधिकतम/न्यूनतम अगले 24 घंटे के हैं, पूरे दिन के नहीं।</string>
 
     <!-- G3d: Trung tâm điều khiển (khối cc_) -->
-    <string name="cc_service_label">OS26 Launcher का कंट्रोल सेंटर</string>
+    <string name="cc_service_label">OS27 Launcher का कंट्रोल सेंटर</string>
     <string name="cc_title">कंट्रोल सेंटर</string>
     <string name="cc_state_on">चालू</string>
     <string name="cc_state_off">बंद</string>
@@ -423,7 +423,7 @@
     <string name="settings_hub_language">भाषा</string>
     <string name="settings_hub_weather">मौसम</string>
     <string name="settings_hub_location">जगह</string>
-    <string name="settings_hub_glass">Liquid Glass</string>
+    <string name="settings_hub_glass">ग्लास इफ़ेक्ट</string>
     <string name="settings_hub_wallpaper">वॉलपेपर</string>
     <string name="settings_hub_icon_set">आइकॉन</string>
     <string name="settings_hub_swipe">पेज स्क्रोल करना</string>
@@ -610,7 +610,7 @@
     <string name="onboarding_set_default">डिफ़ॉल्ट बनाएं</string>
     <string name="onboarding_later">बाद में</string>
     <string name="onboarding_go_home">होम स्क्रीन पर जाएं</string>
-    <string name="onboarding_welcome_title">आपके फ़ोन के लिए लिक्विड ग्लास का रूप</string>
+    <string name="onboarding_welcome_title">आपके फ़ोन के लिए ग्लास का रूप</string>
     <string name="onboarding_welcome_subtitle">पारदर्शी आइकॉन, जीवंत वॉलपेपर और स्मूद इफ़ेक्ट — शुरू करने के लिए बस कुछ कदम।</string>
     <string name="onboarding_icon_style_title">आइकन शैली चुनें</string>
     <string name="onboarding_icon_style_subtitle">आप इसे सेटिंग में कभी भी बदल सकते हैं।</string>
@@ -730,10 +730,10 @@
     <string name="today_widget_remove_message">विजेट आज के दृश्य से हटा दिया जाएगा। आप इसे + बटन से फिर से जोड़ सकते हैं।</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_ios27_1">सुनहरा</string>
-    <string name="wallpaper_preset_ios27_2">आधी रात</string>
-    <string name="wallpaper_preset_ios27_3">आसमानी नीला</string>
-    <string name="wallpaper_preset_ios27_4">गुलाबी</string>
+    <string name="wallpaper_preset_os27_1">सुनहरा</string>
+    <string name="wallpaper_preset_os27_2">आधी रात</string>
+    <string name="wallpaper_preset_os27_3">आसमानी नीला</string>
+    <string name="wallpaper_preset_os27_4">गुलाबी</string>
     <string name="wallpaper_preset_lake">झील</string>
     <string name="wallpaper_preset_blue_wave">नीली लहर</string>
     <string name="wallpaper_preset_red">लाल</string>

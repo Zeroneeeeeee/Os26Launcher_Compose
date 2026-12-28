@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import gambi.global.os26launcher.R
 
 /**
- * OB — năm màn của luồng Onboarding (Figma 0.1–0.5; 0.0 là splash hệ thống, xem theme `Theme.Os26Launcher.Starting`).
+ * OB — năm màn của luồng Onboarding (Figma 0.1–0.5; 0.0 là splash hệ thống, xem theme `Theme.Os27Launcher.Starting`).
  * Mỗi bước khai cấu hình phần CỐ ĐỊNH của [OnboardingActivity] (thanh trên, hàng nút); chỉ phần giữa đổi theo bước.
  * Thứ tự enum = thứ tự màn = chỉ số chấm của `DsStepIndicatorView`.
  */

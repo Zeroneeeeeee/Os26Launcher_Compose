@@ -183,7 +183,8 @@ class ControlCenterService : NotificationListenerService() {
     private fun applyState() {
         val s = scope ?: return
         if (!connected) return
-        val canDraw = permissions.isGranted(ControlPermission.OVERLAY)
+        // 2026-12-28: tính năng đang ẩn thì không vẽ gì, kể cả máy đã bật và cấp quyền từ bản trước (service vẫn chạy để đếm huy hiệu).
+        val canDraw = ControlCenterConfig.FEATURE_ENABLED && permissions.isGranted(ControlPermission.OVERLAY)
         val nowMinutes = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
         val nightShiftActive = canDraw && config.nightShift.activeAt(nowMinutes)
         // Night Shift chạy cả khi dải mép tắt (giống app mẫu: công tắc riêng).

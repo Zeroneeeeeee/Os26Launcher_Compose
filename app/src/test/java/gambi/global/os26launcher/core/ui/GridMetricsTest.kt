@@ -119,10 +119,10 @@ class GridMetricsTest {
 
     @Test
     fun `default sizing uses the larger icon scale and the smaller label`() {
-        // Polish 2026-11-19: icon = 0.96 x cell width, later 1.0. WC W7 (2026-12-02): label 9.5sp (was 12.5sp); label slot 20 x 0.95 = 19 px.
+        // Polish 2026-11-19: icon = 0.96 x cell width, later 1.0. WC W7 (2026-12-02): label 9.5sp (was 12.5sp). 2026-12-28: label 11sp; label slot 20 x 1.1 = 22 px.
         val cells = GridMetrics(4, 6).measure(400, 800, 1f)!!
-        assertEquals(88, cells.iconSize) // min(90, 124 - 19 - 4) = 90 -> rounded down to 88
-        assertEquals(9.5f, cells.labelTextSp, 0f)
+        assertEquals(88, cells.iconSize) // min(90, 124 - 22 - 4) = 90 -> rounded down to 88
+        assertEquals(11f, cells.labelTextSp, 0f)
         assertTrue(cells.showLabels)
     }
 

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import gambi.global.os26launcher.R
 
 /**
- * Kiểu chữ DS cho Compose, đủ 11 kiểu của `res/values/ds_type.xml` (`TextAppearance.Os26.Ds.*`): cỡ, độ đậm, line height lấy đúng
+ * Kiểu chữ DS cho Compose, đủ 11 kiểu của `res/values/ds_type.xml` (`TextAppearance.Os27.Ds.*`): cỡ, độ đậm, line height lấy đúng
  * từ file đó (XML vẫn là nguồn; đổi số ở đó thì sửa cả ở đây). Không đặt màu: nơi dùng tự chọn token `ds_text_*`.
  *
  * - Họ font khai đủ 4 độ đậm và mỗi kiểu ghi `fontWeight`, để "Chữ đậm" của hệ thống làm đậm mọi chữ như iOS (JC, JD D7).

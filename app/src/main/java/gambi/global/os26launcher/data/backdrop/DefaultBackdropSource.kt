@@ -11,7 +11,7 @@ import javax.inject.Singleton
 /**
  * WP: ảnh nền MẶC ĐỊNH khi người dùng chưa chọn ảnh (không có `files/backdrop_image`).
  *
- * WI (2026-11-25): ảnh mặc định là ảnh cài sẵn [WallpaperPresets.DEFAULT_ID] (`wp_ios27_1`), dùng chung cho chế độ sáng lẫn tối.
+ * WI (2026-11-25): ảnh mặc định là ảnh cài sẵn [WallpaperPresets.DEFAULT_ID] (`wp_os27_1`), dùng chung cho chế độ sáng lẫn tối.
  * Hai file thử `default_wallpaper_ios27.jpg` (ảnh iOS 27 của Apple, không giấy phép, bản sáng/tối) đã xóa.
  */
 @Singleton

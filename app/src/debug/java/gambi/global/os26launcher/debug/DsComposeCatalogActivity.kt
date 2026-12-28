@@ -42,6 +42,7 @@ import gambi.global.os26launcher.core.designsystem.compose.DsIconTile
 import gambi.global.os26launcher.core.designsystem.compose.DsScreen
 import gambi.global.os26launcher.core.designsystem.compose.DsSearchField
 import gambi.global.os26launcher.core.designsystem.compose.DsTextStyles
+import gambi.global.os26launcher.core.designsystem.compose.dsBottomInset
 
 /**
  * JD — CHỈ BẢN DEBUG. Catalog design system bằng Compose, đặt cạnh `DsCatalogActivity` (bản View) để so. Mỗi Task của JD thêm phần của
@@ -67,7 +68,8 @@ class DsComposeCatalogActivity : ComponentActivity() {
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(bottom = dsBottomInset()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     TextStylesSection()

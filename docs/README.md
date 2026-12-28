@@ -33,6 +33,7 @@
 | [MultiAgent-Workflow.md](MultiAgent-Workflow.md) | Quy trình nhiều agent song song, ngừng từ 2026-11-16 |
 | [Regression-Report-2026-11-05.md](Regression-Report-2026-11-05.md) | Báo cáo hồi quy repo XML |
 | [knowledgements/](knowledgements/README.md) | Bản giải thích trước khi review của từng mốc, phần lớn thời repo XML |
+| [Changes-2026-12-28.md](Changes-2026-12-28.md) | Đổi tên resource iOS / OS26, bỏ chữ Liquid Glass, tạm ẩn Trung tâm điều khiển |
 | [report/](report/README.md) | Báo cáo rà soát 2026-11-10 và báo cáo sửa FX1–FX8 (repo XML) |
 | `plans/` (phần lịch sử) | Plan chép từ repo XML, xem nhóm "Lịch sử repo XML" trong [plans/README.md](plans/README.md) |
 

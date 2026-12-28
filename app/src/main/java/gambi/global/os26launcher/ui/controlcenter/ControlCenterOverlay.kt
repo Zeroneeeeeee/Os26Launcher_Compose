@@ -361,7 +361,7 @@ internal class ControlCenterOverlay(
             // vùng đó bị hệ thống lấy mất (dải nhận ACTION_CANCEL ngay sau slop). Chừa khe [STATUS_BAR_GESTURE_GAP_DP] dưới thanh.
             val topLimit = statusBarHeight() + (STATUS_BAR_GESTURE_GAP_DP * density).toInt()
             y = if (vertical) maxOf(topLimit, (sh * edgeConfig.offsetFraction).toInt()) else topLimit
-            title = "OS26 Control Center edge"
+            title = "OS27 Control Center edge"
             applyCutoutMode()
         }
     }
@@ -376,7 +376,7 @@ internal class ControlCenterOverlay(
         PixelFormat.TRANSLUCENT
     ).apply {
         gravity = Gravity.TOP or Gravity.START
-        title = "OS26 Control Center"
+        title = "OS27 Control Center"
         applyCutoutMode()
         // Như iOS: nền panel phủ kín cả dải thanh điều hướng (API 30+ cửa sổ overlay mặc định chừa inset hệ thống, để lộ ảnh nền sắc ở đáy).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setFitInsetsTypes(0)

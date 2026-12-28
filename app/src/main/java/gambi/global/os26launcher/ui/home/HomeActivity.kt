@@ -286,7 +286,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.Theme_Os26Launcher)
+        setTheme(R.style.Theme_Os27Launcher)
         super.onCreate(savedInstanceState)
         // Kiểu "dark" = icon thanh hệ thống TRẮNG bất kể sáng/tối (Home luôn trên ảnh nền, như iOS); mặc định `auto` cho icon tối ở chế độ sáng.
         enableEdgeToEdge(

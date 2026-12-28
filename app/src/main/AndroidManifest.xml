@@ -23,31 +23,33 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- 2026-12-28: Trung tâm điều khiển đang ẩn (ControlCenterConfig.FEATURE_ENABLED = false) nên các quyền chỉ nó dùng được comment lại.
+         Bật lại tính năng: bỏ comment các quyền từ đây tới WRITE_SYNC_SETTINGS và đổi cờ thành true. -->
     <!-- G3d: Trung tâm điều khiển toàn hệ thống (plan G3d). Dải mép và panel là cửa sổ TYPE_APPLICATION_OVERLAY: quyền đặc biệt,
          người dùng tự cấp ở màn hệ thống (ControlCenterSettingsActivity mở giúp). -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" /> -->
     <!-- G3d: độ sáng và khóa xoay ghi Settings.System. Quyền đặc biệt (người dùng cấp ở "Sửa đổi cài đặt hệ thống"). -->
-    <uses-permission
+    <!-- <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
-        tools:ignore="ProtectedPermissions" />
+        tools:ignore="ProtectedPermissions" /> -->
     <!-- G3d: ô Wi-Fi. Đọc trạng thái; API < 29 bật/tắt trực tiếp (từ 29 mở Settings.Panel, D5). Quyền thường. -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" /> -->
+    <!-- <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" /> -->
     <!-- G3d: ô Bluetooth (D6). API ≤ 30 dùng hai quyền cũ; API 31-32 bật/tắt trực tiếp cần BLUETOOTH_CONNECT (quyền runtime);
          từ 33 đi qua intent hệ thống. -->
-    <uses-permission
+    <!-- <uses-permission
         android:name="android.permission.BLUETOOTH"
-        android:maxSdkVersion="30" />
-    <uses-permission
+        android:maxSdkVersion="30" /> -->
+    <!-- <uses-permission
         android:name="android.permission.BLUETOOTH_ADMIN"
-        android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+        android:maxSdkVersion="30" /> -->
+    <!-- <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" /> -->
     <!-- G3d: ô Không làm phiền; người dùng còn phải cấp quyền "Không làm phiền" cho app. KHÔNG khai
          REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: chính sách Google Play hạn chế quyền đó (D12), chỉ mở danh sách tối ưu pin. -->
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" /> -->
     <!-- G3d: ô Đồng bộ ở trang Mạng (RE mục 5.1). Quyền thường: đọc/ghi ContentResolver.setMasterSyncAutomatically. -->
-    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
-    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
+    <!-- <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" /> -->
+    <!-- <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" /> -->
 
     <!-- G3c: host widget của app khác. BIND_APPWIDGET là quyền chỉ dành cho hệ thống: ta KHÔNG được cấp thật, chỉ khai để hệ thống cho phép
          luồng "Cho phép / Luôn cho phép" của ACTION_APPWIDGET_BIND (đọc tài liệu trang AppWidgetHost; Task 1 của G3c đo có cần khai hay không). -->
@@ -175,7 +177,7 @@
         android:roundIcon="@mipmap/logo_round"
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
-        android:theme="@style/Theme.Os26Launcher">
+        android:theme="@style/Theme.Os27Launcher">
         <!-- Màn hình chính thật: giữ HOME. Lý do từng thuộc tính: project_structure.md mục 4.
              RR: "nosensor" = hướng tự nhiên của máy, không theo cảm biến, không chịu khóa xoay của người dùng. KHÔNG dùng "locked"
              (ghim góc xoay đang có: về từ game ngang là Home ngang) hay "portrait" (hướng cố định, dễ bị letterbox ở split-screen).
@@ -195,8 +197,8 @@
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="adjustNothing"
             android:enableOnBackInvokedCallback="true"
-            android:theme="@style/Theme.Os26Launcher.Home">
-            <!-- HW (2026-11-26): Theme.Os26Launcher.Home = theme thường + không cửa sổ khởi động (khung tối khi mở từ Cài đặt), xem themes.xml. -->
+            android:theme="@style/Theme.Os27Launcher.Home">
+            <!-- HW (2026-11-26): Theme.Os27Launcher.Home = theme thường + không cửa sổ khởi động (khung tối khi mở từ Cài đặt), xem themes.xml. -->
             <!-- HC Task 2: bỏ LAUNCHER (icon app mở Cài đặt); giữ HOME để vẫn là launcher. Theme thường, không còn theme khởi động: Home
                  không là điểm vào app nữa, theme khởi động làm lóe logo splash mỗi lần mở Home từ "Trải nghiệm"/"Khám phá" (2026-11-18).
                  Splash của app nằm ở LauncherEntryActivity. -->
@@ -213,13 +215,13 @@
             android:name=".ui.onboarding.OnboardingActivity"
             android:exported="false"
             android:screenOrientation="nosensor"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
 
         <!-- M8a Task 3: màn Cài đặt (mở từ HomeActivity edit mode, hoặc từ LauncherEntryActivity khi bấm icon app, HC Task 2). -->
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds"
+            android:theme="@style/Theme.Os27Launcher.Ds"
             android:screenOrientation="nosensor" />
 
         <!-- HC Task 2: điểm vào app từ icon: splash (theme khởi động) rồi mở Cài đặt, đóng ngay. Task riêng để không lẫn với task Home;
@@ -230,7 +232,7 @@
             android:excludeFromRecents="false"
             android:screenOrientation="nosensor"
             android:taskAffinity="gambi.global.os26launcher.settings"
-            android:theme="@style/Theme.Os26Launcher.Starting">
+            android:theme="@style/Theme.Os27Launcher.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -274,27 +276,27 @@
         <activity
             android:name=".ui.controlcenter.ControlCenterSettingsActivity"
             android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
 
         <!-- G3d: màn con của cài đặt Trung tâm điều khiển (RE mục 5.4). -->
         <activity
             android:name=".ui.controlcenter.CustomizeTilesActivity"
             android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
         <activity
             android:name=".ui.controlcenter.EdgeSettingsActivity"
             android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
         <activity
             android:name=".ui.controlcenter.NightShiftSettingsActivity"
             android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
 
         <!-- GT: màn Tinh chỉnh kính, chỉ mở từ SettingsActivity. -->
         <activity
             android:name=".ui.settings.GlassTuningActivity"
             android:exported="false"
-            android:theme="@style/Theme.Os26Launcher.Ds" />
+            android:theme="@style/Theme.Os27Launcher.Ds" />
 
         <!-- LG: API < 33 AppCompat tự lưu ngôn ngữ app (setApplicationLocales) và áp lại khi mở Activity. API 33+ hệ thống lo. -->
         <service

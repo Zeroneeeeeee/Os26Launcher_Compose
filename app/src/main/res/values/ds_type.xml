@@ -10,7 +10,7 @@
     <!-- 16sp / 700, Figma Heading/Card -->
 
     <!-- 14sp / 400, Figma Body/Default -->
-    <style name="TextAppearance.Os26.Ds.Body" parent="TextAppearance.AppCompat.Body1">
+    <style name="TextAppearance.Os27.Ds.Body" parent="TextAppearance.AppCompat.Body1">
         <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="android:textStyle">normal</item>

@@ -1,31 +1,31 @@
 <resources>
     <!-- Base application theme. -->
-    <style name="Base.Theme.Os26Launcher" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="Base.Theme.Os27Launcher" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
-    <style name="Theme.Os26Launcher" parent="Base.Theme.Os26Launcher" />
+    <style name="Theme.Os27Launcher" parent="Base.Theme.Os27Launcher" />
 
     <!-- HW: theme của HomeActivity (manifest). Không cửa sổ khởi động: mở từ Cài đặt ("Trải nghiệm"/"Khám phá") hệ thống chèn cửa sổ
          khởi động màu nền tối tới khi Home vẽ khung đầu (đo A17 2026-11-26: ~150 ms bản perf, ~600 ms bản debug) = "đen màn". Tắt thì
          Cài đặt còn trên màn tới khi Home vẽ xong rồi mới chuyển. Hệ thống vẫn bỏ qua cờ này khi mở từ launcher / Gần đây. -->
-    <style name="Theme.Os26Launcher.Home" parent="Theme.Os26Launcher">
+    <style name="Theme.Os27Launcher.Home" parent="Theme.Os27Launcher">
         <item name="android:windowDisablePreview">true</item>
     </style>
 
     <!-- OB 0.0: splash khởi động của LauncherEntryActivity (manifest), dùng androidx.core:core-splashscreen nên API 26+ cùng một kiểu:
          nền ds_bg_base + logo app (adaptive icon @mipmap/logo, hệ thống/thư viện cắt theo hình icon). LauncherEntryActivity gọi
          installSplashScreen() trước super.onCreate; xong splash, thư viện đổi sang postSplashScreenTheme. -->
-    <style name="Base.Theme.Os26Launcher.Starting" parent="Theme.SplashScreen">
+    <style name="Base.Theme.Os27Launcher.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ds_bg_base</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/logo</item>
-        <item name="postSplashScreenTheme">@style/Theme.Os26Launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.Os27Launcher</item>
         <!-- Thanh hệ thống cùng màu nền splash, icon thanh màu sáng. -->
         <item name="android:statusBarColor">@color/ds_bg_base</item>
         <item name="android:navigationBarColor">@color/ds_bg_base</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="Theme.Os26Launcher.Starting" parent="Base.Theme.Os26Launcher.Starting" />
+    <style name="Theme.Os27Launcher.Starting" parent="Base.Theme.Os27Launcher.Starting" />
 </resources>

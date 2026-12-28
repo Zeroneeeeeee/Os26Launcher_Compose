@@ -398,7 +398,7 @@ internal class HomeWidgetPicker(
             WidgetKind.PHOTO -> Box(modifier.aspectRatio(ratio)) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     Image(
-                        // WC W3 (chủ dự án 2026-12-02): ảnh mặc định cắt từ wp_night_street, bản theo cỡ (trước: wp_ios27_1_thumb, WI).
+                        // WC W3 (chủ dự án 2026-12-02): ảnh mặc định cắt từ wp_night_street, bản theo cỡ (trước: wp_os27_1_thumb, WI).
                         painterResource(if (size.spanX >= 4) R.drawable.ph_default_wide else R.drawable.ph_default_square),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,

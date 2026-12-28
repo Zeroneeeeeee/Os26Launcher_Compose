@@ -16,6 +16,12 @@ data class ControlCenterConfig(
     val nightShift: NightShiftConfig = NightShiftConfig()
 ) {
     companion object {
+        /**
+         * 2026-12-28 (chủ dự án): tạm ẩn Trung tâm điều khiển (hàng ở Cài đặt, dải mép, panel, Night Shift). Bật lại = true VÀ bỏ comment
+         * các quyền tương ứng trong AndroidManifest.xml.
+         */
+        const val FEATURE_ENABLED = false
+
         /** Tối đa 12 ô, 4 ô một hàng (RE mục 5.1). */
         const val MAX_TILES = 12
 

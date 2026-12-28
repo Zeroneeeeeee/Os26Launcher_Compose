@@ -543,7 +543,7 @@ private fun DonePage(ui: OnboardingUi, onJump: (OnboardingStep) -> Unit) {
         Subtitle(stringResource(R.string.onboarding_done_subtitle), center = true)
         DsCardGroup(Modifier.padding(top = 20.dp)) {
             row(iconStyleTitle, { onJump(OnboardingStep.ICON_STYLE) },
-                leading = { DsIconTile(R.drawable.ds_ic_liquid_glass, DsTileColor.VIOLET) }, trailing = DsRowTrailing.Value(iconStyle))
+                leading = { DsIconTile(R.drawable.ds_ic_glass_effect, DsTileColor.VIOLET) }, trailing = DsRowTrailing.Value(iconStyle))
             row(wallpaperTitle, { onJump(OnboardingStep.WALLPAPER) },
                 leading = { DsIconTile(R.drawable.ds_ic_wallpaper, DsTileColor.PINK) }, trailing = DsRowTrailing.Value(wallpaper))
             row(homeTitle, { onJump(OnboardingStep.DEFAULT_LAUNCHER) },
