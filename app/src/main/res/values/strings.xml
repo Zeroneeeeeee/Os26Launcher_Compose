@@ -487,16 +487,16 @@
     <string name="wallpaper_color_confirm_message">The Home Screen will use this wallpaper.</string>
     <string name="wallpaper_color_confirm_ok">Confirm</string>
     <!-- WI: tên 5 hình nền cài sẵn (ảnh thử, xem plan WI) ở 0.3 và 2.2; nút ngắn của hộp hỏi đặt mặc định khi về Home. -->
-    <string name="wallpaper_preset_os27_1">Gold</string>
-    <string name="wallpaper_preset_os27_2">Midnight</string>
-    <string name="wallpaper_preset_os27_3">Sky blue</string>
-    <string name="wallpaper_preset_os27_4">Rose</string>
-    <string name="wallpaper_preset_lake">Lake</string>
-    <string name="wallpaper_preset_blue_wave">Blue wave</string>
-    <string name="wallpaper_preset_red">Red</string>
-    <string name="wallpaper_preset_sunset">Sunset</string>
-    <string name="wallpaper_preset_silk">Silk</string>
-    <string name="wallpaper_preset_night_street">Night street</string>
+    <string name="wallpaper_preset_coral">Coral</string>
+    <string name="wallpaper_preset_twilight">Twilight</string>
+    <string name="wallpaper_preset_tropical">Tropical</string>
+    <string name="wallpaper_preset_ocean">Ocean</string>
+    <string name="wallpaper_preset_crystal">Crystal</string>
+    <string name="wallpaper_preset_glass">Glass</string>
+    <string name="wallpaper_preset_ice">Ice</string>
+    <string name="wallpaper_preset_lilac">Lilac</string>
+    <string name="wallpaper_preset_aurora">Aurora</string>
+    <string name="wallpaper_preset_forest">Forest</string>
     <string name="default_prompt_set">Set now</string>
     <!-- RS Task 8: giờ minh họa trên ô ảnh nền (Figma 2.2). -->
     <string name="wallpaper_tile_clock" translatable="false">9:41</string>

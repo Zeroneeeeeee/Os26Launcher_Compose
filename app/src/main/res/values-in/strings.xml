@@ -726,16 +726,16 @@
     <string name="today_widget_remove_message">Widget akan dihapus dari Hari Ini. Anda dapat menambahkannya lagi dengan tombol +.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_os27_1">Emas</string>
-    <string name="wallpaper_preset_os27_2">Tengah malam</string>
-    <string name="wallpaper_preset_os27_3">Biru langit</string>
-    <string name="wallpaper_preset_os27_4">Mawar</string>
-    <string name="wallpaper_preset_lake">Danau</string>
-    <string name="wallpaper_preset_blue_wave">Gelombang biru</string>
-    <string name="wallpaper_preset_red">Merah</string>
-    <string name="wallpaper_preset_sunset">Matahari terbenam</string>
-    <string name="wallpaper_preset_silk">Sutra</string>
-    <string name="wallpaper_preset_night_street">Jalan malam</string>
+    <string name="wallpaper_preset_coral">Koral</string>
+    <string name="wallpaper_preset_twilight">Senja</string>
+    <string name="wallpaper_preset_tropical">Tropis</string>
+    <string name="wallpaper_preset_ocean">Samudra</string>
+    <string name="wallpaper_preset_crystal">Kristal</string>
+    <string name="wallpaper_preset_glass">Kaca</string>
+    <string name="wallpaper_preset_ice">Es</string>
+    <string name="wallpaper_preset_lilac">Lila</string>
+    <string name="wallpaper_preset_aurora">Aurora</string>
+    <string name="wallpaper_preset_forest">Hutan</string>
     <string name="ds_step_indicator_desc">Langkah %1$d dari %2$d</string>
     <string name="wallpaper_target_sheet_title">Atur wallpaper untuk</string> <!-- P3-2: Figma 2.2 popup 302:2090 -->
     <string name="settings_search_recent_apps">Aplikasi terbaru</string>

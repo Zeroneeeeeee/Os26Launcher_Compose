@@ -730,16 +730,16 @@
     <string name="today_widget_remove_message">विजेट आज के दृश्य से हटा दिया जाएगा। आप इसे + बटन से फिर से जोड़ सकते हैं।</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_os27_1">सुनहरा</string>
-    <string name="wallpaper_preset_os27_2">आधी रात</string>
-    <string name="wallpaper_preset_os27_3">आसमानी नीला</string>
-    <string name="wallpaper_preset_os27_4">गुलाबी</string>
-    <string name="wallpaper_preset_lake">झील</string>
-    <string name="wallpaper_preset_blue_wave">नीली लहर</string>
-    <string name="wallpaper_preset_red">लाल</string>
-    <string name="wallpaper_preset_sunset">सूर्यास्त</string>
-    <string name="wallpaper_preset_silk">रेशम</string>
-    <string name="wallpaper_preset_night_street">रात की गली</string>
+    <string name="wallpaper_preset_coral">मूंगा</string>
+    <string name="wallpaper_preset_twilight">सांझ</string>
+    <string name="wallpaper_preset_tropical">उष्णकटिबंधीय</string>
+    <string name="wallpaper_preset_ocean">महासागर</string>
+    <string name="wallpaper_preset_crystal">क्रिस्टल</string>
+    <string name="wallpaper_preset_glass">कांच</string>
+    <string name="wallpaper_preset_ice">बर्फ़</string>
+    <string name="wallpaper_preset_lilac">बकाइन</string>
+    <string name="wallpaper_preset_aurora">ऑरोरा</string>
+    <string name="wallpaper_preset_forest">जंगल</string>
     <string name="ds_step_indicator_desc">%2$d में से चरण %1$d</string>
     <string name="wallpaper_target_sheet_title">वॉलपेपर यहाँ सेट करें</string> <!-- P3-2: Figma 2.2 popup 302:2090 -->
     <string name="settings_search_recent_apps">हाल के ऐप्स</string>

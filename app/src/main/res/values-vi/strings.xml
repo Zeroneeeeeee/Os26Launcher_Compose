@@ -725,16 +725,16 @@
     <string name="today_widget_remove_message">Tiện ích sẽ bị xoá khỏi màn Hôm nay. Bạn có thể thêm lại bằng nút +.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_os27_1">Vàng kim</string>
-    <string name="wallpaper_preset_os27_2">Nửa đêm</string>
-    <string name="wallpaper_preset_os27_3">Xanh trời</string>
-    <string name="wallpaper_preset_os27_4">Hồng</string>
-    <string name="wallpaper_preset_lake">Hồ nước</string>
-    <string name="wallpaper_preset_blue_wave">Sóng xanh</string>
-    <string name="wallpaper_preset_red">Đỏ</string>
-    <string name="wallpaper_preset_sunset">Hoàng hôn</string>
-    <string name="wallpaper_preset_silk">Lụa</string>
-    <string name="wallpaper_preset_night_street">Phố đêm</string>
+    <string name="wallpaper_preset_coral">San hô</string>
+    <string name="wallpaper_preset_twilight">Chạng vạng</string>
+    <string name="wallpaper_preset_tropical">Nhiệt đới</string>
+    <string name="wallpaper_preset_ocean">Đại dương</string>
+    <string name="wallpaper_preset_crystal">Pha lê</string>
+    <string name="wallpaper_preset_glass">Thủy tinh</string>
+    <string name="wallpaper_preset_ice">Băng</string>
+    <string name="wallpaper_preset_lilac">Tử đinh hương</string>
+    <string name="wallpaper_preset_aurora">Cực quang</string>
+    <string name="wallpaper_preset_forest">Rừng xanh</string>
     <string name="ds_step_indicator_desc">Bước %1$d trên %2$d</string>
     <string name="wallpaper_target_sheet_title">Đặt hình nền cho</string> <!-- P3-2: Figma 2.2 popup 302:2090 -->
     <string name="settings_search_recent_apps">App gần đây</string>

@@ -22,26 +22,28 @@ data class WallpaperPreset(
  * (`wi_wallpaper_1..5`, đã xóa). Id `wi_*` cũ không còn: người đã chọn ảnh cũ rơi về như AUTO ([of] trả null).
  * WI (2026-11-25): thêm 4 ảnh iOS 27 (`wp_os27_1..4`, 1320 × 2868) lên ĐẦU danh sách; ô đầu ([DEFAULT_ID]) là ô chọn sẵn ở 0.3 và
  * cũng là ảnh mặc định khi chưa chọn gì (`DefaultBackdropSource`).
+ * 2026-12-28: 4 ảnh iOS 27 đó đã xóa, thay bằng 10 ảnh của chủ dự án (`wp_coral` … `wp_forest`, khoảng 900 × 2000) và 6 ảnh của bản thiết kế cũng đã bỏ.
  */
 object WallpaperPresets {
     /** WI: id ảnh cài sẵn mặc định (lần chạy đầu / chưa chọn). Phải là phần tử đầu của [list]. */
-    const val DEFAULT_ID = "wp_os27_1"
+    const val DEFAULT_ID = "wp_coral"
 
     val list: List<WallpaperPreset> = listOf(
-        WallpaperPreset("wp_os27_1", R.string.wallpaper_preset_os27_1, R.drawable.wp_os27_1, R.drawable.wp_os27_1_thumb),
-        WallpaperPreset("wp_os27_2", R.string.wallpaper_preset_os27_2, R.drawable.wp_os27_2, R.drawable.wp_os27_2_thumb),
-        WallpaperPreset("wp_os27_3", R.string.wallpaper_preset_os27_3, R.drawable.wp_os27_3, R.drawable.wp_os27_3_thumb),
-        WallpaperPreset("wp_os27_4", R.string.wallpaper_preset_os27_4, R.drawable.wp_os27_4, R.drawable.wp_os27_4_thumb),
-        WallpaperPreset("wp_lake", R.string.wallpaper_preset_lake, R.drawable.wp_lake, R.drawable.wp_lake_thumb),
-        WallpaperPreset("wp_blue_wave", R.string.wallpaper_preset_blue_wave, R.drawable.wp_blue_wave, R.drawable.wp_blue_wave_thumb),
-        WallpaperPreset("wp_red", R.string.wallpaper_preset_red, R.drawable.wp_red, R.drawable.wp_red_thumb),
-        WallpaperPreset("wp_sunset", R.string.wallpaper_preset_sunset, R.drawable.wp_sunset, R.drawable.wp_sunset_thumb),
-        WallpaperPreset("wp_silk", R.string.wallpaper_preset_silk, R.drawable.wp_silk, R.drawable.wp_silk_thumb),
-        WallpaperPreset("wp_night_street", R.string.wallpaper_preset_night_street, R.drawable.wp_night_street, R.drawable.wp_night_street_thumb)
+        WallpaperPreset("wp_coral", R.string.wallpaper_preset_coral, R.drawable.wp_coral, R.drawable.wp_coral_thumb),
+        WallpaperPreset("wp_twilight", R.string.wallpaper_preset_twilight, R.drawable.wp_twilight, R.drawable.wp_twilight_thumb),
+        WallpaperPreset("wp_tropical", R.string.wallpaper_preset_tropical, R.drawable.wp_tropical, R.drawable.wp_tropical_thumb),
+        WallpaperPreset("wp_ocean", R.string.wallpaper_preset_ocean, R.drawable.wp_ocean, R.drawable.wp_ocean_thumb),
+        WallpaperPreset("wp_crystal", R.string.wallpaper_preset_crystal, R.drawable.wp_crystal, R.drawable.wp_crystal_thumb),
+        WallpaperPreset("wp_glass", R.string.wallpaper_preset_glass, R.drawable.wp_glass, R.drawable.wp_glass_thumb),
+        WallpaperPreset("wp_ice", R.string.wallpaper_preset_ice, R.drawable.wp_ice, R.drawable.wp_ice_thumb),
+        WallpaperPreset("wp_lilac", R.string.wallpaper_preset_lilac, R.drawable.wp_lilac, R.drawable.wp_lilac_thumb),
+        WallpaperPreset("wp_aurora", R.string.wallpaper_preset_aurora, R.drawable.wp_aurora, R.drawable.wp_aurora_thumb),
+        WallpaperPreset("wp_forest", R.string.wallpaper_preset_forest, R.drawable.wp_forest, R.drawable.wp_forest_thumb)
     )
 
-    /** 2026-12-28: id `wp_ios27_*` đổi tên thành `wp_os27_*`; máy đã lưu id cũ vẫn giữ đúng ảnh đã chọn. */
-    fun migrateId(id: String?): String? = id?.replace("wp_ios27_", "wp_os27_")
+    /** 2026-12-28: các ảnh cài sẵn cũ đã bỏ; máy đã lưu id không còn trong [list] chuyển sang ảnh mặc định. */
+    fun migrateId(id: String?): String? =
+        if (id == null || of(id) != null) id else DEFAULT_ID
 
     /** Hình nền có id [id]; null nếu id lạ (bản cũ đã bỏ ảnh đó) hoặc null. */
     fun of(id: String?): WallpaperPreset? = id?.let { wanted -> list.firstOrNull { it.id == wanted } }

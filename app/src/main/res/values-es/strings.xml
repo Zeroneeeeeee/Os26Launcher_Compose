@@ -734,16 +734,16 @@
     <string name="today_widget_remove_message">El widget se quitará de Hoy. Puedes volver a añadirlo con el botón +.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_os27_1">Dorado</string>
-    <string name="wallpaper_preset_os27_2">Medianoche</string>
-    <string name="wallpaper_preset_os27_3">Azul cielo</string>
-    <string name="wallpaper_preset_os27_4">Rosa</string>
-    <string name="wallpaper_preset_lake">Lago</string>
-    <string name="wallpaper_preset_blue_wave">Ola azul</string>
-    <string name="wallpaper_preset_red">Rojo</string>
-    <string name="wallpaper_preset_sunset">Atardecer</string>
-    <string name="wallpaper_preset_silk">Seda</string>
-    <string name="wallpaper_preset_night_street">Calle nocturna</string>
+    <string name="wallpaper_preset_coral">Coral</string>
+    <string name="wallpaper_preset_twilight">Crepúsculo</string>
+    <string name="wallpaper_preset_tropical">Tropical</string>
+    <string name="wallpaper_preset_ocean">Océano</string>
+    <string name="wallpaper_preset_crystal">Cristal</string>
+    <string name="wallpaper_preset_glass">Vidrio</string>
+    <string name="wallpaper_preset_ice">Hielo</string>
+    <string name="wallpaper_preset_lilac">Lila</string>
+    <string name="wallpaper_preset_aurora">Aurora</string>
+    <string name="wallpaper_preset_forest">Bosque</string>
     <string name="ds_step_indicator_desc">Paso %1$d de %2$d</string>
     <string name="wallpaper_target_sheet_title">Establecer fondo de pantalla para</string> <!-- P3-2: Figma 2.2 popup 302:2090 -->
     <string name="settings_search_recent_apps">Apps recientes</string>

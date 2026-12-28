@@ -56,7 +56,7 @@ class OnboardingViewModel @Inject constructor(
     /** Kiểu icon đang chọn ở 0.2 (chưa chắc đã ghi). */
     val iconStyle: StateFlow<IconStyle> = _iconStyle.asStateFlow()
 
-    private val _swatch = MutableStateFlow(saved.get<Int>(KEY_SWATCH) ?: WallpaperPresets.indexOf(WallpaperPresets.DEFAULT_ID).coerceAtLeast(0)) // WI: mặc định wp_os27_1
+    private val _swatch = MutableStateFlow(saved.get<Int>(KEY_SWATCH) ?: WallpaperPresets.indexOf(WallpaperPresets.DEFAULT_ID).coerceAtLeast(0)) // WI: mặc định wp_coral
 
     /** Chỉ số ô hình nền đang chọn ở 0.3 ([WallpaperPresets.list], WI). */
     val swatch: StateFlow<Int> = _swatch.asStateFlow()

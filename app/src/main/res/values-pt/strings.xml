@@ -734,16 +734,16 @@
     <string name="today_widget_remove_message">O widget será removido de Hoje. Você pode adicioná-lo de novo com o botão +.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_os27_1">Dourado</string>
-    <string name="wallpaper_preset_os27_2">Meia-noite</string>
-    <string name="wallpaper_preset_os27_3">Azul-céu</string>
-    <string name="wallpaper_preset_os27_4">Rosa</string>
-    <string name="wallpaper_preset_lake">Lago</string>
-    <string name="wallpaper_preset_blue_wave">Onda azul</string>
-    <string name="wallpaper_preset_red">Vermelho</string>
-    <string name="wallpaper_preset_sunset">Pôr do sol</string>
-    <string name="wallpaper_preset_silk">Seda</string>
-    <string name="wallpaper_preset_night_street">Rua à noite</string>
+    <string name="wallpaper_preset_coral">Coral</string>
+    <string name="wallpaper_preset_twilight">Crepúsculo</string>
+    <string name="wallpaper_preset_tropical">Tropical</string>
+    <string name="wallpaper_preset_ocean">Oceano</string>
+    <string name="wallpaper_preset_crystal">Cristal</string>
+    <string name="wallpaper_preset_glass">Vidro</string>
+    <string name="wallpaper_preset_ice">Gelo</string>
+    <string name="wallpaper_preset_lilac">Lilás</string>
+    <string name="wallpaper_preset_aurora">Aurora</string>
+    <string name="wallpaper_preset_forest">Floresta</string>
     <string name="ds_step_indicator_desc">Etapa %1$d de %2$d</string>
     <string name="wallpaper_target_sheet_title">Definir papel de parede para</string> <!-- P3-2: Figma 2.2 popup 302:2090 -->
     <string name="settings_search_recent_apps">Apps recentes</string>

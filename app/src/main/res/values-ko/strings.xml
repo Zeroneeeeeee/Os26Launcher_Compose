@@ -726,16 +726,16 @@
     <string name="today_widget_remove_message">위젯이 오늘 화면에서 제거됩니다. + 버튼으로 다시 추가할 수 있습니다.</string>
 
     <!-- Dong bo tu REF HEAD -->
-    <string name="wallpaper_preset_os27_1">골드</string>
-    <string name="wallpaper_preset_os27_2">미드나이트</string>
-    <string name="wallpaper_preset_os27_3">스카이 블루</string>
-    <string name="wallpaper_preset_os27_4">로즈</string>
-    <string name="wallpaper_preset_lake">호수</string>
-    <string name="wallpaper_preset_blue_wave">블루 웨이브</string>
-    <string name="wallpaper_preset_red">레드</string>
-    <string name="wallpaper_preset_sunset">노을</string>
-    <string name="wallpaper_preset_silk">실크</string>
-    <string name="wallpaper_preset_night_street">밤거리</string>
+    <string name="wallpaper_preset_coral">코랄</string>
+    <string name="wallpaper_preset_twilight">황혼</string>
+    <string name="wallpaper_preset_tropical">트로피컬</string>
+    <string name="wallpaper_preset_ocean">오션</string>
+    <string name="wallpaper_preset_crystal">크리스털</string>
+    <string name="wallpaper_preset_glass">유리</string>
+    <string name="wallpaper_preset_ice">얼음</string>
+    <string name="wallpaper_preset_lilac">라일락</string>
+    <string name="wallpaper_preset_aurora">오로라</string>
+    <string name="wallpaper_preset_forest">숲</string>
     <string name="ds_step_indicator_desc">%2$d단계 중 %1$d단계</string>
     <string name="wallpaper_target_sheet_title">배경화면 적용 대상</string> <!-- P3-2: Figma 2.2 popup 302:2090 -->
     <string name="settings_search_recent_apps">최근 앱</string>
